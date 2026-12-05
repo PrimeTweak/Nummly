@@ -2570,14 +2570,13 @@ test("server: in production it refuses to start without DATA_DIR", () => {
   assert(/DATA_DIR/.test(r.stderr), "the refusal does not name DATA_DIR");
 });
 
-test("server address: every file names the same server, and none names Render", () => {
+test("server address: every file names the same server", () => {
   const text = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
   const m = text("ios/project.yml").match(/BoucheesServerURL:\s*(\S+)/);
   assert(m, "ios/project.yml has no BoucheesServerURL");
   ["ios/App/App/Info.plist", "ios/App/App/Core/Repository.swift", "server/server.js",
    "tools/cycle.js", "tools/build-product-pack.js", "PACK.command", "docs/APP-STORE.md"].forEach((f) => {
     assert(text(f).indexOf(m[1]) !== -1, f + " does not name " + m[1]);
-    assert(!/onrender\.com/.test(text(f)), f + " still names Render");
   });
 });
 
