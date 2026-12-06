@@ -653,10 +653,30 @@ struct PaywallScreen: View {
                             Text("Subscriptions aren’t available here.")
                                 .scaledFont(Type.secondary, weight: .semibold)
                                 .foregroundStyle(Tone.text)
+                            #if NUMMLY_SIDELOAD
+                            /* The same switch as Settings › Test build; closing here
+                             * lets the onboarding finish on the week. */
+                            Text("This test build can open them on this phone, without a purchase.")
+                                .scaledFont(Type.caption)
+                                .foregroundStyle(Tone.text2)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Button {
+                                app.setTestPass(true)
+                                dismiss()
+                            } label: {
+                                HStack(spacing: 7) {
+                                    Image(systemName: "hammer.fill")
+                                    Text("Turn on Premium")
+                                }
+                            }
+                            .buttonStyle(PrimaryButton(height: 44))
+                            .padding(.top, 6)
+                            #else
                             Text("That’s expected on a build installed outside the App Store: in-app purchase requires a profile signed by Apple.")
                                 .scaledFont(Type.caption)
                                 .foregroundStyle(Tone.text2)
                                 .fixedSize(horizontal: false, vertical: true)
+                            #endif
                         }
                         .padding(15)
                         .frame(maxWidth: .infinity, alignment: .leading)

@@ -1,5 +1,5 @@
 {
-  "build": 236,
+  "build": 237,
   "date": "2026-12-06",
   "carries": [
     "PHOTOS. A run of 104 photos stopped for one prompt: the convention checker found the framing by keyword and matched 'angle' inside 'flatbread tri-ANGLE-s' — the dish's own name — then reported it as a framing with no distance. The framing is the fourth part of every prompt by construction; the checker reads it there, on word boundaries",
@@ -162,6 +162,7 @@
     "SCANNER. A product absent from Open Food Facts offers 'Add this product', which opens Open Food Facts' page for that barcode. The scan screen no longer says 'Nothing is recorded or sent': the barcode number leaves the phone",
     "COOKING. The step timer runs on its end time, so it keeps counting with the phone locked, and a notification rings at zero when the app is not in front",
     "FRENCH. The settings rows, the profile editor labels, the paywall comparison, 'Running', the offline messages and the Top rated empty message showed in English",
-    "PRIVACY. The policy names the Sign in with Apple identifier and the ratings, says the age travels only as an age band, and points to Delete account; the app's privacy manifest declares both. App Store Connect's privacy answers must say the same (User ID, Other user content, linked, app functionality)"
+    "PRIVACY. The policy names the Sign in with Apple identifier and the ratings, says the age travels only as an age band, and points to Delete account; the app's privacy manifest declares both. App Store Connect's privacy answers must say the same (User ID, Other user content, linked, app functionality)",
+    "TEST BUILD. The paywall of a sideloaded test build offers 'Turn on Premium' where the App Store cannot sell: the same switch as Settings, so 'Start Emma's week' in the onboarding now ends on the week. The App Store build keeps its own text"
   ]
 }

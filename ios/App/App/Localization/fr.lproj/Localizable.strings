@@ -431,3 +431,5 @@
 "Add this product" = "Ajouter ce produit";
 "Point at a barcode: Nummly reads the ingredient list and runs it through the same engine as your recipes. Only the barcode number leaves the phone, to find the product." = "Visez un code-barres : Nummly lit la liste d’ingrédients et la passe par le même moteur que vos recettes. Seul le numéro du code-barres quitte le téléphone, pour trouver le produit.";
 "The timer is done." = "Le minuteur est terminé.";
+"This test build can open them on this phone, without a purchase." = "Cette version de test peut les ouvrir sur ce téléphone, sans achat.";
+"Turn on Premium" = "Activer Premium";
