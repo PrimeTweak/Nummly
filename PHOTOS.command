@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 
 echo ""
 echo "  NUMMLY — PHOTO GENERATION"
-echo "  ==========================="
+echo "  ========================="
 echo ""
 
 # ---------------------------------------------------------------- 1. Node
@@ -21,7 +21,7 @@ fi
 
 # ------------------------------------------------------- 2. The vision key
 # Without it every image is rejected for lack of a verdict. Read from
-# cle-api.txt or .env, otherwise asked once and kept in .env (git ignores it).
+# secrets.txt or .env, otherwise asked once and kept in .env (git ignores it).
 load_keys() {
   [ -f "$1" ] || return 0
   while IFS='=' read -r name value; do
@@ -30,7 +30,7 @@ load_keys() {
     [ -n "$current" ] || export "$name=$value"
   done < <(python3 tools/read-keys.py "$1")
 }
-load_keys cle-api.txt
+load_keys secrets.txt
 load_keys .env
 
 if [ -z "$ANTHROPIC_API_KEY" ]; then

@@ -1,5 +1,5 @@
 {
-  "build": 227,
+  "build": 228,
   "date": "2026-12-05",
   "carries": [
     "PHOTOS. A run of 104 photos stopped for one prompt: the convention checker found the framing by keyword and matched 'angle' inside 'flatbread tri-ANGLE-s' — the dish's own name — then reported it as a framing with no distance. The framing is the fourth part of every prompt by construction; the checker reads it there, on word boundaries",
@@ -114,6 +114,7 @@
     "Family: the child card drops the safe count and the age milestones, so a family of four or five fits with little scrolling",
     "the app is Nummly: its name, a bitten spoon as the icon in light, dark and tinted, the same spoon bitten on the launch screen and in onboarding, and every text, tool, test and document",
     "Nummly's own identifiers: the app ca.nummly.app, the subscriptions ca.nummly.sub.monthly and ca.nummly.sub.yearly, the server https://nummly-production.up.railway.app and the NUMMLY_ settings. An install, a login or an account made before does not carry over: the app installs beside the old one and asks to sign in again",
-    "the legal pages show the contact set in NUMMLY_CONTACT, the rights paragraph included; without it they show contact@nummly.example, an address that cannot exist"
+    "the legal pages show the contact set in NUMMLY_CONTACT, the rights paragraph included; without it they show contact@nummly.example, an address that cannot exist",
+    "the key file is secrets.txt, as in Germily: GENERATE.command, PHOTOS.command and the cycle read it, and git ignores it"
   ]
 }

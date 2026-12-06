@@ -16,9 +16,9 @@ Keep one replica and attach a volume mounted at `/data`. Variables:
     NODE_ENV                  production
     DATA_DIR                  /data — accounts, ratings and the product cache
     CLIENT_IP_HEADER          x-real-ip — the client's address, set by Railway
-    NUMMLY_CONTACT          your real e-mail address (the legal pages show it)
-    NUMMLY_PRIVACY_OFFICER  your name, e.g. "François Lévesque, founder"
-    ADMIN_TOKEN               the same phrase as in cle-api.txt
+    NUMMLY_CONTACT            your real e-mail address (the legal pages show it)
+    NUMMLY_PRIVACY_OFFICER    your name, e.g. "François Lévesque, founder"
+    ADMIN_TOKEN               the same phrase as in secrets.txt
 
 Never set `ALLOW_INSECURE_LOGIN`. In production the server refuses to start
 without `DATA_DIR`.

@@ -5,7 +5,7 @@
 cd "$(dirname "$0")"
 echo ""
 echo "  NUMMLY — THUMBNAILS"
-echo "  ---------------------"
+echo "  -------------------"
 node tools/thumbs.js
 node tools/publish.js | head -3
 echo ""

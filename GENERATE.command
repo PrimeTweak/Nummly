@@ -1,12 +1,12 @@
 #!/bin/bash
 # Double-click this. The AI writes recipes, the validator, the standard and
 # the invariant keep those that hold, and the pool is republished. The API key
-# lives in cle-api.txt beside this script, which git ignores.
+# lives in secrets.txt beside this script, which git ignores.
 cd "$(dirname "$0")"
 
-if [ ! -f cle-api.txt ]; then
+if [ ! -f secrets.txt ]; then
   echo ""
-  echo "  The file cle-api.txt is missing beside this script."
+  echo "  The file secrets.txt is missing beside this script."
   echo "  One line in it:"
   echo "    ANTHROPIC_API_KEY=sk-ant-..."
   echo "  (or OPENAI_API_KEY=sk-... for OpenAI)"
@@ -25,7 +25,7 @@ load_keys() {
     [ -n "$current" ] || export "$name=$value"
   done < <(python3 tools/read-keys.py "$1")
 }
-load_keys cle-api.txt
+load_keys secrets.txt
 load_keys .env
 
 ROUNDS="${1:-3}"

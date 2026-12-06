@@ -27,14 +27,14 @@ const val = (n, d) => { const x = args.find((v) => v.startsWith(n + "=")); retur
 function title(t) { console.log("\n" + t + "\n" + "─".repeat(t.length)); }
 
 /* Products the live server found since the last cycle, folded into the
- * seed the repository ships. Needs ADMIN_TOKEN in cle-api.txt;
+ * seed the repository ships. Needs ADMIN_TOKEN in secrets.txt;
  * without it, or offline, the step is skipped and says so. */
 async function pullProductsSeen() {
   const secret = process.env.ADMIN_TOKEN;
   if (!secret) {
     /* Names the files actually read and what was found in them, so a BOM or
      * a stray space is visible instead of guessed at. */
-    const found = ["cle-api.txt", ".env"].map(function (f) {
+    const found = ["secrets.txt", ".env"].map(function (f) {
       const filePath = path.join(__dirname, "..", f);
       if (!fs.existsSync(filePath)) return f + ": absent";
       const names = fs.readFileSync(filePath, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/)

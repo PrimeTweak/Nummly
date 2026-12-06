@@ -32,8 +32,8 @@ images/rejected/
 # rebuilds it.
 pack/
 
-# The API key for GENERATE.command. Never versioned.
-cle-api.txt
+# The API key and the admin token the scripts read. Never versioned.
+secrets.txt
 
 # Server data written beside the server when DATA_DIR is not set; the
 # product seed that ships is data/products-seen.json
