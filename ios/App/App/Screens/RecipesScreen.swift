@@ -136,8 +136,14 @@ struct RecipesScreen: View {
                             .padding(.top, 14)
                     }
                     .padding(.horizontal, Layout.gutter)
+                    /* The text stops short of Miette, standing on the right. */
+                    .padding(.trailing, 72)
                     .padding(.bottom, 20)
 
+                    Miette(pose: .hello, size: 96)
+                        .padding(.trailing, 6)
+                        .padding(.bottom, 10)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 .frame(height: Layout.heroPhoto)
             }

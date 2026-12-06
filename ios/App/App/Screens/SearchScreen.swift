@@ -17,12 +17,18 @@ struct SearchScreen: View {
     @State private var query = ""
     /// The quick filter narrowing the list before anything is typed.
     @State private var pickedFilter: SearchFilter?
+    @FocusState private var fieldFocused: Bool
+    /// Set when a recipe opens from here, so coming back keeps the results
+    /// readable instead of raising the keyboard again.
+    @State private var leftForRecipe = false
 
     var body: some View {
         let sections = scoped
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
+                header
                 if SearchText.stems(query).isEmpty {
+                    greeting
                     zeroState(sections)
                 } else {
                     let found = results(in: sections)
@@ -39,8 +45,66 @@ struct SearchScreen: View {
         /* The system field, not one of ours. `Tab(role: .search)` places it
          * and animates it, with its own clear button. */
         .searchable(text: $query, prompt: Text("Recipes and ingredients"))
+        .searchFocused($fieldFocused)
         .navigationTitle("Search")
-        .navigationBarTitleDisplayMode(.inline)
+        /* The same top as the other tabs: the title in the page, the child
+         * pinned in the band above it. */
+        .toolbar(.hidden, for: .navigationBar)
+        .softTopBar { ChildTopBar() }
+        /* The tab is a search: tapping it opens the keyboard. The short wait
+         * lets the field exist before it takes the focus. */
+        .onAppear {
+            guard !leftForRecipe else { leftForRecipe = false; return }
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(150))
+                fieldFocused = true
+            }
+        }
+    }
+
+    private var header: some View {
+        Text("Search")
+            .scaledFont(Type.display)
+            .foregroundStyle(Tone.text)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Layout.gutter)
+            .padding(.top, 8)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    /// The question on the margin, Miette at the end of the line.
+    private var greeting: some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("What are we cooking?")
+                    .scaledFont(Type.title, weight: .bold)
+                    .foregroundStyle(Tone.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(greetingLine)
+                    .scaledFont(Type.secondary)
+                    .foregroundStyle(Tone.text2)
+            }
+            Spacer(minLength: 0)
+            Miette(pose: .search, size: 76)
+        }
+        .padding(.leading, Layout.gutter)
+        .padding(.trailing, 10)
+        .padding(.top, 14)
+    }
+
+    /// "For Emma · 14 recipes this week".
+    private var greetingLine: String {
+        let n = app.weekRecipes.count
+        let week = n == 1 ? String(localized: "1 recipe this week")
+                          : String(format: String(localized: "%lld recipes this week"), n)
+        let name = app.activeProfile.firstName
+        guard !name.isEmpty else { return week }
+        return String(format: String(localized: "For %@"), name) + " \u{00B7} " + week
+    }
+
+    private func open(_ recipe: Recipe) {
+        leftForRecipe = true
+        navigate(.recipe(recipe.id))
     }
 
     /// Every recipe search may reach, with its verdict, by section.
@@ -55,25 +119,29 @@ struct SearchScreen: View {
 
     // MARK: - Before typing
 
-    /// Filters to tap, ingredients to search by, the last searches, then the
-    /// week — or what the filter keeps.
+    /// Filters to tap, ingredients to search by and the last searches; a
+    /// picked filter lists what it keeps underneath.
     @ViewBuilder
     private func zeroState(_ sections: [(source: SearchSource, dishes: [Dish])]) -> some View {
         let all = sections.flatMap(\.dishes)
         let tonight = Set(app.recipes(on: WeekDay.today).map(\.id))
         let bought = app.checkedItems
-        let filters = SearchFilter.allCases.filter { f in
-            all.contains { keeps(f, $0, tonight: tonight, bought: bought) }
-        }
+        let counts = Dictionary(uniqueKeysWithValues: SearchFilter.allCases.map { f in
+            (f, all.filter { keeps(f, $0, tonight: tonight, bought: bought) }.count)
+        })
+        let filters = SearchFilter.allCases.filter { counts[$0, default: 0] > 0 }
         let active = activeFilter(among: filters)
         let ingredients = commonIngredients(all, limit: 6)
 
         if !filters.isEmpty {
             groupTitle("Quick filters")
-            WrappingRow(spacing: 7, lineSpacing: 7) {
-                ForEach(filters, id: \.self) { filterChip($0, on: $0 == active) }
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10),
+                                GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                ForEach(filters, id: \.self) { f in
+                    filterTile(f, count: counts[f, default: 0], on: f == active)
+                }
             }
-            .padding(.horizontal, Layout.gutter)
+            .padding(.horizontal, 16)
         }
 
         if !ingredients.isEmpty {
@@ -96,9 +164,6 @@ struct SearchScreen: View {
             let kept = all.filter { keeps(active, $0, tonight: tonight, bought: bought) }
             sectionHeader(label(active), count: kept.count)
             rows(kept)
-        } else if let week = sections.first(where: { $0.source == .thisWeek }) {
-            sectionHeader(SearchSource.thisWeek.heading, count: week.dishes.count)
-            rows(week.dishes)
         }
     }
 
@@ -137,14 +202,19 @@ struct SearchScreen: View {
         }
     }
 
-    /// The ingredients that come back most across what search reaches, minus
-    /// the ones nobody looks for: oils, water, salt, raising agents, sugar.
+    /// The fruit, vegetables and proteins that come back most across what
+    /// search reaches: what a parent looks for, not flour, sauce or oil.
     private func commonIngredients(_ dishes: [Dish], limit: Int) -> [String] {
         var counts: [String: Int] = [:]
         var order: [String] = []
         for d in dishes {
-            for i in d.result.ingredients where !Self.quietRoles.contains(i.role) {
-                let name = i.toName ?? i.name
+            for i in d.result.ingredients {
+                let roles = Set(app.definition(i.to ?? i.id)?.roles ?? [])
+                guard !roles.isDisjoint(with: Self.foodRoles),
+                      roles.isDisjoint(with: Self.quietRoles) else { continue }
+                /* "Carrot (cooked)" is searched as "Carrot". */
+                let name = (i.toName ?? i.name)
+                    .replacingOccurrences(of: #"\s*\(.*\)$"#, with: "", options: .regularExpression)
                 if counts[name] == nil { order.append(name) }
                 counts[name, default: 0] += 1
             }
@@ -153,7 +223,9 @@ struct SearchScreen: View {
         return Array(ranked.prefix(limit))
     }
 
-    private static let quietRoles: Set<String> = ["fat", "liquid", "seasoning", "leavening", "sweetener"]
+    private static let foodRoles: Set<String> = ["protein", "vegetable", "fruit"]
+    private static let quietRoles: Set<String> = ["binder", "sweetener", "seasoning", "flour",
+                                                  "fat", "liquid", "leavening"]
 
     // MARK: - Typing
 
@@ -181,7 +253,7 @@ struct SearchScreen: View {
             ForEach(section.hits, id: \.recipe.id) { hit in
                 Button {
                     app.rememberSearch(query)
-                    navigate(.recipe(hit.recipe.id))
+                    open(hit.recipe)
                 } label: {
                     RecipeRow(recipe: hit.recipe, result: hit.result,
                               highlight: query, matchedIngredient: hit.ingredient)
@@ -258,29 +330,46 @@ struct SearchScreen: View {
 
     private func rows(_ dishes: [Dish]) -> some View {
         ForEach(dishes, id: \.recipe.id) { dish in
-            Button { navigate(.recipe(dish.recipe.id)) } label: {
+            Button { open(dish.recipe) } label: {
                 RecipeRow(recipe: dish.recipe, result: dish.result)
             }
             .buttonStyle(.plain)
         }
     }
 
-    /// A quick filter: tapped again, it lets go.
-    private func filterChip(_ f: SearchFilter, on: Bool) -> some View {
-        Button {
+    /// A quick filter: a tinted tile that says how many recipes it holds,
+    /// solid once picked. Tapped again, it lets go.
+    private func filterTile(_ f: SearchFilter, count: Int, on: Bool) -> some View {
+        let tone = f.tone
+        return Button {
             withAnimation(.soft(0.22)) { pickedFilter = on ? nil : f }
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
         } label: {
-            HStack(spacing: 5) {
+            HStack(spacing: 10) {
                 Image(systemName: f.symbol)
-                Text(label(f))
+                    .scaledFont(Type.body, weight: .semibold)
+                    .foregroundStyle(on ? Tone.onFill : tone)
+                    .frame(width: 34, height: 34)
+                    .background(on ? Color.white.opacity(0.18) : tone.opacity(0.14),
+                                in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(label(f))
+                        .scaledFont(Type.body, weight: .semibold)
+                        .foregroundStyle(on ? Tone.onFill : Tone.text)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Text(count == 1 ? String(localized: "1 recipe")
+                                    : String(format: String(localized: "%lld recipes"), count))
+                        .scaledFont(Type.caption)
+                        .foregroundStyle(on ? Tone.onFill2 : Tone.text2)
+                }
+                Spacer(minLength: 0)
             }
-            .scaledFont(Type.caption, weight: .semibold)
-            .foregroundStyle(on ? Tone.canvas : Tone.text)
-            .padding(.horizontal, 11)
-            .frame(height: 32)
-            .background(on ? Tone.text : Tone.text.opacity(0.055), in: Capsule())
-            .tapArea(32, .vertical)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 62)
+            .background(on ? f.fill : tone.opacity(0.08),
+                        in: RoundedRectangle(cornerRadius: Layout.mediumRadius + 4, style: .continuous))
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? [.isSelected] : [])
@@ -322,6 +411,26 @@ private enum SearchFilter: CaseIterable, Hashable {
         case .snacks: return "popcorn"
         case .meals: return "fork.knife"
         case .fromList: return "cart"
+        }
+    }
+
+    /// The tile's colour, from the app's palette.
+    var tone: Color {
+        switch self {
+        case .tonight, .snacks: return Tone.brand
+        case .ready, .fromList: return Tone.yes
+        case .quick: return Tone.swap
+        case .meals: return Tone.text2
+        }
+    }
+
+    /// The same colour, solid, under white text in both themes.
+    var fill: Color {
+        switch self {
+        case .tonight, .snacks: return Tone.brandFill
+        case .ready, .fromList: return Tone.yesFill
+        case .quick: return Tone.swapFill
+        case .meals: return Color(red: 0.42, green: 0.39, blue: 0.35)
         }
     }
 }

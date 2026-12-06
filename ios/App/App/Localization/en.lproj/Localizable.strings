@@ -304,6 +304,7 @@
 "%lld m+" = "%lld m+";
 "These tables ship with the app and work offline. They are free for everyone, subscribed or not." = "These tables ship with the app and work offline. They are free for everyone, subscribed or not.";
 "This week" = "This week";
+"1 recipe" = "1 recipe";
 "%lld recipes" = "%lld recipes";
 "Shopping" = "Shopping";
 "Shopping list" = "Shopping list";
@@ -329,6 +330,9 @@
 "By day" = "By day";
 "Whole week" = "Whole week";
 "Recipes and ingredients" = "Recipes and ingredients";
+"What are we cooking?" = "What are we cooking?";
+"1 recipe this week" = "1 recipe this week";
+"%lld recipes this week" = "%lld recipes this week";
 "Quick filters" = "Quick filters";
 "Search by ingredient" = "Search by ingredient";
 "Under 20 min" = "Under 20 min";
@@ -341,6 +345,9 @@
 "Search covers this week and your saved recipes. Try an ingredient instead:" = "Search covers this week and your saved recipes. Try an ingredient instead:";
 "Show" = "Show";
 "Shows what is in the cart" = "Shows what is in the cart";
+"Select" = "Select";
+"Select all" = "Select all";
+"Mark %lld as bought" = "Mark %lld as bought";
 "Recent" = "Recent";
 "Browse" = "Browse";
 "Snacks" = "Snacks";

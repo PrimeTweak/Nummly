@@ -11,8 +11,8 @@ enum MiettePose: Equatable {
     case happy
     /// Beams and hops: four or five stars.
     case delighted
-    /// A small pout, never a frown: one or two stars.
-    case pout
+    /// Meh: eyes down and a wavy mouth, never a frown: one or two stars.
+    case meh
     /// Naps under her hat: nothing on the shopping list.
     case nap
     /// Looks through a magnifier: a search with no match, a scanner with no camera.
@@ -25,7 +25,7 @@ enum MiettePose: Equatable {
     /// The face a rating calls for.
     static func rating(_ note: Int?) -> MiettePose {
         switch note ?? 3 {
-        case ...2: return .pout
+        case ...2: return .meh
         case 3: return .happy
         default: return .delighted
         }
@@ -154,9 +154,12 @@ private enum MietteArt {
             context.stroke(curve(38.5, 56, 42, 59, 45.5, 56), with: .color(ink), style: pen(2.2))
             context.stroke(curve(52.5, 56, 56, 59, 59.5, 56), with: .color(ink), style: pen(2.2))
             context.fill(oval(49, 64, 1.7, 1.7), with: .color(ink))
-        case .pout:
-            eyePair(y: 57, rx: 3.2, ry: 3.8, glint: 1.2, dx: -1, dy: -1.4, open: open, in: &context)
-            context.stroke(curve(46, 65.2, 49, 63.4, 52, 65.2), with: .color(ink), style: pen(2.2))
+        case .meh:
+            eyePair(y: 57.5, rx: 3.2, ry: 3.6, glint: 1.1, dx: -0.6, dy: 1.1, open: open, in: &context)
+            var mouth = curve(45.5, 64.6, 47.25, 63.3, 49, 64.6)
+            mouth.addQuadCurve(to: CGPoint(x: 52.5, y: 64.6), control: CGPoint(x: 50.75, y: 65.9))
+            context.stroke(mouth, with: .color(ink),
+                           style: StrokeStyle(lineWidth: 2.1, lineCap: .round, lineJoin: .round))
         case .search:
             eyePair(y: 56, rx: 3.4, ry: 4.2, glint: 1.3, dx: -1.8, dy: -1.6, open: open, in: &context)
             context.stroke(curve(46, 63.5, 49, 65.5, 52, 63.5), with: .color(ink), style: pen(2.2))
@@ -238,7 +241,7 @@ private enum MietteArt {
             snore.addPath(line([(82, 6), (86, 6), (82, 10.5), (86, 10.5)]))
             context.stroke(snore, with: .color(rgb(0x9A8F84)),
                            style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
-        case .happy, .delighted, .pout:
+        case .happy, .delighted, .meh:
             break
         }
     }

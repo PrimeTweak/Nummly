@@ -301,6 +301,7 @@
 "%lld m+" = "%lld m+";
 "These tables ship with the app and work offline. They are free for everyone, subscribed or not." = "Ces tables partent avec l’app et fonctionnent hors ligne. Elles sont gratuites pour tout le monde, abonné ou non.";
 "This week" = "Cette semaine";
+"1 recipe" = "1 recette";
 "%lld recipes" = "%lld recettes";
 "Shopping" = "Épicerie";
 "Shopping list" = "Liste d’épicerie";
@@ -326,6 +327,9 @@
 "By day" = "Par jour";
 "Whole week" = "Toute la semaine";
 "Recipes and ingredients" = "Recettes et ingrédients";
+"What are we cooking?" = "On cuisine quoi ?";
+"1 recipe this week" = "1 recette cette semaine";
+"%lld recipes this week" = "%lld recettes cette semaine";
 "Quick filters" = "Filtres rapides";
 "Search by ingredient" = "Chercher par ingrédient";
 "Under 20 min" = "Moins de 20 min";
@@ -338,6 +342,9 @@
 "Search covers this week and your saved recipes. Try an ingredient instead:" = "La recherche couvre cette semaine et vos favoris. Essayez plutôt un ingrédient :";
 "Show" = "Voir";
 "Shows what is in the cart" = "Affiche ce qui est dans le panier";
+"Select" = "Sélectionner";
+"Select all" = "Tout sélectionner";
+"Mark %lld as bought" = "Mettre %lld dans le panier";
 "Recent" = "Récentes";
 "Browse" = "Parcourir";
 "Snacks" = "Collations";

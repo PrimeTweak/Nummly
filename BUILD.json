@@ -1,6 +1,6 @@
 {
-  "build": 229,
-  "date": "2026-12-05",
+  "build": 230,
+  "date": "2026-12-06",
   "carries": [
     "PHOTOS. A run of 104 photos stopped for one prompt: the convention checker found the framing by keyword and matched 'angle' inside 'flatbread tri-ANGLE-s' — the dish's own name — then reported it as a framing with no distance. The framing is the fourth part of every prompt by construction; the checker reads it there, on word boundaries",
     "a prompt outside the convention now sets its own recipe aside, by name, and the rest are photographed; one drifted prompt no longer stops the run",
@@ -120,6 +120,12 @@
     "ICON. The bitten n replaces the spoon: cream on terracotta, ember on cocoa for dark, grey for tinted. The sources are in ios/icon-source, with layer-2-letter.svg in place of layer-2-spoon.svg. The launch screen bites the n, Miette tumbles out of the bite and waves; it holds 1.5 s instead of 1.1",
     "SEARCH. Before typing: quick filters (Tonight, Ready for the child, Under 20 min, Snacks, Meals, From your list), the ingredients that come back most, and the last searches, kept on the phone; then this week. Typing: every word must be in the name or an ingredient, with plurals, accents and separators ignored, so 'sweet potato' and 'eggs' find theirs. Results are grouped by This week, Last week, Saved and Top rated, with no cap, and a row found through an ingredient says which. Nothing found: Miette, where search looks, and ingredients to try. The Clear button is gone: the field has its own",
     "SHOPPING. The card opens the cart once something is in it. 'All' counts what is bought, like the card; the staples keep their own chip. The aisles no longer fold: the chips are the one way to narrow the list",
-    "the search sheet nothing presented is removed, with its route"
+    "the search sheet nothing presented is removed, with its route",
+    "MIETTE. One or two stars now draw her 'meh': eyes down and a wavy mouth, softer than the pout. The spoon layer ios/icon-source/layer-2-spoon.svg, unused since the n, is removed",
+    "ICON. The letter shrinks to three quarters of the tile, in light, dark and tinted, and in the sources",
+    "SHOPPING. The chevrons are back in All: each aisle folds and opens as before. Once a chip picks one aisle, Select takes its place: picked items stay where they are and go to the cart together on 'Mark as bought', with 'Select all' beside it. The counts left the section headers; the chips carry them",
+    "SEARCH. The quick filters are tinted tiles that say how many recipes each holds, solid once picked. The ingredients offered are fruit, vegetables and proteins only, so flour, applesauce and mashed banana no longer show. The week list is gone; a picked filter lists what it keeps. Tapping the tab opens the keyboard; back from a recipe, it stays closed",
+    "MIETTE. She waves beside tonight's dish on Recipes, and sits on the Shopping card: smiling through the shop, hopping once nothing is left",
+    "SEARCH. The same top as the other tabs: the title Search in the page and the child pinned in the band. Under it, 'What are we cooking?' on the margin with Miette and her magnifier at the end of the line"
   ]
 }

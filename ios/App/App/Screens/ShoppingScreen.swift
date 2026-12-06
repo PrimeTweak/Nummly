@@ -11,6 +11,15 @@ struct ShoppingScreen: View {
     @State private var checked: Set<String> = []
     @State private var loaded = false
 
+    /// Aisles folded or opened by hand in "All": only what was TOUCHED is
+    /// stored.
+    @State private var aisleOpened: [String: Bool] = [:]
+
+    /// Inside one aisle: items picked one by one stay in place, and go to the
+    /// cart together on "Mark as bought".
+    @State private var selecting = false
+    @State private var picked: Set<String> = []
+
     /// The ticked items, folded at the bottom until asked for.
     @State private var cartOpen = false
 
@@ -103,7 +112,13 @@ struct ShoppingScreen: View {
                 .padding(.bottom, 24)
             }
         }
+        .safeAreaInset(edge: .bottom) {
+            if selecting && activeFilter != nil {
+                selectionBar
+            }
+        }
         .background(Tone.canvas.ignoresSafeArea())
+        .onChange(of: activeFilter) { endSelection() }
         .toolbar(.hidden, for: .navigationBar)
         /* The same bar as recipes: the title sits at the height of Family,
          * and the child pill stays top-trailing while the list scrolls. */
@@ -235,6 +250,8 @@ struct ShoppingScreen: View {
                 .contentTransition(.numericText())
             }
             Spacer(minLength: 0)
+            /* She smiles through the shop, and hops once nothing is left. */
+            Miette(pose: left == 0 && !toBuy.isEmpty ? .delighted : .happy, size: 60)
             if carted > 0 {
                 Image(systemName: "chevron.right")
                     .scaledFont(Type.caption, weight: .semibold)
@@ -302,36 +319,109 @@ struct ShoppingScreen: View {
         .accessibilityAddTraits(on ? [.isSelected] : [])
     }
 
-    /// A count per aisle: "1/6" tells a parent when they can leave the aisle.
-    /// Ticked items leave for the cart group; the chips narrow the aisles.
+    /// In "All", a chevron folds each aisle. Once a chip picks one aisle,
+    /// Select takes several items at once. The counts live on the chips.
     @ViewBuilder
     private func aisleSection(_ group: (aisle: String, items: [ShoppingItem])) -> some View {
         let left = group.items.filter { !checked.contains($0.id) }
-        let tone = Self.aisleTone(group.aisle)
-        HStack(spacing: 8) {
-            Image(systemName: Self.aisleSymbol(group.aisle))
+        let single = activeFilter != nil
+        let open = single || isOpen(group)
+        if single {
+            HStack(spacing: 8) {
+                aisleTitle(group.aisle)
+                Spacer(minLength: 0)
+                if selecting {
+                    Button("Cancel") { withAnimation(.soft(0.22)) { endSelection() } }
+                        .scaledFont(Type.body, weight: .semibold)
+                        .foregroundStyle(Tone.text2)
+                } else if !left.isEmpty {
+                    Button("Select") { withAnimation(.soft(0.22)) { selecting = true } }
+                        .scaledFont(Type.body, weight: .semibold)
+                        .foregroundStyle(Tone.brand)
+                }
+            }
+            .frame(height: Layout.tapTarget)
+            .padding(.horizontal, Layout.gutter)
+            .padding(.top, 14)
+        } else {
+            Button {
+                withAnimation(.soft(0.28)) { aisleOpened[group.aisle] = !open }
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            } label: {
+                HStack(spacing: 8) {
+                    aisleTitle(group.aisle)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .scaledFont(Type.caption, weight: .semibold)
+                        .foregroundStyle(Tone.text3)
+                        .rotationEffect(.degrees(open ? 90 : 0))
+                }
+                .frame(height: Layout.tapTarget)
+                .padding(.horizontal, Layout.gutter)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 14)
+        }
+
+        if open && !left.isEmpty {
+            rows(left)
+                .transition(.opacity)
+        }
+    }
+
+    private func aisleTitle(_ aisle: String) -> some View {
+        let tone = Self.aisleTone(aisle)
+        return HStack(spacing: 8) {
+            Image(systemName: Self.aisleSymbol(aisle))
                 .scaledFont(Type.caption, weight: .semibold)
                 .foregroundStyle(tone)
                 .frame(width: 26, height: 26)
                 .background(tone.opacity(0.13),
                             in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            Text(Self.aisleLabel(group.aisle)).eyebrow()
-            Spacer(minLength: 0)
-            Text("\(group.items.count - left.count)/\(group.items.count)")
-                .scaledFont(Type.caption, weight: .semibold)
-                .monospacedDigit()
-                .foregroundStyle(Tone.text3)
+            Text(Self.aisleLabel(aisle)).eyebrow()
         }
-        .frame(height: Layout.tapTarget)
-        .padding(.horizontal, Layout.gutter)
-        .padding(.top, 14)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+    }
 
-        if !left.isEmpty {
-            rows(left)
-                .transition(.opacity)
+    /// Whether an aisle shows its rows in "All": a hand-set answer wins, in
+    /// both directions — that is what makes a finished aisle re-openable.
+    private func isOpen(_ group: (aisle: String, items: [ShoppingItem])) -> Bool {
+        if let chosen = aisleOpened[group.aisle] { return chosen }
+        return !group.items.allSatisfy { checked.contains($0.id) }
+    }
+
+    /// The two actions of a selection, above the tab bar: the whole aisle,
+    /// or what is picked, to the cart in one go.
+    private var selectionBar: some View {
+        let open = shownAisles.flatMap(\.items).filter { !checked.contains($0.id) }
+        return HStack(spacing: 10) {
+            Button {
+                withAnimation(.soft(0.2)) { picked = Set(open.map(\.id)) }
+            } label: {
+                Text("Select all")
+                    .scaledFont(Type.body, weight: .semibold)
+                    .foregroundStyle(Tone.text)
+                    .padding(.horizontal, 18)
+                    .frame(height: 52)
+                    .background(Tone.cardTop, in: Capsule())
+                    .overlay { Capsule().strokeBorder(Tone.hairline, lineWidth: 1) }
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .shadow(color: .black.opacity(0.1), radius: 10, y: 4)
+
+            Button { markPicked() } label: {
+                Label(String(format: String(localized: "Mark %lld as bought"), picked.count),
+                      systemImage: "cart")
+            }
+            .buttonStyle(PrimaryButton(height: 52))
+            .disabled(picked.isEmpty)
         }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 10)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 
     /// The rows of one group on a card, each with the photos of the dishes
@@ -341,8 +431,10 @@ struct ShoppingScreen: View {
                                 uniquingKeysWith: { first, _ in first })
         return VStack(spacing: 0) {
             ForEach(list) { item in
-                ShoppingRow(item: item, done: done, dishes: dishes(of: item, in: byName)) {
-                    toggle(item)
+                ShoppingRow(item: item, done: done,
+                            picking: selecting && !done, picked: picked.contains(item.id),
+                            dishes: dishes(of: item, in: byName)) {
+                    if selecting && !done { pick(item) } else { toggle(item) }
                 }
                 if item.id != list.last?.id {
                     Divider().overlay(Tone.hairline)
@@ -421,8 +513,32 @@ struct ShoppingScreen: View {
         withAnimation(.soft(0.2)) {
             if checked.contains(item.id) { checked.remove(item.id) }
             else { checked.insert(item.id) }
+            /* Ticking clears a hand-set answer: the aisle follows its own
+             * state again, and folds when done. */
+            aisleOpened[item.aisle] = nil
         }
         app.saveCheckedItems(checked)
+    }
+
+    private func pick(_ item: ShoppingItem) {
+        withAnimation(.soft(0.15)) {
+            if picked.contains(item.id) { picked.remove(item.id) }
+            else { picked.insert(item.id) }
+        }
+    }
+
+    private func markPicked() {
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        withAnimation(.soft(0.25)) {
+            checked.formUnion(picked)
+            endSelection()
+        }
+        app.saveCheckedItems(checked)
+    }
+
+    private func endSelection() {
+        selecting = false
+        picked = []
     }
 
     /// One symbol per aisle, mirroring `aisleLabel`: a shop is navigated by
@@ -479,6 +595,9 @@ struct ShoppingScreen: View {
 private struct ShoppingRow: View {
     let item: ShoppingItem
     let done: Bool
+    /// Selecting inside an aisle: a tap picks the row instead of buying it.
+    var picking = false
+    var picked = false
     /// The week's dishes this ingredient goes into, for their photos.
     var dishes: [(recipe: Recipe, result: AdaptedRecipe)] = []
     let tap: () -> Void
@@ -537,10 +656,11 @@ private struct ShoppingRow: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
+            .background(picking && picked ? Tone.brand.opacity(0.07) : .clear)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(done ? [.isSelected] : [])
+        .accessibilityAddTraits(done || (picking && picked) ? [.isSelected] : [])
     }
 
     /// The dishes' photos, overlapping, then their names — or their count
@@ -568,10 +688,13 @@ private struct ShoppingRow: View {
     /// 24pt and round, drawn in text2 so the outline clears AA; the whole
     /// row is the target, and a tick fills in the brand, like the ring.
     private var checkbox: some View {
-        ZStack {
+        let filled = done || (picking && picked)
+        return ZStack {
+            /* Dashed while selecting: the tick is not a purchase yet. */
             Circle()
-                .strokeBorder(done ? .clear : Tone.text2, lineWidth: 1.8)
-            if done {
+                .strokeBorder(filled ? .clear : (picking ? Tone.text3 : Tone.text2),
+                              style: StrokeStyle(lineWidth: 1.8, dash: picking ? [3, 3] : []))
+            if filled {
                 Circle()
                     .fill(Tone.brandFill)
                 Image(systemName: "checkmark")
@@ -580,6 +703,6 @@ private struct ShoppingRow: View {
             }
         }
         .frame(width: 24, height: 24)
-        .animation(.soft(0.18), value: done)
+        .animation(.soft(0.18), value: filled)
     }
 }
