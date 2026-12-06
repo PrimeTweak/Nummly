@@ -792,8 +792,13 @@ final class AppState {
         var adaptedThisWeek = 0
         var cookedThisWeek = 0
         var plannedThisWeek = 0
-        /// Monday first: one flag per dish of the day, true once cooked.
-        var cookedByDay: [[Bool]] = []
+        /// Monday first: each dish of the day, its verdict and whether it is cooked.
+        var dishesByDay: [[PlannedDish]] = []
+
+        struct PlannedDish: Sendable {
+            let status: RecipeStatus
+            let cooked: Bool
+        }
     }
 
     func figures(for profile: ChildProfile) -> ChildFigures {
@@ -806,7 +811,12 @@ final class AppState {
             ? (0..<7).map { recipes(on: $0) }
             : weekPreview(for: profile, days: 7).map(\.recipes)
         let week = days.flatMap { $0 }
-        f.cookedByDay = days.map { day in day.map { isActive && cooked.contains($0.id) } }
+        f.dishesByDay = days.map { day in
+            day.map { r in
+                ChildFigures.PlannedDish(status: liteResult(for: r, profile: profile)?.status ?? .unknown,
+                                         cooked: isActive && cooked.contains(r.id))
+            }
+        }
         for r in week {
             guard let v = liteResult(for: r, profile: profile) else { continue }
             f.plannedThisWeek += 1

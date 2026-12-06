@@ -326,12 +326,9 @@ private struct ChildCard: View {
                 BuddyStrip(firstName: profile.firstName, open: buddyOpen, action: chooseBuddy)
             }
             tastesLink
-            if figures.asIsThisWeek + figures.adaptedThisWeek > 0 {
-                weekSplit
-            }
             if figures.plannedThisWeek > 0 {
                 Divider().overlay(Tone.hairline).padding(.horizontal, -16)
-                cookedTracker
+                week
             }
         }
         .padding(16)
@@ -345,19 +342,8 @@ private struct ChildCard: View {
 
     private var identity: some View {
         HStack(spacing: 12) {
-            Button(action: chooseBuddy) {
-                badge
-                    .overlay(alignment: .bottomTrailing) {
-                        Image(systemName: "pencil")
-                            .scaledFont(Type.micro, weight: .heavy)
-                            .foregroundStyle(Tone.canvas)
-                            .frame(width: 22, height: 22)
-                            .background(Tone.text, in: Circle())
-                            .overlay { Circle().strokeBorder(Tone.surface, lineWidth: 2.5) }
-                            .offset(x: 3, y: 3)
-                    }
-            }
-            .buttonStyle(.plain)
+            Button(action: chooseBuddy) { badge }
+                .buttonStyle(.plain)
             .accessibilityLabel(Text(String(format: String(localized: "%@’s buddy"), profile.firstName)))
             Button(action: edit) {
                 HStack(spacing: 6) {
@@ -434,54 +420,19 @@ private struct ChildCard: View {
         }
     }
 
-    /// This week in two colours: served as is, and adapted.
-    private var weekSplit: some View {
-        let asIs = figures.asIsThisWeek
-        let adapted = figures.adaptedThisWeek
-        return VStack(alignment: .leading, spacing: 7) {
-            HStack(spacing: 6) {
-                Text("This week")
-                    .scaledFont(Type.caption, weight: .semibold)
-                    .foregroundStyle(Tone.text)
-                Text(String(format: String(localized: "%lld recipes"), asIs + adapted))
-                    .scaledFont(Type.caption)
-                    .foregroundStyle(Tone.text3)
-            }
-            GeometryReader { geo in
-                let gap: CGFloat = asIs > 0 && adapted > 0 ? 3 : 0
-                let unit = (geo.size.width - gap) / CGFloat(asIs + adapted)
-                HStack(spacing: gap) {
-                    Capsule().fill(Tone.yes).frame(width: unit * CGFloat(asIs))
-                    Capsule().fill(Tone.swap).frame(width: unit * CGFloat(adapted))
-                }
-            }
-            .frame(height: 10)
-            HStack(spacing: 14) {
-                legend(asIs, "as is", Tone.yes)
-                legend(adapted, "adapted", Tone.swapInk)
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private func legend(_ n: Int, _ label: LocalizedStringKey, _ tone: Color) -> some View {
-        (Text(verbatim: "\(n) ").fontWeight(.bold).foregroundStyle(tone)
-            + Text(label).foregroundStyle(Tone.text2))
-            .scaledFont(Type.caption)
-    }
-
-    /// Seven days, a dot per dish, filled once it is cooked; today stands out.
-    private var cookedTracker: some View {
+    /// The week in one place: a dot per dish, green served as is, amber
+    /// adapted, filled with a tick once cooked; today stands out.
+    private var week: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Cooked this week")
+            HStack(alignment: .firstTextBaseline) {
+                Text("This week")
                     .scaledFont(Type.body, weight: .semibold)
                     .foregroundStyle(Tone.text)
                 Spacer(minLength: 6)
                 /* The count opens everything cooked, week by week. */
                 Button(action: history) {
                     HStack(spacing: 4) {
-                        Text(String(format: String(localized: "%lld of %lld"),
+                        Text(String(format: String(localized: "%lld of %lld cooked"),
                                     figures.cookedThisWeek, figures.plannedThisWeek))
                             .scaledFont(Type.body, weight: .bold, design: .rounded)
                         Image(systemName: "chevron.right")
@@ -499,29 +450,86 @@ private struct ChildCard: View {
                 }
             }
             .accessibilityHidden(true)
+            HStack(spacing: 14) {
+                legend(figures.asIsThisWeek, "as is", Tone.yes)
+                legend(figures.adaptedThisWeek, "adapted", Tone.swapInk)
+                Spacer(minLength: 6)
+                HStack(spacing: 5) {
+                    DishDot(tint: Tone.text3, cooked: true, size: 11)
+                    Text("cooked")
+                        .scaledFont(Type.caption)
+                        .foregroundStyle(Tone.text2)
+                }
+                .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private func legend(_ n: Int, _ label: LocalizedStringKey, _ tone: Color) -> some View {
+        HStack(spacing: 5) {
+            Circle().fill(tone).frame(width: 8, height: 8)
+            (Text(verbatim: "\(n) ").fontWeight(.bold).foregroundStyle(tone)
+                + Text(label).foregroundStyle(Tone.text2))
+                .scaledFont(Type.caption)
         }
     }
 
     private func dayColumn(_ d: Int) -> some View {
         let today = d == WeekDay.today
-        let dishes = d < figures.cookedByDay.count ? figures.cookedByDay[d] : []
-        return VStack(spacing: 4) {
+        let dishes = d < figures.dishesByDay.count ? figures.dishesByDay[d] : []
+        return VStack(spacing: 6) {
             Text(Self.initials[d])
                 .scaledFont(Type.label, weight: today ? .bold : .regular)
                 .foregroundStyle(today ? Tone.text : Tone.text3)
-            ForEach(Array(dishes.enumerated()), id: \.offset) { _, cooked in
-                Circle()
-                    .fill(cooked ? Tone.brand : Color.clear)
-                    .overlay {
-                        if !cooked { Circle().strokeBorder(Tone.text.opacity(0.2), lineWidth: 1.5) }
-                    }
-                    .frame(width: 11, height: 11)
+            ForEach(Array(dishes.enumerated()), id: \.offset) { _, dish in
+                DishDot(tint: tint(dish.status), cooked: dish.cooked)
             }
         }
         .padding(.horizontal, 7)
-        .padding(.top, 2)
-        .padding(.bottom, 5)
+        .padding(.top, 3)
+        .padding(.bottom, 6)
         .background(today ? Tone.today : Color.clear, in: Capsule())
+    }
+
+    private func tint(_ status: RecipeStatus) -> Color {
+        switch status {
+        case .asIs: return Tone.yes
+        case .adapted: return Tone.swap
+        case .notAdaptable, .unknown: return Tone.text3
+        }
+    }
+}
+
+/// One dish of the week: a ring in its verdict's colour, filled with a tick
+/// once it is cooked.
+private struct DishDot: View {
+    let tint: Color
+    let cooked: Bool
+    var size: CGFloat = 13
+
+    var body: some View {
+        ZStack {
+            if cooked {
+                Circle().fill(tint)
+                Tick()
+                    .stroke(Tone.onFill, style: StrokeStyle(lineWidth: size * 0.13, lineCap: .round, lineJoin: .round))
+            } else {
+                Circle().fill(tint.opacity(0.1))
+                Circle().strokeBorder(tint, lineWidth: 1.8)
+            }
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+/// A check mark drawn to the dot's size.
+private struct Tick: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX + rect.width * 0.29, y: rect.minY + rect.height * 0.52))
+        p.addLine(to: CGPoint(x: rect.minX + rect.width * 0.44, y: rect.minY + rect.height * 0.67))
+        p.addLine(to: CGPoint(x: rect.minX + rect.width * 0.72, y: rect.minY + rect.height * 0.36))
+        return p
     }
 }
 

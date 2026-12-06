@@ -230,8 +230,12 @@ enum Layout {
     static var tapTarget: CGFloat { tap }
 
     /// Photo heights, measured off the comp.
-    static let heroPhoto: CGFloat = 430
     static let detailPhoto: CGFloat = 430
+    /// Today's photo: 38.5 % of the screen, so the week's first dishes show
+    /// under it on any iPhone.
+    static func heroPhoto(screen: CGFloat) -> CGFloat {
+        min(430, max(300, (screen * 0.385).rounded()))
+    }
     /// How far the photo fades into the canvas.
     static let photoFade: CGFloat = 290
     /// The veil that keeps the status bar legible over an image.

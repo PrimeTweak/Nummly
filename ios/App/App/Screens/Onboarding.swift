@@ -147,9 +147,21 @@ private struct LiveDemoStep: View {
 
     /// The recipe Miette turned the card to; nil keeps the first one.
     @State private var shownID: String?
-    @State private var found = false
+    /// What Miette says about the last tap, when it is not the verdict.
+    @State private var news: News?
+    /// The families as of the last tap: the new one is the one just tapped.
+    @State private var seen: [String]?
     /// The card's turn, in degrees, while it flips to another recipe.
     @State private var turn: Double = 0
+
+    private enum News: Equatable {
+        /// No safe swap here: another recipe took the card.
+        case rescued
+        /// The family just tapped is in the recipe now on the card.
+        case holds(String)
+        /// None of these recipes has the family just tapped.
+        case absent(String)
+    }
 
     /// The draft with an age the engine can work with: the age is asked on
     /// the next screen, and at zero months no swap is allowed.
@@ -230,14 +242,31 @@ private struct LiveDemoStep: View {
         .safeAreaInset(edge: .bottom) {
             StepFooter(title: String(localized: "Continue"), action: next) { EmptyView() }
         }
-        /* A tap that leaves no safe swap: a beat for the red chip, then
-         * another recipe. A new tap cancels the search. */
+        /* Each tap shows itself: a family the dish lacks turns the card to a
+         * dish that has it; no safe swap turns it after a beat for the red
+         * chip. A new tap cancels the search. */
         .task(id: draft.allergens) {
-            found = false
-            guard result?.status == .notAdaptable else { return }
-            try? await Task.sleep(for: .milliseconds(1400))
-            guard !Task.isCancelled, let other = alternative() else { return }
-            await flip(to: other.id)
+            let tapped = seen.flatMap { old in draft.allergens.first { !old.contains($0) } }
+            seen = draft.allergens
+            news = nil
+            if result?.status == .notAdaptable {
+                try? await Task.sleep(for: .milliseconds(1400))
+                guard !Task.isCancelled,
+                      let other = alternative(holding: tapped) ?? alternative(holding: nil) else { return }
+                await flip(to: other.id, news: .rescued)
+                return
+            }
+            guard let family = tapped, let shown = recipe, !holds(shown, family) else { return }
+            guard let other = alternative(holding: family) else {
+                /* Said only when no recipe here has the family at all. */
+                if !candidates.contains(where: { holds($0, family) }) {
+                    withAnimation(.soft(0.25)) { news = .absent(family) }
+                }
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(450))
+            guard !Task.isCancelled else { return }
+            await flip(to: other.id, news: .holds(family))
         }
     }
 
@@ -245,7 +274,18 @@ private struct LiveDemoStep: View {
     private func line(for result: AdaptedRecipe?) -> (pose: MiettePose, line: String) {
         let hello = String(localized: "Hi, I’m Miette! Tap one — I’ll fix the recipe on the spot.")
         guard let res = result else { return (.hello, hello) }
-        if found { return (.star, String(localized: "Found one that works!")) }
+        switch news {
+        case .rescued:
+            return (.star, String(localized: "Found one that works!"))
+        case .holds(let family):
+            return (.star, String(format: String(localized: "This one has %@ — fixed on the spot."),
+                                  app.allergenName(family).lowercased()))
+        case .absent(let family):
+            return (.happy, String(format: String(localized: "No %@ in these recipes — nothing to swap."),
+                                   app.allergenName(family).lowercased()))
+        case nil:
+            break
+        }
         switch res.status {
         case .notAdaptable:
             return (.meh, String(localized: "Not this one… let me find another."))
@@ -259,27 +299,34 @@ private struct LiveDemoStep: View {
         }
     }
 
-    /// Another recipe for this child, one with swaps when there is one.
-    private func alternative() -> Recipe? {
-        var ready: Recipe?
+    /// Whether the recipe's card lists this allergen family.
+    private func holds(_ r: Recipe, _ family: String) -> Bool {
+        r.allergens?.contains(family) == true
+    }
+
+    /// Another recipe this child can have, holding the family when one is
+    /// given: a photographed one first, then the one with the most swaps.
+    private func alternative(holding family: String?) -> Recipe? {
+        var best: (recipe: Recipe, score: Int)?
         for r in candidates.prefix(60) where r.id != recipe?.id {
-            guard let res = app.adaptPreview(r, for: demoProfile) else { continue }
-            if res.status == .adapted { return r }
-            if res.status == .asIs, ready == nil { ready = r }
+            if let family, !holds(r, family) { continue }
+            guard let res = app.adaptPreview(r, for: demoProfile), res.status != .notAdaptable else { continue }
+            let score = (r.image != nil ? 100 : 0) + res.swapCount
+            if score > (best?.score ?? -1) { best = (r, score) }
         }
-        return ready
+        return best?.recipe
     }
 
     /// The card turns to its edge, changes recipe, and turns back.
-    private func flip(to id: String) async {
+    private func flip(to id: String, news why: News) async {
         guard !reduceMotion else {
-            withAnimation(.soft(0.3)) { shownID = id; found = true }
+            withAnimation(.soft(0.3)) { shownID = id; news = why }
             return
         }
         withAnimation(.easeIn(duration: 0.22)) { turn = 90 }
         try? await Task.sleep(for: .milliseconds(230))
         shownID = id
-        found = true
+        news = why
         withAnimation(.easeOut(duration: 0.3)) { turn = 0 }
     }
 }
@@ -596,28 +643,8 @@ private struct WhoStep: View {
                     .foregroundStyle(Tone.text)
                     .padding(.top, 12)
 
-                HStack(spacing: 10) {
-                    TextField("First name", text: $name)
-                        .scaledFont(Type.title, weight: .bold)
-                        .foregroundStyle(Tone.text)
-                        /* "Done" is a word; `.next` draws a bare chevron. */
-                        .submitLabel(.done)
-                        .onSubmit { focused = false }
-                        /* The draft carries the name as it is typed: later
-                         * steps greet the child by it. */
-                        .onChange(of: name) { _, v in draft.name = v.trimmingCharacters(in: .whitespaces) }
-                        .focused($focused)
-                    Label("Stays on this phone", systemImage: "lock.fill")
-                        .scaledFont(Type.note, weight: .semibold)
-                        .foregroundStyle(Tone.text3)
-                        .fixedSize()
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
-                .background(Tone.surface, in: RoundedRectangle(cornerRadius: Layout.cardRadius, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: Layout.cardRadius, style: .continuous)
-                    .strokeBorder(Tone.hairline, lineWidth: 1))
-                .padding(.top, 16)
+                nameCard
+                    .padding(.top, 16)
 
                 MietteSays(pose: .happy,
                            line: String(localized: "Textures change month by month — I follow along."),
@@ -653,6 +680,74 @@ private struct WhoStep: View {
                 }
             }
         }
+    }
+
+    /// The child's first name, with the badge it will wear: dotted until the
+    /// first letter, then the initial on the colour of the first child.
+    private var nameCard: some View {
+        let shape = RoundedRectangle(cornerRadius: Layout.cardRadius + 2, style: .continuous)
+        return VStack(spacing: 0) {
+            HStack(spacing: 14) {
+                initialBadge
+                VStack(alignment: .leading, spacing: 2) {
+                    if !typed.isEmpty {
+                        Text("First name")
+                            .eyebrow(Tone.brand)
+                            .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    }
+                    TextField("First name", text: $name)
+                        .scaledFont(Type.title, weight: .bold)
+                        .foregroundStyle(Tone.text)
+                        /* "Done" is a word; `.next` draws a bare chevron. */
+                        .submitLabel(.done)
+                        .onSubmit { focused = false }
+                        /* The draft carries the name as it is typed: later
+                         * steps greet the child by it. */
+                        .onChange(of: name) { _, v in draft.name = v.trimmingCharacters(in: .whitespaces) }
+                        .focused($focused)
+                }
+                .animation(.soft(0.25), value: typed.isEmpty)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            Divider().overlay(Tone.hairline)
+            Label("Stays on this phone", systemImage: "lock.fill")
+                .scaledFont(Type.caption, weight: .semibold)
+                .foregroundStyle(Tone.text3)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+        }
+        .background(Tone.surface, in: shape)
+        .overlay(shape.strokeBorder(focused ? Tone.brand : Tone.hairline, lineWidth: focused ? 2 : 1))
+        .shadow(color: focused ? Tone.brand.opacity(0.18) : .black.opacity(0.06), radius: 12, y: 6)
+        .contentShape(.rect)
+        .onTapGesture { focused = true }
+        .animation(.soft(0.2), value: focused)
+    }
+
+    private var initialBadge: some View {
+        Group {
+            if let first = typed.first {
+                Text(String(first).uppercased())
+                    .scaledFont(Type.title, design: .rounded)
+                    .foregroundStyle(Tone.onFill)
+                    .frame(width: 56, height: 56)
+                    .background(Tone.brandFill.gradient, in: Circle())
+                    .shadow(color: Tone.brandFill.opacity(0.35), radius: 8, y: 4)
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+            } else {
+                Image(systemName: "person.fill")
+                    .scaledFont(Type.title)
+                    .foregroundStyle(Tone.brand.opacity(0.55))
+                    .frame(width: 56, height: 56)
+                    .background(Tone.brand.opacity(0.06), in: Circle())
+                    .overlay { Circle().strokeBorder(Tone.brand.opacity(0.4), style: StrokeStyle(lineWidth: 2, dash: [4, 4])) }
+                    .transition(.opacity)
+            }
+        }
+        .animation(.spring(response: 0.35, dampingFraction: 0.6), value: typed.first)
+        .accessibilityHidden(true)
     }
 }
 
@@ -787,14 +882,14 @@ private struct WeekStep: View {
             VStack(alignment: .leading, spacing: 0) {
                 OnboardingHeader(progress: progress, back: back)
 
-                MietteSays(pose: .delighted,
-                           line: String(format: String(localized: "Ta-da! Fourteen recipes, every one adapted to %@."), firstName),
-                           size: 70)
-                    .padding(.top, 12)
-
                 Text(String(format: String(localized: "%@'s week is ready."), firstName))
                     .scaledFont(Type.display)
                     .foregroundStyle(Tone.text)
+                    .padding(.top, 12)
+
+                MietteSays(pose: .delighted,
+                           line: String(format: String(localized: "Ta-da! Fourteen recipes, every one adapted to %@."), firstName),
+                           size: 70)
                     .padding(.top, 12)
 
                 preview

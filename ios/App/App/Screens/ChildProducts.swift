@@ -2,6 +2,7 @@
 // with the verdict they had on the day of the scan.
 
 import SwiftUI
+import UIKit
 
 struct ChildProductsSheet: View {
     @Environment(AppState.self) private var app
@@ -9,6 +10,8 @@ struct ChildProductsSheet: View {
     @State private var filter: Filter = .all
     @State private var open: ScannedProduct?
     @State private var showPaywall = false
+    /// The content's height: the sheet stops where the list does.
+    @State private var height: CGFloat = 0
 
     private enum Filter: CaseIterable {
         case all, good, avoid, check
@@ -67,10 +70,15 @@ struct ChildProductsSheet: View {
             .padding(.horizontal, Layout.gutter)
             .padding(.top, 24)
             .padding(.bottom, 24)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         }
         .background(Tone.canvas.ignoresSafeArea())
         .sheet(item: $open) { e in ProductDetailSheet(product: e.product, verdict: e.verdict) }
         .sheet(isPresented: $showPaywall) { PaywallScreen() }
+        /* Up to three quarters of the screen; a longer list pulls up to full. */
+        .presentationDetents(height > 0
+            ? [.height(min(max(height, 260), UIScreen.main.bounds.height * 0.75)), .large]
+            : [.medium, .large])
         .presentationDragIndicator(.visible)
     }
 

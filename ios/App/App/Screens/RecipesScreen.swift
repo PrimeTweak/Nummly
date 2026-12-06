@@ -16,6 +16,10 @@ struct RecipesScreen: View {
     @Environment(\.recipeZoom) private var zoom
     /// The pinned bar's height: the hero runs beneath it.
     @State private var barHeight: CGFloat = 0
+    /// The screen's size: the hero takes a share of its height.
+    @State private var screen: CGSize = .zero
+
+    private var heroHeight: CGFloat { Layout.heroPhoto(screen: screen.height) }
 
     private var profile: ChildProfile { app.activeProfile }
 
@@ -42,6 +46,9 @@ struct RecipesScreen: View {
             .padding(.bottom, 16)
         }
         .background(Tone.canvas.ignoresSafeArea())
+        .onGeometryChange(for: CGSize.self) { g in
+            CGSize(width: g.size.width, height: g.size.height + g.safeAreaInsets.top + g.safeAreaInsets.bottom)
+        } action: { screen = $0 }
         .toolbar(.hidden, for: .navigationBar)
         /* The child stays pinned so the parent always sees who the week is
          * for; the content scrolls under it. */
@@ -66,8 +73,10 @@ struct RecipesScreen: View {
                     ZStack {
                         Tone.heroField
                         if app.hasPhoto(h.recipe) {
+                            /* The square photo keeps its bottom: the dish sits
+                             * above the title, not behind it. */
                             RecipeVisual(recipe: h.recipe, result: h.result)
-                                .frame(height: Layout.heroPhoto)
+                                .frame(height: max(heroHeight, screen.width))
                                 .frame(maxWidth: .infinity)
                         } else {
                             /* The drawing was made for a 66pt thumbnail. */
@@ -75,9 +84,10 @@ struct RecipesScreen: View {
                                          drawingBackground: false)
                                 .frame(width: 190, height: 190)
                                 .offset(y: -42)
+                                .frame(maxHeight: .infinity)
                         }
                     }
-                    .frame(height: Layout.heroPhoto)
+                    .frame(height: heroHeight, alignment: .bottom)
                     .frame(maxWidth: .infinity)
                     /* Keeps the drawing inside the hero. */
                     .clipped()
@@ -129,7 +139,7 @@ struct RecipesScreen: View {
                         .padding(.bottom, 10)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
-                .frame(height: Layout.heroPhoto)
+                .frame(height: heroHeight)
             }
             .buttonStyle(.plain)
         }

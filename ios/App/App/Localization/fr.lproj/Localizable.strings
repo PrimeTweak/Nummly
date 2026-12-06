@@ -323,7 +323,6 @@
 "Sunday" = "Dimanche";
 "In the cart" = "Dans le panier";
 "%@ and %lld more" = "%@ et %lld autres";
-"Cooked this week" = "Cuisinées cette semaine";
 "Each child gets their own safe list." = "Chaque enfant a sa propre liste de recettes sûres.";
 
 "Initial" = "Initiale";
@@ -527,3 +526,7 @@
 "Nummly Premium" = "Nummly Premium";
 "Today’s dishes on your Home Screen." = "Les plats du jour sur votre écran d’accueil.";
 "Open the app to fill this widget." = "Ouvrez l’app pour remplir ce widget.";
+"This one has %@ — fixed on the spot." = "Celle-ci contient : %@. Corrigée sur-le-champ !";
+"No %@ in these recipes — nothing to swap." = "Aucune de ces recettes ne contient : %@. Rien à changer.";
+"%lld of %lld cooked" = "%lld sur %lld cuisinées";
+"cooked" = "cuisinées";

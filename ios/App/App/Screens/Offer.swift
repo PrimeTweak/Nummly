@@ -12,11 +12,11 @@ struct OfferPitch: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            MietteSays(pose: .star, line: String(localized: "Psst… I’ve already started on next Monday’s."))
-
             Text("A new week, every Monday.")
                 .scaledFont(Type.display)
                 .foregroundStyle(Tone.text)
+
+            MietteSays(pose: .star, line: String(localized: "Psst… I’ve already started on next Monday’s."))
                 .padding(.top, 12)
 
             teaser
@@ -76,28 +76,32 @@ struct OfferPitch: View {
                 .padding(.horizontal, Layout.gutter)
             }
             .scrollIndicators(.hidden)
+            /* The tiles' shadows reach past the row. */
+            .scrollClipDisabled()
             .padding(.horizontal, -Layout.gutter)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(String(format: String(localized: "%lld new recipes next Monday"), week.count)))
     }
 
-    /// One of next week's dishes, large, with what sits over its photo.
+    /// One of next week's dishes, large, with what sits over its photo. The
+    /// photo is a background: filling the tile, it never widens what sits on it.
     private func tile<Over: View>(_ r: Recipe, blurred: Bool = false, @ViewBuilder over: () -> Over) -> some View {
-        ZStack {
-            if let res = app.liteResult(for: r, profile: profile) {
-                RecipeVisual(recipe: r, result: res, compact: true)
-                    .blur(radius: blurred ? 6 : 0)
-                    .scaleEffect(blurred ? 1.15 : 1)
-                    .brightness(blurred ? -0.15 : 0)
-            } else {
-                Tone.text.opacity(0.06)
+        Color.clear
+            .frame(width: 124, height: 150)
+            .background {
+                if let res = app.liteResult(for: r, profile: profile) {
+                    RecipeVisual(recipe: r, result: res, compact: true)
+                        .blur(radius: blurred ? 6 : 0)
+                        .scaleEffect(blurred ? 1.15 : 1)
+                        .brightness(blurred ? -0.15 : 0)
+                } else {
+                    Tone.text.opacity(0.06)
+                }
             }
-            over()
-        }
-        .frame(width: 124, height: 150)
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .shadow(color: .black.opacity(0.12), radius: 9, y: 5)
+            .overlay { over() }
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .shadow(color: .black.opacity(0.12), radius: 9, y: 5)
     }
 
     private func perk(_ symbol: String, _ title: String) -> some View {

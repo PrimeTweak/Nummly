@@ -323,7 +323,6 @@
 "Sunday" = "Sunday";
 "In the cart" = "In the cart";
 "%@ and %lld more" = "%@ and %lld more";
-"Cooked this week" = "Cooked this week";
 "Each child gets their own safe list." = "Each child gets their own safe list.";
 
 "Initial" = "Initial";
@@ -527,3 +526,7 @@
 "Nummly Premium" = "Nummly Premium";
 "Today’s dishes on your Home Screen." = "Today’s dishes on your Home Screen.";
 "Open the app to fill this widget." = "Open the app to fill this widget.";
+"This one has %@ — fixed on the spot." = "This one has %@ — fixed on the spot.";
+"No %@ in these recipes — nothing to swap." = "No %@ in these recipes — nothing to swap.";
+"%lld of %lld cooked" = "%lld of %lld cooked";
+"cooked" = "cooked";
