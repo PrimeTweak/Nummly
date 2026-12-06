@@ -107,7 +107,7 @@ private struct LiveDemoStep: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                BoucheesMark(size: 34)
+                NummlyMark(size: 34)
                     .padding(.bottom, 18)
 
                 Text("Nothing to sign up for. Works without a signal.")

@@ -1,11 +1,11 @@
-# Bouchées
+# Nummly
 
 Recipes adapted to a child's food allergies and age.
 
 The substitution engine is deterministic: versioned tables decide every swap,
 never a language model. An AI writes and illustrates; the tables decide.
 
-**Bouchées is not medical advice.** The swap tables and age guidance are a
+**Nummly is not medical advice.** The swap tables and age guidance are a
 starting point and must be reviewed by a professional before real use. For a
 diagnosed allergy, the allergist's plan always takes precedence.
 
@@ -22,12 +22,12 @@ diagnosed allergy, the allergist's plan always takes precedence.
 
 ## Build
 
-Actions → **Debug Bouchées** or **Release Bouchées** → Run workflow.
+Actions → **Debug Nummly** or **Release Nummly** → Run workflow.
 
-- **Debug Bouchées**: unsigned IPA in the `debug` draft release
-- **Release Bouchées** (default branch only): unsigned IPA in a draft release to publish
+- **Debug Nummly**: unsigned IPA in the `debug` draft release
+- **Release Nummly** (default branch only): unsigned IPA in a draft release to publish
 
-Actions → **TestFlight Bouchées** signs the app and sends it to TestFlight, then
+Actions → **TestFlight Nummly** signs the app and sends it to TestFlight, then
 adds the draft release. Setup is in `docs/APP-STORE.md`.
 
 Release and TestFlight ask for the version and the changelog, its items separated by `;`.

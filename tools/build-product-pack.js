@@ -12,7 +12,7 @@ const outDir = path.join(root, "pack");
 /* Open Food Facts asks every caller to identify itself. The same courtesy
  * applies to a bulk download. */
 const UA = process.env.OFF_USER_AGENT ||
-           "Bouchees/1.0 (https://bouchees-production.up.railway.app)";
+           "Nummly/1.0 (https://nummly-production.up.railway.app)";
 
 /* ------------------------------------------------------------------ barcode */
 
@@ -289,7 +289,7 @@ async function main() {
           "opendatacommons.org/licenses/odbl/1-0/"
     },
     rule: "One source per file. These files are never merged with each other " +
-          "or with the Bouchees catalogue: kept apart they form a collective " +
+          "or with the Nummly catalogue: kept apart they form a collective " +
           "database, and the ODbL share-alike reaches only the Canadian file."
   };
 

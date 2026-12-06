@@ -46,7 +46,7 @@ async function pullProductsSeen() {
     found.forEach(function (v) { console.log("    " + v); });
     return;
   }
-  const base = process.env.BOUCHEES_SERVER || "https://bouchees-production.up.railway.app";
+  const base = process.env.NUMMLY_SERVER || "https://nummly-production.up.railway.app";
   const seedFile = path.join(__dirname, "..", "data", "products-seen.json");
   let seed = {};
   try { seed = JSON.parse(fs.readFileSync(seedFile, "utf8")); } catch (e) { seed = {}; }
@@ -189,7 +189,7 @@ async function recipeCycle(data, options) {
     const copy = JSON.parse(JSON.stringify(g));
     copy.source = { source: "assisted generation", engine: engine.name,
                      on: new Date().toISOString().slice(0, 10),
-                     license: "original content, written for Bouchees",
+                     license: "original content, written for Nummly",
                      cookedByAHuman: false };
     return copy;
   }));
@@ -315,7 +315,7 @@ async function cycleImages(data, options) {
      * title. Draw Things ignores the prompt on this, so a second draw is
      * the real fix — it lands elsewhere two times in three. */
     function startsTooLow(bytes) {
-      const tmp = path.join(require("os").tmpdir(), "bouchees-framing-" + process.pid + ".png");
+      const tmp = path.join(require("os").tmpdir(), "nummly-framing-" + process.pid + ".png");
       fs.writeFileSync(tmp, bytes);
       let m = null;
       try { m = Framing.measure(tmp); } catch (e) { m = null; }
@@ -423,7 +423,7 @@ async function run() {
   const data = loadData();
   const options = {};
   console.log("═".repeat(64));
-  console.log("  Bouchees cycle — " + new Date().toISOString().slice(0, 10));
+  console.log("  Nummly cycle — " + new Date().toISOString().slice(0, 10));
   console.log("═".repeat(64));
 
   let recipeLog = null, imageLog = null;

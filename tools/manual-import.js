@@ -133,7 +133,7 @@ function run() {
     copy.source = {
       source: "assisted generation, manual import",
       on: new Date().toISOString().slice(0, 10),
-      license: "original content, written for Bouchees",
+      license: "original content, written for Nummly",
       cookedByAHuman: false
     };
     generated.push(copy);

@@ -1,4 +1,4 @@
-# Publishing Bouchées on the App Store
+# Publishing Nummly on the App Store
 
 Everything in the code is done. What remains lives on Railway, in Draw
 Things and in App Store Connect, and nobody can do it in your place.
@@ -16,20 +16,20 @@ Keep one replica and attach a volume mounted at `/data`. Variables:
     NODE_ENV                  production
     DATA_DIR                  /data — accounts, ratings and the product cache
     CLIENT_IP_HEADER          x-real-ip — the client's address, set by Railway
-    BOUCHEES_CONTACT          your real e-mail address (the legal pages show it)
-    BOUCHEES_PRIVACY_OFFICER  your name, e.g. "François Lévesque, founder"
+    NUMMLY_CONTACT          your real e-mail address (the legal pages show it)
+    NUMMLY_PRIVACY_OFFICER  your name, e.g. "François Lévesque, founder"
     ADMIN_TOKEN               the same phrase as in cle-api.txt
 
 Never set `ALLOW_INSECURE_LOGIN`. In production the server refuses to start
 without `DATA_DIR`.
 
-Without BOUCHEES_CONTACT the pages show bonjour@bouchees.ca — make sure that
+Without NUMMLY_CONTACT the pages show contact@nummly.example — make sure that
 address exists, or set the variable.
 
-Networking → Generate Domain must give `bouchees-production.up.railway.app`:
+Networking → Generate Domain must give `nummly-production.up.railway.app`:
 the app, the cycle and the Open Food Facts user agent use that address, and
 a test checks that every file names the same one. Another address means
-changing `BoucheesServerURL` in `ios/project.yml` and following the test.
+changing `NummlyServerURL` in `ios/project.yml` and following the test.
 
 The spending limit on the workspace Usage page covers Germily too: at the
 hard limit Railway stops both services. Photos are most of the traffic.
@@ -43,12 +43,12 @@ Open Draw Things and read the name of the selected model.
 
 ## 3. App Store Connect — the app
 
-  - Privacy Policy URL: https://bouchees-production.up.railway.app/privacy
-  - Support URL: https://bouchees-production.up.railway.app/terms (or your own site)
+  - Privacy Policy URL: https://nummly-production.up.railway.app/privacy
+  - Support URL: https://nummly-production.up.railway.app/terms (or your own site)
   - Description: end it with this line — Apple requires it for a
     subscription that uses the standard EULA:
       Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
-    (or put https://bouchees-production.up.railway.app/terms in the EULA field)
+    (or put https://nummly-production.up.railway.app/terms in the EULA field)
   - App Privacy questionnaire: "Data Not Collected" for everything. The app
     has no account, no analytics, no identifier; purchases are Apple's. Do
     NOT tick "Health & Fitness": a parent's stated food preference is not a
@@ -65,8 +65,8 @@ Open Draw Things and read the name of the selected model.
 
   - One subscription group.
   - Products, with exactly these identifiers:
-      ca.bouchees.abo.mensuel   (1 month)
-      ca.bouchees.abo.annuel    (1 year)
+      ca.nummly.sub.monthly   (1 month)
+      ca.nummly.sub.yearly    (1 year)
   - Introductory offer: 7 days free on each — the app says so.
   - Each product needs a review screenshot (the app's paywall is enough)
     and must be SUBMITTED together with the binary — a pending IAP not
@@ -76,7 +76,7 @@ Open Draw Things and read the name of the selected model.
 ## 5. Review notes — paste into App Store Connect
 
     What the app does
-    Bouchées adapts recipes to a child's food allergies and age. The
+    Nummly adapts recipes to a child's food allergies and age. The
     adaptation engine is deterministic: versioned tables decide every
     substitution, never a language model.
 
@@ -132,7 +132,7 @@ review reads as a broken scanner.
 
 ## 7. The binary
 
-  - Actions → TestFlight Bouchées builds, signs and uploads it.
+  - Actions → TestFlight Nummly builds, signs and uploads it.
     It needs four repository secrets: APPLE_TEAM_ID, ASC_KEY_ID,
     ASC_ISSUER_ID and ASC_KEY_P8 (an App Store Connect API key with the
     Admin role, which cloud-managed signing needs).

@@ -2,17 +2,17 @@
  * pages change the same day: a policy that lies is worse than none. */
 "use strict";
 
-/* The contact address is configuration, not text: BOUCHEES_CONTACT on the
+/* The contact address is configuration, not text: NUMMLY_CONTACT on the
  * server, or the fallback below. */
-const CONTACT = process.env.BOUCHEES_CONTACT || "bonjour@bouchees.ca";
-const OFFICER = process.env.BOUCHEES_PRIVACY_OFFICER || "le fondateur de Bouchées";
+const CONTACT = process.env.NUMMLY_CONTACT || "contact@nummly.example";
+const OFFICER = process.env.NUMMLY_PRIVACY_OFFICER || "le fondateur de Nummly";
 
 const TEMPLATE = (title, body, lang) => `<!DOCTYPE html>
 <html lang="${lang || "en"}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title} — Bouchées</title>
+<title>${title} — Nummly</title>
 <style>
   :root { color-scheme: light dark; }
   body {
@@ -37,7 +37,7 @@ const TEMPLATE = (title, body, lang) => `<!DOCTYPE html>
 <body>
 ${body}
 <footer>
-  Bouchées · <a href="/terms">Terms of Use</a> ·
+  Nummly · <a href="/terms">Terms of Use</a> ·
   <a href="/privacy">Privacy Policy</a>
 </footer>
 </body>
@@ -51,7 +51,7 @@ const TERMS_EN = TEMPLATE("Terms of Use", `
 <p class="updated">Last updated: ${UPDATED_EN}</p>
 
 <div class="notice">
-  <strong>Bouchées is not medical advice.</strong> Ingredient swaps and age
+  <strong>Nummly is not medical advice.</strong> Ingredient swaps and age
   guidance come from deterministic tables built as a starting point. They are
   not a diagnosis, a treatment, or a substitute for a professional. If your
   child has a diagnosed food allergy, your allergist's plan always takes
@@ -59,7 +59,7 @@ const TERMS_EN = TEMPLATE("Terms of Use", `
 </div>
 
 <h2>What the app does</h2>
-<p>Bouchées adapts recipes to a child's food allergies and age. It removes
+<p>Nummly adapts recipes to a child's food allergies and age. It removes
 avoided allergens, proposes replacements, and flags age-related preparation
 guidance. Every decision comes from versioned tables, not from a language
 model.</p>
@@ -84,7 +84,7 @@ deterministic and tested, but taste, rise and texture are not guaranteed.</p>
 <h2>Product scanning</h2>
 <p>The barcode scanner looks up product data from
 <a href="https://world.openfoodfacts.org">Open Food Facts</a>, an open database
-maintained by contributors. That data may be incomplete or out of date. Bouchées
+maintained by contributors. That data may be incomplete or out of date. Nummly
 re-derives allergens from the ingredient list rather than trusting the database's
 own allergen tags, but it cannot guarantee the list itself is accurate. The
 label on the package is always the authority.</p>
@@ -109,7 +109,7 @@ is available at <a href="/fr/terms">/fr/terms</a>.</p>
 downloaded to your device remains usable offline.</p>
 
 <h2>Liability</h2>
-<p>Bouchées is provided as is. To the extent permitted by law, we are not liable
+<p>Nummly is provided as is. To the extent permitted by law, we are not liable
 for indirect or consequential damages arising from use of the app. Nothing here
 limits liability that cannot be limited by law.</p>
 
@@ -169,7 +169,7 @@ database's own allergen tags are treated as indicative only, never as the
 answer.</p>
 
 <h2>Children</h2>
-<p>Bouchées is intended for parents and caregivers, not for children. We do not
+<p>Nummly is intended for parents and caregivers, not for children. We do not
 knowingly collect personal information from anyone under 13. Information about a
 child that a parent enters into the app stays on that parent's device.</p>
 
@@ -190,7 +190,7 @@ French version of this policy is available at <a href="/fr/privacy">/fr/privacy<
 <p>You may ask for a copy of your account data or ask us to delete it entirely.
 Deleting the app removes every profile from your device permanently — we have no
 copy to restore. Write to
-<a href="mailto:confidentialite@bouchees.example">confidentialite@bouchees.example</a>.</p>
+<a href="mailto:${CONTACT}">${CONTACT}</a>.</p>
 
 <h2>Changes</h2>
 <p>If this policy changes, the date at the top changes with it. Material changes
@@ -203,7 +203,7 @@ const TERMS_FR = TEMPLATE("Conditions d'utilisation", `
 <p class="updated">Dernière mise à jour : ${UPDATED_FR}</p>
 
 <div class="notice">
-  <strong>Bouchées n'est pas un avis médical.</strong> Les substitutions d'ingrédients et
+  <strong>Nummly n'est pas un avis médical.</strong> Les substitutions d'ingrédients et
   les repères par âge proviennent de tables déterministes conçues comme point de
   départ. Ce n'est ni un diagnostic, ni un traitement, ni un substitut à un
   professionnel. Si votre enfant a une allergie alimentaire diagnostiquée, le plan
@@ -211,7 +211,7 @@ const TERMS_FR = TEMPLATE("Conditions d'utilisation", `
 </div>
 
 <h2>Ce que fait l'application</h2>
-<p>Bouchées adapte des recettes aux allergies alimentaires et à l'âge d'un enfant.
+<p>Nummly adapte des recettes aux allergies alimentaires et à l'âge d'un enfant.
 Elle retire les allergènes évités, propose des remplacements et signale les
 repères de préparation liés à l'âge. Chaque décision vient de tables versionnées,
 pas d'un modèle de langage.</p>
@@ -238,7 +238,7 @@ garantis.</p>
 <p>Le lecteur de codes-barres consulte les données de
 <a href="https://world.openfoodfacts.org">Open Food Facts</a>, une base ouverte
 maintenue par des contributeurs. Ces données peuvent être incomplètes ou
-périmées. Bouchées recalcule les allergènes à partir de la liste d'ingrédients
+périmées. Nummly recalcule les allergènes à partir de la liste d'ingrédients
 plutôt que de se fier aux étiquettes d'allergènes de la base, mais ne peut pas
 garantir l'exactitude de la liste elle-même. L'étiquette sur l'emballage fait
 toujours autorité.</p>
@@ -264,7 +264,7 @@ versions, la version française prévaut pour les consommateurs du Québec.</p>
 déjà téléchargé sur votre appareil reste utilisable hors ligne.</p>
 
 <h2>Responsabilité</h2>
-<p>Bouchées est fournie telle quelle. Dans la mesure permise par la loi, nous ne
+<p>Nummly est fournie telle quelle. Dans la mesure permise par la loi, nous ne
 sommes pas responsables des dommages indirects ou consécutifs découlant de
 l'utilisation de l'application. Rien ici ne limite une responsabilité qui ne peut
 l'être en vertu de la loi.</p>
@@ -327,7 +327,7 @@ d'ingrédients imprimée par notre propre catalogue, au moment de la lecture. Le
 la réponse.</p>
 
 <h2>Enfants</h2>
-<p>Bouchées s'adresse aux parents et aux personnes qui prennent soin d'enfants,
+<p>Nummly s'adresse aux parents et aux personnes qui prennent soin d'enfants,
 pas aux enfants. Nous ne recueillons sciemment aucun renseignement personnel de
 personnes de moins de 13 ans. Les informations qu'un parent entre au sujet d'un
 enfant restent sur l'appareil de ce parent.</p>

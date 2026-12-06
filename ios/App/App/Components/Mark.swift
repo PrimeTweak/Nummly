@@ -4,38 +4,41 @@
 import SwiftUI
 import UIKit
 
-struct BoucheesMark: View {
+struct NummlyMark: View {
     var size: CGFloat = 32
     /// The bite is punched to whatever sits behind. Pass the surface colour
     /// when the mark is on a card rather than on the page.
     var behind: Color = Tone.canvas
 
     /// How much of the bite is taken, 0 to 1. Animatable: the launch screen
-    /// springs it from nothing so the mark is eaten rather than drawn.
+    /// springs it from nothing so the spoon is bitten rather than drawn.
     var bite: CGFloat = 1
 
     var body: some View {
         Canvas { context, canvasSize in
             let u = canvasSize.width / 100
+            // The spoon leans 35° clockwise about the centre of its box.
+            context.translateBy(x: 50 * u, y: 50 * u)
+            context.rotate(by: .degrees(35))
+            context.translateBy(x: -50 * u, y: -50 * u)
 
-            var body = Path()
-            // stem
-            body.addRoundedRect(
-                in: CGRect(x: 28.75 * u, y: 21.75 * u, width: 8.5 * u, height: 54.5 * u),
-                cornerSize: CGSize(width: 4.25 * u, height: 4.25 * u))
+            var spoon = Path()
             // bowl
-            body.addEllipse(in: CGRect(x: 34.5 * u, y: 37.5 * u,
-                                       width: 35 * u, height: 35 * u))
+            spoon.addEllipse(in: CGRect(x: 35 * u, y: 17 * u, width: 30 * u, height: 38 * u))
+            // handle
+            spoon.addRoundedRect(
+                in: CGRect(x: 46 * u, y: 50 * u, width: 8 * u, height: 35 * u),
+                cornerSize: CGSize(width: 4 * u, height: 4 * u))
 
-            context.fill(body, with: .color(markColour))
+            context.fill(spoon, with: .color(markColour))
 
             // the bite, scaled about its own centre
             let taken = max(0, min(1, bite))
             if taken > 0 {
                 let full = 15 * u
                 let w = full * taken
-                let cx = (55.5 + 7.5) * u
-                let cy = (37.5 + 7.5) * u
+                let cx = 38 * u
+                let cy = 23 * u
                 var mark = Path()
                 mark.addEllipse(in: CGRect(x: cx - w / 2, y: cy - w / 2,
                                            width: w, height: w))
@@ -51,8 +54,8 @@ struct BoucheesMark: View {
 }
 
 
-/// What shows while the engine loads its tables: one gesture, and it is the
-/// word "bouchée".
+/// What shows while the engine loads its tables: one gesture, a spoon bitten
+/// into, then the name.
 struct LaunchView: View {
     @State private var settled = false
     @State private var bitten = false
@@ -64,15 +67,13 @@ struct LaunchView: View {
             Tone.canvas.ignoresSafeArea()
 
             VStack(spacing: 14) {
-                /* 116, not 64: the glyph occupies about 55% of its 100-unit
-                 * box — the stem runs x=28.75 to 37.25, the bowl to x=69.5 —
-                 * so `size: 64` drew a mark 35pt wide. */
-                BoucheesMark(size: 116, bite: bitten ? 1 : 0)
+                /* 116: the leaning spoon fills about half of its 100-unit box
+                 * (x 27 to 75, y 21 to 81), so it draws about 56 by 70 pt. */
+                NummlyMark(size: 116, bite: bitten ? 1 : 0)
                     .scaleEffect(settled ? 1 : 0.82)
                     .opacity(settled ? 1 : 0)
 
-                /* The product name, the one French word the app keeps. */
-                Text(verbatim: "Bouchées")
+                Text(verbatim: "Nummly")
                     .scaledFont(Type.display, weight: .bold)
                     .kerning(-0.6)
                     .foregroundStyle(Tone.text)

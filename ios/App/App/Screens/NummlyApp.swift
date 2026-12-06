@@ -1,11 +1,11 @@
-// BoucheesApp.swift Entry point and navigation.
+// NummlyApp.swift Entry point and navigation.
 
 import SwiftUI
 import UIKit
 
 @main
 @MainActor
-struct BoucheesApp: App {
+struct NummlyApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @State private var app = AppState()
 
@@ -197,7 +197,7 @@ struct FatalErrorScreen: View {
             Image(systemName: "exclamationmark.triangle.fill")
                 .scaledFont(Type.display)
                 .foregroundStyle(Tone.no)
-            Text("Bouchées can’t start")
+            Text("Nummly can’t start")
                 .scaledFont(Type.title)
                 .foregroundStyle(Tone.text)
                 .multilineTextAlignment(.center)

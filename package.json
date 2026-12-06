@@ -1,8 +1,8 @@
 {
-  "name": "bouchees",
+  "name": "nummly",
   "version": "1.0.0",
   "private": true,
-  "description": "API server for the Bouchées app. No dependencies.",
+  "description": "API server for the Nummly app. No dependencies.",
   "main": "server/server.js",
   "scripts": {
     "start": "node server/server.js",

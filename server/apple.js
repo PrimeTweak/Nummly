@@ -6,8 +6,8 @@ const crypto = require("crypto");
 
 /* SHA-256 of Apple Root CA - G3, as Apple publishes it. */
 const APPLE_ROOT_G3_SHA256 = "63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179";
-const BUNDLE_ID = "ca.bouchees.app";
-const PRODUCT_IDS = ["ca.bouchees.abo.mensuel", "ca.bouchees.abo.annuel"];
+const BUNDLE_ID = "ca.nummly.app";
+const PRODUCT_IDS = ["ca.nummly.sub.monthly", "ca.nummly.sub.yearly"];
 
 /* The extensions that mark Apple's receipt-signing leaf (1.2.840.113635.100.6.11.1)
  * and its intermediate (1.2.840.113635.100.6.2.1), as the hex of the DER OID. */

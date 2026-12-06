@@ -18,7 +18,7 @@ final class SavedRecipes {
 
     private var file: URL {
         let base = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Bouchees", isDirectory: true)
+            .appendingPathComponent("Nummly", isDirectory: true)
         if !fm.fileExists(atPath: base.path) {
             try? fm.createDirectory(at: base, withIntermediateDirectories: true)
         }

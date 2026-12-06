@@ -2,12 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>BoucheesServerURL</key>
-	<string>https://bouchees-production.up.railway.app</string>
+	<key>NummlyServerURL</key>
+	<string>https://nummly-production.up.railway.app</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>fr-CA</string>
 	<key>CFBundleDisplayName</key>
-	<string>Bouchées</string>
+	<string>Nummly</string>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>fr</string>
@@ -22,7 +22,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Bouchées utilise la caméra pour lire le code-barres d'un produit et vérifier sa liste d'ingrédients. Aucune photo n'est enregistrée ni envoyée.</string>
+	<string>Nummly utilise la caméra pour lire le code-barres d'un produit et vérifier sa liste d'ingrédients. Aucune photo n'est enregistrée ni envoyée.</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

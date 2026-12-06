@@ -50,7 +50,7 @@ function sameSecret(given, expected) {
 }
 /* Ratings are keyed on this rather than the address: the file must not read
  * as a list of parents of allergic children. */
-function hashEmail(email) { return crypto.createHash("sha256").update("bouchees:" + String(email)).digest("hex").slice(0, 32); }
+function hashEmail(email) { return crypto.createHash("sha256").update("nummly:" + String(email)).digest("hex").slice(0, 32); }
 
 /* ---------- product lookups: cache and budget ---------- */
 
@@ -350,7 +350,7 @@ async function lookupProductOnce(ctx) {
   const headers = {
     /* The fallback names a domain that resolves. The old one, ".example",
      * gave Open Food Facts no one to contact before blocking an address. */
-    "User-Agent": process.env.OFF_USER_AGENT || "Bouchees/1.0 (https://bouchees-production.up.railway.app)"
+    "User-Agent": process.env.OFF_USER_AGENT || "Nummly/1.0 (https://nummly-production.up.railway.app)"
   };
 
   /* Food only: the sibling databases hold nothing edible and each miss
@@ -390,7 +390,7 @@ async function lookupProductOnce(ctx) {
     traceTags: p.traces_tags || [],
     image: p.image_small_url || null,
     attribution: OFF_ATTRIBUTION,
-    notice: "The database's own allergen tags are indicative — Bouchees " +
+    notice: "The database's own allergen tags are indicative — Nummly " +
             "re-derives everything from the ingredient list."
     };
     ProductCache.set(key, { hit: true, payload: payload });
@@ -693,7 +693,7 @@ function serveStatic(res, pathname) {
   /* Nothing else is served: the repository is not a document root. */
   if (rel === "/" || rel === "/index.html") {
     res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
-    return res.end("Bouchees");
+    return res.end("Nummly");
   }
   res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
   res.end("not found");
@@ -757,7 +757,7 @@ if (require.main === module) {
     process.exit(1);
   }
   createServer().listen(PORT, function () {
-    console.log("Bouch\u00e9es server listening on http://localhost:" + PORT);
+    console.log("Nummly server listening on http://localhost:" + PORT);
   });
 }
 

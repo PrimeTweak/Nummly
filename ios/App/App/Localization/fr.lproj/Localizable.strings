@@ -16,7 +16,6 @@
 "Remove" = "Retirer";
 "→ " = "→ ";
 "." = ".";
-"Bouchées" = "Bouchées";
 "The everyday question: “can he eat this?” We answer it — and we show you exactly what we change." = "La question de tous les jours : « est-ce qu’il peut manger ça ? » On y répond — et on montre exactement ce qu’on change.";
 "Who are we cooking for?" = "Pour qui on cuisine ?";
 "Just a first name. It personalises every answer." = "Juste un prénom. Il sert à personnaliser chaque réponse.";
@@ -66,7 +65,7 @@
 "As is" = "Telle quelle";
 "Needs checking" = "À vérifier";
 "Scan a product" = "Scanner un produit";
-"Point at a barcode: Bouchées reads the ingredient list and runs it through the same engine as your recipes." = "Pointez un code-barres : Bouchées lit la liste d’ingrédients et la passe dans le même moteur que vos recettes.";
+"Point at a barcode: Nummly reads the ingredient list and runs it through the same engine as your recipes." = "Pointez un code-barres : Nummly lit la liste d’ingrédients et la passe dans le même moteur que vos recettes.";
 "Allow camera access" = "Autoriser la caméra";
 "Camera access denied" = "Caméra refusée";
 "The scanner needs the camera to read barcodes. You can allow it in Settings." = "Le scanner a besoin de la caméra pour lire les codes-barres. Vous pouvez l’autoriser dans Réglages.";
@@ -140,7 +139,7 @@
 "Purchase awaiting approval. Access opens as soon as it’s confirmed." = "Achat en attente d’approbation. L’accès s’ouvrira dès qu’il sera confirmé.";
 "Transaction can’t be verified on this device." = "Transaction non vérifiable sur cet appareil.";
 "Getting ready…" = "Préparation…";
-"Bouchées can’t start" = "Bouchées ne peut pas démarrer";
+"Nummly can’t start" = "Nummly ne peut pas démarrer";
 "The safety tables couldn’t be loaded, so the app can’t make a call on any recipe. Reinstalling usually fixes this." = "Les tables de sécurité n’ont pas pu être chargées, alors l’app ne peut se prononcer sur aucune recette. Réinstaller l’application règle généralement le problème.";
 "Offline — your downloaded recipes are still available." = "Hors ligne — vos recettes téléchargées restent accessibles.";
 "No connection and nothing stored. Connect once to download the recipes." = "Aucune connexion et rien en mémoire. Connectez-vous une fois pour télécharger les recettes.";
@@ -149,7 +148,7 @@
 "Lookup failed. Check your connection — and when in doubt, read the label." = "Consultation impossible. Vérifiez votre connexion — et dans le doute, lisez l’étiquette.";
 "Product data: Open Food Facts, under the ODbL licence." = "Données de produits : Open Food Facts, sous licence ODbL.";
 "The subscription renews automatically unless cancelled at least 24 hours before the end of the period. Payment is charged to your Apple account on confirmation. Manage or cancel in your Apple account settings." = "L’abonnement se renouvelle automatiquement à moins d’être annulé au moins 24 h avant la fin de la période. Le paiement est porté à votre compte Apple à la confirmation. Gérez ou annulez dans les réglages de votre compte Apple.";
-"Bouchées is not a substitute for medical advice. Ingredient swaps and age guidance come from deterministic tables that must be reviewed by a professional. For a diagnosed allergy, your allergist’s plan always takes precedence." = "Bouchées ne remplace pas un avis médical. Les échanges d’ingrédients et les repères d’âge viennent de tables déterministes, à faire valider par un professionnel. En cas d’allergie diagnostiquée, le plan de votre allergologue a toujours préséance.";
+"Nummly is not a substitute for medical advice. Ingredient swaps and age guidance come from deterministic tables that must be reviewed by a professional. For a diagnosed allergy, your allergist’s plan always takes precedence." = "Nummly ne remplace pas un avis médical. Les échanges d’ingrédients et les repères d’âge viennent de tables déterministes, à faire valider par un professionnel. En cas d’allergie diagnostiquée, le plan de votre allergologue a toujours préséance.";
 "6–8 months" = "6–8 mois";
 "9–11 months" = "9–11 mois";
 "1–2 years" = "1–2 ans";
@@ -195,7 +194,7 @@
 ", avoided" = ", évité";
 "%@ — no %@." = "%@ — sans %@.";
 "My child" = "Mon enfant";
-"Bouchées is not medical advice. Ingredient swaps and age guidance come from deterministic tables that a professional should review. For a diagnosed allergy, your allergist's plan always takes precedence." = "Bouchées ne remplace pas un avis médical. Les échanges d’ingrédients et les repères d’âge viennent de tables déterministes, à faire valider par un professionnel. En cas d’allergie diagnostiquée, le plan de votre allergologue a toujours préséance.";
+"Nummly is not medical advice. Ingredient swaps and age guidance come from deterministic tables that a professional should review. For a diagnosed allergy, your allergist's plan always takes precedence." = "Nummly ne remplace pas un avis médical. Les échanges d’ingrédients et les repères d’âge viennent de tables déterministes, à faire valider par un professionnel. En cas d’allergie diagnostiquée, le plan de votre allergologue a toujours préséance.";
 "as is" = "telles quelles";
 "adapted" = "adaptées";
 "blocked" = "bloquées";
@@ -347,7 +346,7 @@
 "%lld read, %lld recognised" = "%lld lus, %lld reconnus";
 "She can have these tonight" = "Elle peut manger ça ce soir";
 "Unnamed product" = "Produit sans nom";
-"From Open Food Facts, ODbL. Bouchées re-derives every allergen from the ingredient list rather than trusting the database tags." = "Données d’Open Food Facts, licence ODbL. Bouchées redérive chaque allergène depuis la liste d’ingrédients plutôt que de se fier aux étiquettes de la base.";
+"From Open Food Facts, ODbL. Nummly re-derives every allergen from the ingredient list rather than trusting the database tags." = "Données d’Open Food Facts, licence ODbL. Nummly redérive chaque allergène depuis la liste d’ingrédients plutôt que de se fier aux étiquettes de la base.";
 "For %@" = "Pour %@";
 "%lld items" = "%lld ingrédients";
 "%lld steps" = "%lld étapes";
@@ -358,7 +357,7 @@
 "%lld read · %lld recognised" = "%lld lus · %lld reconnus";
 "%@ can have these tonight" = "%@ peut manger ça ce soir";
 "Under 20 minutes" = "Moins de 20 minutes";
-"Point at a barcode: Bouchées reads the ingredient list and runs it through the same engine as your recipes. Nothing is recorded or sent." = "Visez un code-barres : Bouchées lit la liste d’ingrédients et la passe par le même moteur que vos recettes. Rien n’est enregistré ni envoyé.";
+"Point at a barcode: Nummly reads the ingredient list and runs it through the same engine as your recipes. Nothing is recorded or sent." = "Visez un code-barres : Nummly lit la liste d’ingrédients et la passe par le même moteur que vos recettes. Rien n’est enregistré ni envoyé.";
 "%lld as is · %lld with a swap" = "%lld telles quelles · %lld avec un remplacement";
 "Original recipe" = "Recette d’origine";
 "Last week" = "Semaine passée";

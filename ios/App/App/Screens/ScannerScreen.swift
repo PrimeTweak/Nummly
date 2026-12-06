@@ -246,7 +246,7 @@ struct ScannerScreen: View {
                  /* What it does, and what it does NOT do. A parent asked for
                   * camera access on behalf of their child deserves the second
                   * half before saying yes. */
-                 message: "Point at a barcode: Bouchées reads the ingredient list and runs it through the same engine as your recipes. Nothing is recorded or sent.",
+                 message: "Point at a barcode: Nummly reads the ingredient list and runs it through the same engine as your recipes. Nothing is recorded or sent.",
                  actionTitle: "Allow camera access") {
             AVCaptureDevice.requestAccess(for: .video) { granted in
                 Task { @MainActor in
@@ -895,7 +895,7 @@ struct ProductDetailSheet: View {
                 .scaledFont(Type.note)
                 .foregroundStyle(Tone.text3)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("From Open Food Facts, ODbL. Bouchées re-derives every allergen from the ingredient list rather than trusting the database tags.")
+            Text("From Open Food Facts, ODbL. Nummly re-derives every allergen from the ingredient list rather than trusting the database tags.")
                 .scaledFont(Type.note)
                 .foregroundStyle(Tone.text3)
                 .fixedSize(horizontal: false, vertical: true)

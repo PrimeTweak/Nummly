@@ -20,7 +20,7 @@ function key(name, curve) {
 /* A certificate for `name`, signed by `issuer`, with the given extensions. */
 function certificate(name, issuer, digest, extensions) {
   fs.writeFileSync(at(name + ".ext"), extensions.join("\n") + "\n");
-  openssl(["req", "-new", "-key", at(name + ".key"), "-subj", "/O=Test only/CN=Bouchees test " + name,
+  openssl(["req", "-new", "-key", at(name + ".key"), "-subj", "/O=Test only/CN=Nummly test " + name,
            "-out", at(name + ".csr")]);
   openssl(["x509", "-req", "-in", at(name + ".csr"), "-CA", at(issuer + ".pem"), "-CAkey", at(issuer + ".key"),
            "-CAcreateserial", digest, "-days", "3650", "-extfile", at(name + ".ext"), "-out", at(name + ".pem")]);
@@ -31,7 +31,7 @@ function der(name) {
 
 key("root", "secp384r1");
 openssl(["req", "-x509", "-new", "-key", at("root.key"), "-sha384", "-days", "3650",
-         "-subj", "/O=Test only/CN=Bouchees test root",
+         "-subj", "/O=Test only/CN=Nummly test root",
          "-addext", "basicConstraints=critical,CA:TRUE", "-out", at("root.pem")]);
 key("intermediate", "secp384r1");
 certificate("intermediate", "root", "-sha384",
@@ -78,7 +78,7 @@ const fixtures = {
     expired: sign(transaction({ expiresDate: PAST }), "leaf"),
     revoked: sign(transaction({ revocationDate: signedDate }), "leaf"),
     otherBundle: sign(transaction({ bundleId: "com.example.other" }), "leaf"),
-    otherProduct: sign(transaction({ productId: "ca.bouchees.other" }), "leaf"),
+    otherProduct: sign(transaction({ productId: "ca.nummly.other" }), "leaf"),
     noExpiry: sign(noExpiry, "leaf"),
     unmarkedLeaf: sign(transaction(), "unmarked"),
     signedBeforeIssue: sign(transaction({ signedDate: Date.UTC(2020, 0, 1) }), "leaf")

@@ -98,15 +98,15 @@ def check():
                 problems.append(f"{os.path.basename(path_)} : asset couleur « {m.group(1)} » absent")
 
     # 6. StoreKit identifiers line up
-    sk = os.path.join(ROOT, "Bouchees.storekit")
+    sk = os.path.join(ROOT, "Nummly.storekit")
     if os.path.exists(sk):
         d = json.load(open(sk, encoding="utf-8"))
         groupes = d.get("subscriptionGroups", [])
         ids_sk = {s["productID"] for g in groupes for s in g.get("subscriptions", [])}
         ids_swift = set()
         for _, (raw, _) in sources.items():
-            ids_swift |= set(re.findall(r'"(ca\.bouchees\.[a-z.]+)"', raw))
-        ids_swift = {i for i in ids_swift if i.startswith("ca.bouchees.abo")}
+            ids_swift |= set(re.findall(r'"(ca\.nummly\.[a-z.]+)"', raw))
+        ids_swift = {i for i in ids_swift if i.startswith("ca.nummly.sub")}
         if ids_sk != ids_swift:
             problems.append(f"StoreKit identifiers diverge — .storekit {sorted(ids_sk)} "
                           f"vs Swift {sorted(ids_swift)}")
@@ -433,10 +433,9 @@ def check():
 
     # 7m: everything that goes INTO the code is written in English.
     ACCENTS = "àâäçèéêëîïôùûœ"
-    # The product name, words English borrowed, and French quoted AS DATA —
-    # a label example is the thing being described, not prose.
-    ALLOWED = ("Bouchées", "Bouchée", "bouchée", "purée", "sauté", "café", "crêpe",
-              "Arôme", "François")
+    # Words English borrowed, and French quoted AS DATA — a label example is
+    # the thing being described, not prose.
+    ALLOWED = ("purée", "sauté", "café", "crêpe", "Arôme", "François")
     # French quoted AS DATA is the exception, and it is marked rather than
     # guessed: a line ending in `// label text` holds words printed on a
     # Quebec package, which cannot be translated without breaking the match.

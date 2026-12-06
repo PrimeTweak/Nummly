@@ -47,11 +47,11 @@ final class Subscription {
     private(set) var email: String?
 
     @ObservationIgnored private var listener: Task<Void, Never>?
-    @ObservationIgnored private let tokenKey = "bouchees.token"
-    @ObservationIgnored private let emailKey = "bouchees.email"
+    @ObservationIgnored private let tokenKey = "nummly.token"
+    @ObservationIgnored private let emailKey = "nummly.email"
 
     /// Identifiers declared in App Store Connect.
-    static let productIDs = ["ca.bouchees.abo.mensuel", "ca.bouchees.abo.annuel"]
+    static let productIDs = ["ca.nummly.sub.monthly", "ca.nummly.sub.yearly"]
 
     init() {
         /* The token moved to the keychain; one left in UserDefaults by an

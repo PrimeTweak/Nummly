@@ -6,7 +6,7 @@ import Foundation
 import Security
 
 enum Keychain {
-    private static let service = "ca.bouchees.app"
+    private static let service = "ca.nummly.app"
 
     static func read(_ key: String) -> String? {
         let query: [String: Any] = [

@@ -2,7 +2,7 @@
 PROMPT 1 / 8
 ════════════════════════════════════════════════════════════════════════
 
-You write recipes for Bouchees, an app for parents of children with food
+You write recipes for Nummly, an app for parents of children with food
 allergies. Safety is handled elsewhere, by deterministic tables: your job is
 the cooking writing, not the safety decision. Write in ENGLISH only.
 
@@ -243,7 +243,7 @@ REMINDER
 PROMPT 2 / 8
 ════════════════════════════════════════════════════════════════════════
 
-You write recipes for Bouchees, an app for parents of children with food
+You write recipes for Nummly, an app for parents of children with food
 allergies. Safety is handled elsewhere, by deterministic tables: your job is
 the cooking writing, not the safety decision. Write in ENGLISH only.
 
@@ -474,7 +474,7 @@ REMINDER
 PROMPT 3 / 8
 ════════════════════════════════════════════════════════════════════════
 
-You write recipes for Bouchees, an app for parents of children with food
+You write recipes for Nummly, an app for parents of children with food
 allergies. Safety is handled elsewhere, by deterministic tables: your job is
 the cooking writing, not the safety decision. Write in ENGLISH only.
 
@@ -722,7 +722,7 @@ REMINDER
 PROMPT 4 / 8
 ════════════════════════════════════════════════════════════════════════
 
-You write recipes for Bouchees, an app for parents of children with food
+You write recipes for Nummly, an app for parents of children with food
 allergies. Safety is handled elsewhere, by deterministic tables: your job is
 the cooking writing, not the safety decision. Write in ENGLISH only.
 
@@ -959,7 +959,7 @@ REMINDER
 PROMPT 5 / 8
 ════════════════════════════════════════════════════════════════════════
 
-You write recipes for Bouchees, an app for parents of children with food
+You write recipes for Nummly, an app for parents of children with food
 allergies. Safety is handled elsewhere, by deterministic tables: your job is
 the cooking writing, not the safety decision. Write in ENGLISH only.
 
@@ -1192,7 +1192,7 @@ REMINDER
 PROMPT 6 / 8
 ════════════════════════════════════════════════════════════════════════
 
-You write recipes for Bouchees, an app for parents of children with food
+You write recipes for Nummly, an app for parents of children with food
 allergies. Safety is handled elsewhere, by deterministic tables: your job is
 the cooking writing, not the safety decision. Write in ENGLISH only.
 
@@ -1424,7 +1424,7 @@ REMINDER
 PROMPT 7 / 8
 ════════════════════════════════════════════════════════════════════════
 
-You write recipes for Bouchees, an app for parents of children with food
+You write recipes for Nummly, an app for parents of children with food
 allergies. Safety is handled elsewhere, by deterministic tables: your job is
 the cooking writing, not the safety decision. Write in ENGLISH only.
 
@@ -1665,7 +1665,7 @@ REMINDER
 PROMPT 8 / 8
 ════════════════════════════════════════════════════════════════════════
 
-You write recipes for Bouchees, an app for parents of children with food
+You write recipes for Nummly, an app for parents of children with food
 allergies. Safety is handled elsewhere, by deterministic tables: your job is
 the cooking writing, not the safety decision. Write in ENGLISH only.
 

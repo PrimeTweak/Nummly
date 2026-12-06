@@ -42,7 +42,7 @@ function build(brief, data, context) {
   });
 
   return [
-"You write recipes for Bouchees, an app for parents of children with food",
+"You write recipes for Nummly, an app for parents of children with food",
 "allergies. Safety is handled elsewhere, by deterministic tables: your job is",
 "the cooking writing, not the safety decision. Write in ENGLISH only.",
 "",

@@ -8,7 +8,7 @@
  * or { source, license, recipes: [...] }. */
 function generic(doc) {
   var wrapper = Array.isArray(doc)
-    ? { source: "in-house", license: "original content, written for Bouchées", recipes: doc }
+    ? { source: "in-house", license: "original content, written for Nummly", recipes: doc }
     : doc;
   /* Partner feeds arrive in whatever language the partner works in. A Quebec
    * feed uses French keys; ours uses English. Accept both rather than forcing

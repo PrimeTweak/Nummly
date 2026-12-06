@@ -1,6 +1,6 @@
 name: App
 options:
-  bundleIdPrefix: ca.bouchees
+  bundleIdPrefix: ca.nummly
   deploymentTarget:
     iOS: '26.0'
   createIntermediateGroups: true
@@ -33,7 +33,7 @@ targets:
     # The StoreKit test configuration is for the simulator only; listed as
     # a source it was copied into the shipped app, naming products and
     # prices to anyone who unzips the IPA.
-    - path: App/App/Bouchees.storekit
+    - path: App/App/Nummly.storekit
       buildPhase: none
     - path: App/App/PrivacyInfo.xcprivacy
     - path: App/App/Localization
@@ -44,7 +44,7 @@ targets:
     info:
       path: App/App/Info.plist
       properties:
-        CFBundleDisplayName: Bouchées
+        CFBundleDisplayName: Nummly
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
@@ -66,17 +66,17 @@ targets:
         - UIInterfaceOrientationLandscapeRight
         # The literal here is the fallback for the fr-CA development region.
         # English phones read Localization/en.lproj/InfoPlist.strings instead.
-        NSCameraUsageDescription: Bouchées utilise la caméra pour lire le code-barres d'un produit et
+        NSCameraUsageDescription: Nummly utilise la caméra pour lire le code-barres d'un produit et
           vérifier ses ingrédients contre les allergènes de votre enfant. Aucune image n'est conservée ni envoyée.
         CFBundleDevelopmentRegion: fr-CA
         CFBundleLocalizations:
         - fr
         - en
-        BoucheesServerURL: https://bouchees-production.up.railway.app
+        NummlyServerURL: https://nummly-production.up.railway.app
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: ca.bouchees.app
-        PRODUCT_NAME: Bouchees
+        PRODUCT_BUNDLE_IDENTIFIER: ca.nummly.app
+        PRODUCT_NAME: Nummly
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: 1

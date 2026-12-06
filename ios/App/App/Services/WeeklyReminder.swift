@@ -7,7 +7,7 @@ import UserNotifications
 /// Schedules the Monday-morning reminder that a new week is open.
 @MainActor
 enum WeeklyReminder {
-    private static let identifier = "bouchees.weekly"
+    private static let identifier = "nummly.weekly"
     private static let key = "weeklyReminder"
 
     /// Whether the parent has the reminder on. Off until asked.

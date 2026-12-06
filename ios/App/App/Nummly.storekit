@@ -1,5 +1,5 @@
 {
-  "identifier" : "bouchees-local",
+  "identifier" : "nummly-local",
   "nonRenewingSubscriptions" : [],
   "products" : [],
   "settings" : {
@@ -10,9 +10,9 @@
   },
   "subscriptionGroups" : [
     {
-      "id" : "bouchees-abo",
+      "id" : "nummly-sub",
       "localizations" : [],
-      "name" : "Bouchées",
+      "name" : "Nummly",
       "subscriptions" : [
         {
           "adHocOffers" : [],
@@ -33,10 +33,10 @@
               "locale" : "fr_CA"
             }
           ],
-          "productID" : "ca.bouchees.abo.mensuel",
+          "productID" : "ca.nummly.sub.monthly",
           "recurringSubscriptionPeriod" : "P1M",
           "referenceName" : "Monthly subscription",
-          "subscriptionGroupID" : "bouchees-abo",
+          "subscriptionGroupID" : "nummly-sub",
           "type" : "RecurringSubscription"
         },
         {
@@ -58,10 +58,10 @@
               "locale" : "fr_CA"
             }
           ],
-          "productID" : "ca.bouchees.abo.annuel",
+          "productID" : "ca.nummly.sub.yearly",
           "recurringSubscriptionPeriod" : "P1Y",
           "referenceName" : "Yearly subscription",
-          "subscriptionGroupID" : "bouchees-abo",
+          "subscriptionGroupID" : "nummly-sub",
           "type" : "RecurringSubscription"
         }
       ]

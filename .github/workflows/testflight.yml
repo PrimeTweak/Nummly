@@ -1,4 +1,4 @@
-name: TestFlight Bouchées
+name: TestFlight Nummly
 run-name: TestFlight · ${{ github.ref_name }}
 
 # Needs a paid Apple Developer account, the app in App Store Connect and four repository
@@ -187,7 +187,7 @@ jobs:
             -scheme App \
             -configuration Release \
             -destination 'generic/platform=iOS' \
-            -archivePath build/Bouchees.xcarchive \
+            -archivePath build/Nummly.xcarchive \
             DEVELOPMENT_TEAM="$TEAM_ID" \
             CODE_SIGN_STYLE=Automatic \
             CODE_SIGN_IDENTITY="Apple Development" \
@@ -219,7 +219,7 @@ jobs:
           </plist>
           EOF
           xcodebuild -exportArchive \
-            -archivePath build/Bouchees.xcarchive \
+            -archivePath build/Nummly.xcarchive \
             -exportPath build/export \
             -exportOptionsPlist ExportOptions.plist \
             -allowProvisioningUpdates \
@@ -258,7 +258,7 @@ jobs:
               -f target_commitish="$GITHUB_SHA" -F body=@"$RUNNER_TEMP/notes.md" > /dev/null
           else
             gh release create "$tag" --draft --target "$GITHUB_SHA" \
-              --title "Bouchées $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+              --title "Nummly $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
           fi
 
       - name: Remove the API key

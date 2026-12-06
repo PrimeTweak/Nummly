@@ -4,7 +4,7 @@
 cd "$(dirname "$0")"
 
 echo ""
-echo "  BOUCHEES — PHOTO GENERATION"
+echo "  NUMMLY — PHOTO GENERATION"
 echo "  ==========================="
 echo ""
 

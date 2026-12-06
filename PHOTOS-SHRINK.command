@@ -4,7 +4,7 @@
 # run, or for starting over after emptying images/thumbs/.
 cd "$(dirname "$0")"
 echo ""
-echo "  BOUCHEES — THUMBNAILS"
+echo "  NUMMLY — THUMBNAILS"
 echo "  ---------------------"
 node tools/thumbs.js
 node tools/publish.js | head -3

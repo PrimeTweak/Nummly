@@ -8,7 +8,7 @@ const fs = require("fs");
 
 /* Ratings must go to a throwaway folder, set BEFORE anything loads
  * ratings.js: it reads DATA_DIR once, on first load. */
-process.env.DATA_DIR = fs.mkdtempSync(path.join(require("os").tmpdir(), "bouchees-tests-"));
+process.env.DATA_DIR = fs.mkdtempSync(path.join(require("os").tmpdir(), "nummly-tests-"));
 
 const Engine = require(path.join(__dirname, "..", "engine", "engine.js"));
 const read = (f) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", f), "utf8"));
@@ -1580,7 +1580,7 @@ async function testServer(db, options) {
   /* One folder per instance: the tests run in parallel, and a shared file
    * let one test's empty accounts overwrite another's fixture. */
   const seq = process.pid + "-" + (++testServerCount);
-  const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "bouchees-test-" + seq + "-"));
+  const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "nummly-test-" + seq + "-"));
   process.env.DATA_DIR = dir;
   fs.writeFileSync(path.join(dir, "accounts.json"), JSON.stringify(db || { accounts: {}, tokens: {} }));
   delete require.cache[require.resolve("../server/server.js")];
@@ -1930,7 +1930,7 @@ test("wall: a forged or unsigned receipt as bearer entitles nothing", async () =
   const t = await testServer();
   const paid = read("../dist/catalogue.json").find((c) => !c.free);
   const fake = Buffer.from('{"alg":"ES256"}').toString("base64url") + "." +
-    Buffer.from('{"expiresDate":' + (Date.now() + 864e5) + ',"bundleId":"ca.bouchees.app"}').toString("base64url") + ".AAAA";
+    Buffer.from('{"expiresDate":' + (Date.now() + 864e5) + ',"bundleId":"ca.nummly.app"}').toString("base64url") + ".AAAA";
   const r = await t.call("GET", "/api/recipes?ids=" + paid.id, null, { authorization: "Bearer " + fake });
   assert.equal(r.status, 402, "a receipt Apple did not sign opened a body");
   const me = await t.call("GET", "/api/me", null, { authorization: "Bearer " + fake });
@@ -2148,7 +2148,7 @@ test("importer: a document with no licence field is quarantined, never imported"
    * four recipes at the legal audit. */
   const doc = readRoot("ingest/sources/mealdb-fixture.json");
   const unlicensed = Object.assign({}, doc); delete unlicensed.license;
-  const tmp = path.join(require("os").tmpdir(), "bouchees-nolicence-" + process.pid);
+  const tmp = path.join(require("os").tmpdir(), "nummly-nolicence-" + process.pid);
   fs.mkdirSync(tmp, { recursive: true });
   fs.writeFileSync(path.join(tmp, "mealdb-fixture.json"), JSON.stringify(unlicensed));
   const r = importAll({ sourcesFolder: tmp });
@@ -2188,7 +2188,7 @@ test("keys: a BOM, CRLF, export or spaces never hide a key", () => {
   const os = require("os");
   const { execFileSync } = require("child_process");
   const lire = (bytes) => {
-    const f = path.join(os.tmpdir(), "bouchees-keys-" + process.pid + ".txt");
+    const f = path.join(os.tmpdir(), "nummly-keys-" + process.pid + ".txt");
     fs.writeFileSync(f, bytes);
     const out = execFileSync("python3", [path.join(__dirname, "..", "tools", "read-keys.py"), f], { encoding: "utf8" });
     fs.unlinkSync(f);
@@ -2572,8 +2572,8 @@ test("server: in production it refuses to start without DATA_DIR", () => {
 
 test("server address: every file names the same server", () => {
   const text = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
-  const m = text("ios/project.yml").match(/BoucheesServerURL:\s*(\S+)/);
-  assert(m, "ios/project.yml has no BoucheesServerURL");
+  const m = text("ios/project.yml").match(/NummlyServerURL:\s*(\S+)/);
+  assert(m, "ios/project.yml has no NummlyServerURL");
   ["ios/App/App/Info.plist", "ios/App/App/Core/Repository.swift", "server/server.js",
    "tools/cycle.js", "tools/build-product-pack.js", "PACK.command", "docs/APP-STORE.md"].forEach((f) => {
     assert(text(f).indexOf(m[1]) !== -1, f + " does not name " + m[1]);

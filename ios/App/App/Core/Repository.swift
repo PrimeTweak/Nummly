@@ -52,14 +52,14 @@ enum RepositoryError: LocalizedError {
 enum Settings {
     /// The address of the deployed service.
     static var serverBase: URL {
-        if let s = ProcessInfo.processInfo.environment["BOUCHEES_SERVER"], let u = URL(string: s) {
+        if let s = ProcessInfo.processInfo.environment["NUMMLY_SERVER"], let u = URL(string: s) {
             return u
         }
-        if let s = Bundle.main.object(forInfoDictionaryKey: "BoucheesServerURL") as? String,
+        if let s = Bundle.main.object(forInfoDictionaryKey: "NummlyServerURL") as? String,
            let u = URL(string: s) {
             return u
         }
-        return URL(string: "https://bouchees-production.up.railway.app")!
+        return URL(string: "https://nummly-production.up.railway.app")!
     }
 
     /// The legal pages, served by the server in the app's language: the
@@ -74,7 +74,7 @@ enum Settings {
     /// app. The key is the English text, as everywhere else.
     static var medicalDisclaimer: String {
         String(localized: """
-        Bouchées is not medical advice. Ingredient swaps and age guidance come from \
+        Nummly is not medical advice. Ingredient swaps and age guidance come from \
         deterministic tables that a professional should review. For a diagnosed allergy, \
         your allergist's plan always takes precedence.
         """)
@@ -152,7 +152,7 @@ final class LocalStore {
 
     private var folder: URL {
         let base = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Bouchees", isDirectory: true)
+            .appendingPathComponent("Nummly", isDirectory: true)
         if !fm.fileExists(atPath: base.path) {
             try? fm.createDirectory(at: base, withIntermediateDirectories: true)
         }

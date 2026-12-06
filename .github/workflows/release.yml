@@ -1,4 +1,4 @@
-name: Release Bouchées
+name: Release Nummly
 run-name: Release · ${{ github.ref_name }}
 
 # An unsigned IPA for sideloading: Feather signs it on the device, and no certificate or
@@ -206,7 +206,7 @@ jobs:
           sdk=$(xcrun --sdk iphoneos --show-sdk-path)
           xcrun swiftc -typecheck -parse-as-library -sdk "$sdk" \
             -target "arm64-apple-ios$IOS_MIN" -swift-version 5 \
-            -module-name Bouchees $(find ios/App/App -name '*.swift') > typecheck.log 2>&1 || true
+            -module-name Nummly $(find ios/App/App -name '*.swift') > typecheck.log 2>&1 || true
           echo "===== $(grep -c ' error: ' typecheck.log || true) error(s) ====="
           grep ' error: ' typecheck.log | sort -u || true
 
@@ -216,7 +216,7 @@ jobs:
           app=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" -print -quit)
           if [ -z "$app" ]; then echo "::error::No app was produced."; exit 1; fi
           suffix=""
-          ipa="out/Bouchees-$VERSION$suffix.ipa"
+          ipa="out/Nummly-$VERSION$suffix.ipa"
           mkdir -p out/Payload
           cp -R "$app" out/Payload/
           (cd out && zip -qry "${ipa#out/}" Payload && rm -rf Payload)
@@ -256,4 +256,4 @@ jobs:
             cat "$RUNNER_TEMP/changelog.md"
           } > "$RUNNER_TEMP/notes.md"
           gh release create "$tag" "$IPA" --draft --target "$GITHUB_SHA" \
-            --title "Bouchées $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+            --title "Nummly $VERSION" --notes-file "$RUNNER_TEMP/notes.md"

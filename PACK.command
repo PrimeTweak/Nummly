@@ -8,7 +8,7 @@ DOWNLOADS="$HOME/Downloads"
 WORK="./pack/sources"
 
 echo ""
-echo "  BOUCHEES — OFFLINE PRODUCT PACK"
+echo "  NUMMLY — OFFLINE PRODUCT PACK"
 echo "  ==============================="
 echo ""
 
@@ -82,7 +82,7 @@ echo "  American file: $(basename "$USDA_CSV")"
 # file is KEPT on failure so the next run picks up where this one stopped.
 OFF_GZ="$WORK/openfoodfacts-products.jsonl.gz"
 OFF_URL="https://static.openfoodfacts.org/data/openfoodfacts-products.jsonl.gz"
-AGENT="${OFF_USER_AGENT:-Bouchees/1.0 (https://bouchees-production.up.railway.app)}"
+AGENT="${OFF_USER_AGENT:-Nummly/1.0 (https://nummly-production.up.railway.app)}"
 
 if [ ! -f "$OFF_GZ" ]; then
   # Free space, in GB: the download, the American CSV already open, and room
