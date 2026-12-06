@@ -16,6 +16,7 @@ struct SettingsSheet: View {
     @State private var showDemo = false
     @State private var confirmDelete = false
     @State private var buddyFor: ChildProfile?
+    @State private var showIcons = false
     @State private var reminderOn = WeeklyReminder.enabled
     @State private var syncing = false
     @State private var height: CGFloat = 0
@@ -57,6 +58,7 @@ struct SettingsSheet: View {
                 app.save(kept)
             }
         }
+        .sheet(isPresented: $showIcons) { AppIconPicker() }
         .manageSubscriptionsSheet(isPresented: $showManage)
         .fullScreenCover(isPresented: $showDemo) { ReplayDemo(done: { showDemo = false }) }
         .task { await app.subscription.load() }
@@ -169,6 +171,11 @@ struct SettingsSheet: View {
             IconRow(symbol: "circle.lefthalf.filled", tint: Tone.swapFill, title: "Theme") {
                 ThemeSegments(theme: Binding(get: { app.theme }, set: { app.theme = $0 }))
             }
+            RowDivider()
+            Button { showIcons = true } label: {
+                IconRow(symbol: "apps.iphone", tint: Tone.brandFill, title: "App icon") { Chevron() }
+            }
+            .buttonStyle(.plain)
         }
     }
 

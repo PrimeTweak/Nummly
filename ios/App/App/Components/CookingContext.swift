@@ -163,12 +163,26 @@ struct ChildTopBar: View {
     @State private var expanded = false
     /// Passed to the pill: false over the system's scroll edge effect.
     var backed: Bool = true
+    /// Shares the week; the button shows only where it is passed.
+    var share: (() -> Void)? = nil
 
     /// The pill never yields its place. A sync message is a one-word chip
     /// beside it; a tap unfolds the full text under the row for a moment.
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
+                if let share {
+                    Button(action: share) {
+                        Image(systemName: "square.and.arrow.up")
+                            .scaledFont(Type.heading, weight: .semibold)
+                            .foregroundStyle(Tone.text)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .glass(Circle())
+                    .accessibilityLabel(Text("Share the week"))
+                }
                 Spacer(minLength: 0)
                 if let message = app.syncMessage {
                     Button {

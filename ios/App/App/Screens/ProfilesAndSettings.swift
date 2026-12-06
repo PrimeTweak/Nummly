@@ -161,6 +161,7 @@ struct FieldLabel: View {
 
 struct SettingsScreen: View {
     @Environment(AppState.self) private var app
+    @Environment(\.navigate) private var navigate
     @State private var showSettings = false
     @State private var editing: ChildProfile?
     @State private var buddyFor: ChildProfile?
@@ -215,7 +216,8 @@ struct SettingsScreen: View {
                 ChildCard(profile: p, index: i, figures: app.figures(for: p),
                           allergens: p.allergens.map { (id: $0, name: app.allergenName($0)) },
                           buddyOpen: app.subscribed,
-                          edit: { editing = p }, chooseBuddy: { buddyFor = p })
+                          edit: { editing = p }, chooseBuddy: { buddyFor = p },
+                          history: { navigate(.cooked) }, tastes: { navigate(.tastes(p.id)) })
                     .padding(.bottom, 12)
             }
             /* A new profile and a new id on every tap, so a second child
@@ -301,6 +303,8 @@ private struct ChildCard: View {
     let buddyOpen: Bool
     let edit: () -> Void
     let chooseBuddy: () -> Void
+    let history: () -> Void
+    let tastes: () -> Void
 
     /* Brand, amber, green, in order of adding. Fills, so the white initial
      * keeps its contrast. */
@@ -321,6 +325,7 @@ private struct ChildCard: View {
             if profile.buddy == nil {
                 BuddyStrip(firstName: profile.firstName, open: buddyOpen, action: chooseBuddy)
             }
+            tastesLink
             if figures.asIsThisWeek + figures.adaptedThisWeek > 0 {
                 weekSplit
             }
@@ -373,6 +378,27 @@ private struct ChildCard: View {
             }
             .buttonStyle(.plain)
         }
+    }
+
+    /// The way into the child's first-tastes log.
+    private var tastesLink: some View {
+        Button(action: tastes) {
+            HStack(spacing: 8) {
+                Image(systemName: "list.bullet.clipboard")
+                    .scaledFont(Type.caption, weight: .semibold)
+                Text("First tastes")
+                    .scaledFont(Type.secondary, weight: .semibold)
+                Spacer(minLength: 6)
+                Image(systemName: "chevron.right")
+                    .scaledFont(Type.caption, weight: .bold)
+            }
+            .foregroundStyle(Tone.text2)
+            .padding(.horizontal, 12)
+            .frame(height: 36)
+            .background(Tone.text.opacity(0.045), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 
     /// Their buddy, or their initial on the colour of their place.
@@ -452,12 +478,21 @@ private struct ChildCard: View {
                     .scaledFont(Type.body, weight: .semibold)
                     .foregroundStyle(Tone.text)
                 Spacer(minLength: 6)
-                Text(String(format: String(localized: "%lld of %lld"),
-                            figures.cookedThisWeek, figures.plannedThisWeek))
-                    .scaledFont(Type.body, weight: .bold, design: .rounded)
+                /* The count opens everything cooked, week by week. */
+                Button(action: history) {
+                    HStack(spacing: 4) {
+                        Text(String(format: String(localized: "%lld of %lld"),
+                                    figures.cookedThisWeek, figures.plannedThisWeek))
+                            .scaledFont(Type.body, weight: .bold, design: .rounded)
+                        Image(systemName: "chevron.right")
+                            .scaledFont(Type.caption, weight: .bold)
+                    }
                     .foregroundStyle(Tone.brand)
+                    .tapArea(18, .vertical)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Everything cooked"))
             }
-            .accessibilityElement(children: .combine)
             HStack(spacing: 0) {
                 ForEach(0..<7, id: \.self) { d in
                     dayColumn(d).frame(maxWidth: .infinity)

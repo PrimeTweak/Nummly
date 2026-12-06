@@ -2,8 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
   The App Store build only, passed to the TestFlight archive through
-  CODE_SIGN_ENTITLEMENTS. Sign in with Apple needs a profile from the paid
-  developer account; a sideloaded build signs with App.entitlements instead.
+  NUMMLY_APP_ENTITLEMENTS. Sign in with Apple and the App Group the widget
+  reads need a profile from the paid developer account; a sideloaded build
+  signs with App.entitlements instead.
 -->
 <plist version="1.0">
 <dict>
@@ -12,6 +13,10 @@
   <key>com.apple.developer.applesignin</key>
   <array>
     <string>Default</string>
+  </array>
+  <key>com.apple.security.application-groups</key>
+  <array>
+    <string>group.ca.nummly.app</string>
   </array>
 </dict>
 </plist>

@@ -255,6 +255,59 @@ final class AppState {
     /// Read at launch, and again whenever the week changes.
     func loadCooked() {
         cooked = local.loadCooked(week: "w\(weekStart(0))")
+        swapsUsed = UserDefaults.standard.integer(forKey: swapKey)
+    }
+
+    // MARK: - Next week and swaps
+
+    /// Next week opens to a subscriber on Friday, in time for the weekend's
+    /// shopping. Monday is 0.
+    var nextWeekOpen: Bool { subscribed && WeekDay.today >= 4 }
+
+    /// Three swaps a week, so the week keeps its balance; back every Monday.
+    static let swapsPerWeek = 3
+    private(set) var swapsUsed = 0
+    var swapsLeft: Int { max(0, Self.swapsPerWeek - swapsUsed) }
+    private var swapKey: String { "swaps.w\(weekStart(0))" }
+
+    /// The day of this week a recipe sits on, Monday being 0.
+    func day(of recipeID: String) -> Int? {
+        plan.days.first { $0.value.contains(recipeID) }?.key
+    }
+
+    /// What could take a dish's place: servable for the child, the same
+    /// course, not already this week, photographed first. Stable for a week.
+    func swapOptions(for recipe: Recipe, count: Int = 3) -> [Recipe] {
+        let inWeek = Set(weekRecipes.map(\.id))
+        let salt = UInt64(truncatingIfNeeded: weekStart(0))
+        let pool = servablePool
+            .filter { $0.isMeal == recipe.isMeal && !inWeek.contains($0.id) }
+            .sorted { stableRank($0.id, salt) < stableRank($1.id, salt) }
+        return Array((pool.filter { $0.image != nil } + pool.filter { $0.image == nil }).prefix(count))
+    }
+
+    private func stableRank(_ id: String, _ salt: UInt64) -> UInt64 {
+        id.utf8.reduce(salt ^ 1469598103934665603) { ($0 ^ UInt64($1)) &* 1099511628211 }
+    }
+
+    /// Puts another recipe in a dish's place this week and brings its body.
+    func swap(_ old: Recipe, for new: Recipe) async {
+        guard swapsLeft > 0, let d = day(of: old.id), let i = plan.days[d]?.firstIndex(of: old.id) else { return }
+        plan.days[d]?[i] = new.id
+        local.saveWeekPlan(plan, week: weekStart(0))
+        swapsUsed += 1
+        UserDefaults.standard.set(swapsUsed, forKey: swapKey)
+        await fetchMissingBodies(token: await entitlementToken())
+        local.writeRecipes(recipes)
+        recompute()
+    }
+
+    /// What was cooked, week by week back from this one: 0 is this week.
+    func cookedHistory(weeks: Int = 8) -> [(offset: Int, ids: [String])] {
+        (0..<weeks).map { k in
+            let ids = k == 0 ? cooked : local.loadCooked(week: "w\(weekStart(-k))")
+            return (offset: k, ids: ids.sorted())
+        }
     }
 
     /// Every option the table holds for an ingredient: `chosenName` is the
@@ -362,6 +415,7 @@ final class AppState {
     private let remote = RemoteStore()
     let subscription = Subscription()
     let saved = SavedRecipes()
+    let keepsakes = Keepsakes()
 
     /// Rating summaries per recipe, refreshed along with the recipes.
     private(set) var ratings: [String: RatingSummary] = [:]
@@ -516,9 +570,11 @@ final class AppState {
     /// week before, every day a locked week previews, what is saved, and the
     /// top fifteen. Never the whole pool.
     private var missingBodies: [String] {
-        let weeks = subscribed ? [-1, 0] : [0]
+        let weeks = subscribed ? (nextWeekOpen ? [-1, 0, 1] : [-1, 0]) : [0]
         var needed: [String] = weeks
             .flatMap { picks(week: $0).values.flatMap { [$0.meal, $0.snack] } }.compactMap { $0 }
+        /* The current week as planned, swaps included. */
+        needed += plan.days.values.flatMap { $0 }
         needed += [-1, 1].flatMap { w in
             (0..<WeekPlan.glimpseDays).compactMap { d in picks(week: w)[weekStart(w) + d] }
                 .flatMap { [$0.meal, $0.snack] }
@@ -564,6 +620,7 @@ final class AppState {
         }
         do {
             adapted = try engine.adapt(recipes.filter { $0.hasBody }, for: activeProfile)
+            Task { await WidgetFeed.publish(self) }
         } catch {
             adapted = []
             syncMessage = String(localized: "The engine could not adapt the recipes: \(error.localizedDescription)")
@@ -594,6 +651,7 @@ final class AppState {
 
     func remove(_ profile: ChildProfile) {
         profiles.removeAll { $0.id == profile.id }
+        keepsakes.removeAll(for: profile.id)
         if activeProfileID == profile.id { activeProfileID = profiles.first?.id }
         if profiles.count < 2 { familyMode = false }
         local.writeProfiles(profiles)

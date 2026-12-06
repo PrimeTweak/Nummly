@@ -411,3 +411,40 @@ struct PaywallScreen: View {
         }
     }
 }
+
+/// A feature the subscription holds, where it would be: what it is, and the
+/// way to the plans.
+struct PremiumNudge: View {
+    let title: String
+    let line: String
+    let open: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 10) {
+                Miette(pose: .star, size: 54)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Premium").eyebrow(Tone.brand)
+                    Text(title)
+                        .scaledFont(Type.heading, weight: .bold)
+                        .foregroundStyle(Tone.upsellText)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(line)
+                        .scaledFont(Type.caption)
+                        .foregroundStyle(Tone.upsellText2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Button(action: open) {
+                Text("See plans")
+                    .scaledFont(Type.body, weight: .semibold)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: Layout.tapTarget)
+            }
+            .buttonStyle(PrimaryButton())
+        }
+        .padding(16)
+        .background(Tone.upsellField, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .shadow(color: .black.opacity(0.08), radius: 14, y: 6)
+    }
+}

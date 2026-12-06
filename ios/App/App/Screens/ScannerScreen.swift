@@ -139,6 +139,8 @@ struct ScannerScreen: View {
 
     /// The product sheet, when the parent asks for the reasoning.
     @State private var showDetails = false
+    /// The products kept for this child.
+    @State private var showKept = false
     /* The first-run note, shown once: what the scanner does not check. */
     @AppStorage("scanner.firstRunSeen") private var firstRunSeen = false
 
@@ -202,7 +204,8 @@ struct ScannerScreen: View {
             if !firstRunSeen { firstLaunch }
         }
         /* The child pill: the verdict depends on the child. */
-        .softTopBar { ScannerTopBar() }
+        .softTopBar { ScannerTopBar(showKept: { showKept = true }) }
+        .sheet(isPresented: $showKept) { ChildProductsSheet() }
         .sheet(isPresented: $showDetails) {
             if let p = product, let v = verdict {
                 ProductDetailSheet(product: p, verdict: v)
@@ -272,7 +275,9 @@ struct ScannerScreen: View {
                     "The database doesn’t have this product’s ingredient list. We can’t make a call — read the label.")
                 return
             }
-            verdict = try app.evaluateLabel(ingredients)
+            let v = try app.evaluateLabel(ingredients)
+            verdict = v
+            app.keepsakes.keep(p, verdict: v, for: app.activeProfile.id)
         } catch RepositoryError.productMissing(let page) {
             /* Every form of the code was tried on Open Food Facts: the
              * product is absent, so the message gives the next step. */
@@ -918,13 +923,16 @@ private struct PackageThumb: View {
     }
 }
 
-/// The child pill and, with two profiles, the one-tap "Everyone" beside it.
+/// The products kept for this child, the child pill and, with two profiles,
+/// the one-tap "Everyone" beside it.
 private struct ScannerTopBar: View {
     @Environment(AppState.self) private var app
+    let showKept: () -> Void
 
     /// The "Everyone" button matches the pill's glass and height.
     var body: some View {
         HStack(spacing: 8) {
+            keptButton
             Spacer(minLength: 0)
             if app.profiles.count > 1 {
                 Button {
@@ -954,10 +962,38 @@ private struct ScannerTopBar: View {
         }
         .padding(.horizontal, Layout.gutter)
     }
+
+    private var keptButton: some View {
+        let count = app.keepsakes.products(for: app.activeProfile.id).count
+        return Button(action: showKept) {
+            Image(systemName: "list.bullet")
+                .scaledFont(Type.heading, weight: .semibold)
+                .foregroundStyle(Tone.text)
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .glass(Circle())
+        .overlay(alignment: .topTrailing) {
+            if count > 0 {
+                Text(verbatim: "\(min(count, 99))")
+                    .scaledFont(Type.label, weight: .heavy)
+                    .foregroundStyle(Tone.onFill)
+                    .padding(.horizontal, 5)
+                    .frame(minWidth: 20, minHeight: 20)
+                    .background(Tone.brandFill, in: Capsule())
+                    .overlay { Capsule().strokeBorder(.white, lineWidth: 2) }
+                    .offset(x: 6, y: -4)
+                    .allowsHitTesting(false)
+            }
+        }
+        .accessibilityLabel(Text(String(format: String(localized: "%@’s products"), app.activeProfile.firstName)))
+        .accessibilityValue(Text(String(format: String(localized: "%lld kept"), count)))
+    }
 }
 
 /// The verdict, in one line, with the child's name in it.
-private struct VerdictBadge: View {
+struct VerdictBadge: View {
     let status: ProductVerdict.Status
     let firstName: String
 

@@ -75,6 +75,9 @@ subscribe.</p>
 avoided allergens, proposes replacements, and flags age-related preparation
 guidance. Every safety decision comes from versioned tables, not from a
 language model.</p>
+<p>First tastes is a log you keep of when your child tried a food family and
+what you noticed. It gives no advice on when or how to introduce a food; that
+belongs to your child's health professional.</p>
 
 <h2>What you must still do</h2>
 <ul>
@@ -238,7 +241,8 @@ catalogue, at the moment you scan; a database's own allergen tags are treated
 as indicative only, never as the answer.</p>
 
 <h2>On your device</h2>
-<p>Profiles, saved recipes and notes stay on your phone. Notifications are
+<p>Profiles, saved recipes, notes, the products you scanned and the first-tastes
+log stay on your phone. Notifications are
 scheduled on the phone itself; nothing is sent to us. Your phone's backups
 (iCloud or a computer) may include this data under your Apple account, as
 Apple's own policy describes. Deleting the app removes it from the device — we
@@ -329,6 +333,10 @@ habitez pour créer un compte ou vous abonner.</p>
 Elle retire les allergènes évités, propose des remplacements et signale les
 repères de préparation liés à l'âge. Chaque décision de sécurité vient de tables
 versionnées, pas d'un modèle de langage.</p>
+<p>Premiers essais est un journal que vous tenez : quand votre enfant a goûté une
+famille d'aliments et ce que vous avez remarqué. Il ne donne aucun conseil sur le
+moment ou la façon d'introduire un aliment ; cela relève du professionnel de la
+santé de votre enfant.</p>
 
 <h2>Ce que vous devez toujours faire</h2>
 <ul>
@@ -505,8 +513,8 @@ d'une base de données sont traitées comme indicatives seulement, jamais comme 
 réponse.</p>
 
 <h2>Sur votre appareil</h2>
-<p>Les profils, les recettes enregistrées et les notes restent sur votre
-téléphone. Les notifications sont programmées sur le téléphone lui-même ; rien ne
+<p>Les profils, les recettes enregistrées, les notes, les produits lus et le
+journal des premiers essais restent sur votre téléphone. Les notifications sont programmées sur le téléphone lui-même ; rien ne
 nous est envoyé. Les sauvegardes de votre téléphone (iCloud ou un ordinateur)
 peuvent inclure ces données sous votre compte Apple, comme le décrit la politique
 d'Apple. Supprimer l'application les retire de l'appareil — nous n'avons aucune

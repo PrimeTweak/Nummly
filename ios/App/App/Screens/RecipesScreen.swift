@@ -12,6 +12,7 @@ struct RecipesScreen: View {
     /* A screen pushes a Route; the stack lives at the root. */
     @Environment(\.navigate) private var navigate
     @State private var showPaywall = false
+    @State private var showShare = false
     @Environment(\.recipeZoom) private var zoom
     /// The pinned bar's height: the hero runs beneath it.
     @State private var barHeight: CGFloat = 0
@@ -29,6 +30,9 @@ struct RecipesScreen: View {
                 shelves
                 weekHeader
                 weekStrip
+                if app.selectedWeek == 1 && app.subscribed {
+                    nextWeekNote
+                }
                 list
                 /* The offer closes the screen: under a free week, or under
                  * the two days a locked week shows. */
@@ -41,8 +45,11 @@ struct RecipesScreen: View {
         .toolbar(.hidden, for: .navigationBar)
         /* The child stays pinned so the parent always sees who the week is
          * for; the content scrolls under it. */
-        .scrollingTopBar(height: $barHeight) { ChildTopBar(backed: false) }
+        .scrollingTopBar(height: $barHeight) {
+            ChildTopBar(backed: false, share: { if app.subscribed { showShare = true } else { showPaywall = true } })
+        }
         .sheet(isPresented: $showPaywall) { PaywallScreen() }
+        .sheet(isPresented: $showShare) { ShareWeekSheet() }
         .refreshable { await app.sync() }
     }
 
@@ -427,6 +434,28 @@ extension RecipesScreen {
         let inWeek = pairs.filter { p in week.contains { $0.id == p.recipe.id } }
         let pool = inWeek.isEmpty ? pairs : inWeek
         return pool.first { $0.recipe.isMeal } ?? pool.first
+    }
+
+    /// On next week, for a subscriber: open from Friday, for the weekend's
+    /// shopping; before that, when it opens.
+    private var nextWeekNote: some View {
+        HStack(spacing: 10) {
+            Miette(pose: app.nextWeekOpen ? .star : .nap, size: 58)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(app.nextWeekOpen ? LocalizedStringKey("Next week is ready") : LocalizedStringKey("Next week opens on Friday"))
+                    .scaledFont(Type.body, weight: .bold)
+                    .foregroundStyle(Tone.upsellText)
+                Text(app.nextWeekOpen ? LocalizedStringKey("Out every Friday — shop for it this weekend.") : LocalizedStringKey("In time for the weekend’s shopping."))
+                    .scaledFont(Type.caption)
+                    .foregroundStyle(Tone.upsellText2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(Tone.upsellField, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .padding(.horizontal, Layout.gutter)
+        .padding(.top, 12)
     }
 
     // MARK: - Tail

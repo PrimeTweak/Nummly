@@ -4,6 +4,8 @@
 import SwiftUI
 
 struct RecipeDetailScreen: View {
+    @Environment(AppState.self) private var app
+    @Environment(\.dismiss) private var dismiss
     @State private var cooking = false
     @State private var showAbout = false
     @State private var openRule: AdaptedIngredient?
@@ -68,6 +70,11 @@ struct RecipeDetailScreen: View {
                     alerts
                     preparationBlock
                     RatingBlock(recipe: recipe)
+                    /* A dish of this week, not cooked yet, can give its place. */
+                    if app.weekRecipes.contains(where: { $0.id == recipe.id }) && !app.cooked.contains(recipe.id) {
+                        SwapDishRow(recipe: recipe, swapped: { dismiss() })
+                    }
+                    ChildNoteCard(recipe: recipe)
                     provenanceBlock
                     noticeRow
                 }
