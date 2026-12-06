@@ -103,6 +103,31 @@ node tools/preflight.js || {
   exit 1
 }
 
+# ------------------------------------------------------- Review prompt
+# At the end of a run, a window says how many new photos wait, so a long
+# run can be left alone. Review now opens the page in a new window.
+offer_review() {
+  local waiting answer
+  waiting=$(node -e 'console.log(require("./generation/photo-history.js").waitingCount())' 2>/dev/null)
+  [ "${waiting:-0}" -gt 0 ] 2>/dev/null || return 0
+  if [ "$waiting" = "1" ]; then
+    waiting="1 new photo waits"
+  else
+    waiting="$waiting new photos wait"
+  fi
+  answer=$(osascript 2>/dev/null <<EOF
+activate
+set reply to display dialog "$waiting for your review." & return & return & "Review now opens the page: each new photo beside the one in the app, to use or to keep." with title "Nummly photos" buttons {"Later", "Review now"} default button "Review now" with icon note
+return button returned of reply
+EOF
+)
+  if [ "$answer" = "Review now" ]; then
+    open PHOTOS-REVIEW.command
+  else
+    echo "  Later: double-click PHOTOS-REVIEW.command."
+  fi
+}
+
 # ------------------------------------------------------ 4. Remake (REDO)
 # PHOTOS-REDO.command runs this file with PHOTOS_RUN=redo: the same checks,
 # then new generations that wait for the review page.
@@ -112,6 +137,7 @@ if [ "$PHOTOS_RUN" = "redo" ]; then
   echo ""
   node tools/photos-redo.js
   echo ""
+  offer_review
   read -n 1 -p "  Press any key to close."
   exit 0
 fi
@@ -132,4 +158,5 @@ echo "  Done. Photos in images/, thumbnails in images/thumbs/,"
 echo "  catalogue republished."
 echo "  What is left: push in GitHub Desktop."
 echo ""
+offer_review
 read -n 1 -p "  Press any key to close."

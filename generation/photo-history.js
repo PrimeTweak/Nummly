@@ -194,6 +194,13 @@ function waiting(ledger, id) {
   return records(ledger, id).find(function (r) { return r.status === "waiting"; });
 }
 
+/* How many recipes have a new photo waiting: the end of a photo run
+ * offers the review page when there is at least one. */
+function waitingCount() {
+  const ledger = load();
+  return Object.keys(ledger.recipes).filter(function (id) { return waiting(ledger, id); }).length;
+}
+
 /* A recipe whose new ingredients already have a photo waiting, or one
  * turned down on the review page, is not photographed again. */
 function settledFor(ledger, id, fingerprint) {
@@ -208,5 +215,5 @@ module.exports = {
   nextGeneration: nextGeneration, fileOf: fileOf, liveName: liveName,
   archiveLive: archiveLive, recordLive: recordLive, addCandidate: addCandidate,
   promote: promote, decline: decline, requestRedo: requestRedo,
-  waiting: waiting, settledFor: settledFor, records: records
+  waiting: waiting, waitingCount: waitingCount, settledFor: settledFor, records: records
 };

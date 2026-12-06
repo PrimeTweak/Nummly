@@ -2666,6 +2666,8 @@ test("photos: a new generation waits, replaces the one in the app, and the old o
   };
   assert.equal(H.addCandidate(ledger, "soup", made("two", 1408), "ingredients changed"), 2);
   assert(H.waiting(ledger, "soup"), "a checked photo waits for the review page");
+  H.save(ledger);
+  assert.equal(H.waitingCount(), 1, "the end of a run offers the review page");
   assert(H.settledFor(ledger, "soup", "bbb"), "the cycle must not photograph it again");
   assert.equal(manifest.soup.file, "images/soup-aaa.png", "nothing reaches the app before it is chosen");
 
