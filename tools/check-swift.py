@@ -809,7 +809,7 @@ def check():
                 continue
             # Free functions the frameworks provide. A name declared nowhere
             # in the file is normal for these; the rule is about OUR helpers.
-            if ident in ("withAnimation", "modifier", "sqrt", "round", "floor",
+            if ident in ("withAnimation", "withTransaction", "modifier", "sqrt", "round", "floor",
                        "ceil", "sin", "cos", "atan2", "pow", "zip", "stride",
                        "dump", "assert", "precondition", "fatalError",
                        "withCheckedContinuation", "withTaskGroup",

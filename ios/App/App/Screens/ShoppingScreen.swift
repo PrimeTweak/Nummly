@@ -125,7 +125,11 @@ struct ShoppingScreen: View {
         .softTopBar { ChildTopBar() }
         .onAppear {
             guard !loaded else { return }
-            checked = app.checkedItems
+            /* Without animation: the card's count animation otherwise played
+             * on its first layout, letters stacking while the card grew. */
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) { checked = app.checkedItems }
             loaded = true
         }
     }
@@ -417,6 +421,8 @@ struct ShoppingScreen: View {
                       systemImage: "cart")
             }
             .buttonStyle(PrimaryButton(height: 52))
+            /* The greyed button is a wash; over the list it needs a floor. */
+            .background(Tone.canvas, in: Capsule())
             .disabled(picked.isEmpty)
         }
         .padding(.horizontal, 16)

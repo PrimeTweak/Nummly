@@ -1,5 +1,5 @@
 {
-  "build": 230,
+  "build": 231,
   "date": "2026-12-06",
   "carries": [
     "PHOTOS. A run of 104 photos stopped for one prompt: the convention checker found the framing by keyword and matched 'angle' inside 'flatbread tri-ANGLE-s' — the dish's own name — then reported it as a framing with no distance. The framing is the fourth part of every prompt by construction; the checker reads it there, on word boundaries",
@@ -126,6 +126,9 @@
     "SHOPPING. The chevrons are back in All: each aisle folds and opens as before. Once a chip picks one aisle, Select takes its place: picked items stay where they are and go to the cart together on 'Mark as bought', with 'Select all' beside it. The counts left the section headers; the chips carry them",
     "SEARCH. The quick filters are tinted tiles that say how many recipes each holds, solid once picked. The ingredients offered are fruit, vegetables and proteins only, so flour, applesauce and mashed banana no longer show. The week list is gone; a picked filter lists what it keeps. Tapping the tab opens the keyboard; back from a recipe, it stays closed",
     "MIETTE. She waves beside tonight's dish on Recipes, and sits on the Shopping card: smiling through the shop, hopping once nothing is left",
-    "SEARCH. The same top as the other tabs: the title Search in the page and the child pinned in the band. Under it, 'What are we cooking?' on the margin with Miette and her magnifier at the end of the line"
+    "SEARCH. The same top as the other tabs: the title Search in the page and the child pinned in the band. Under it, 'What are we cooking?' on the margin with Miette and her magnifier at the end of the line",
+    "SHOPPING. After a fresh launch the progress card no longer plays its count animation on its first layout — the letters of 'left to buy' stacked while the card grew. The cart is read once, without animation; ticking an item still animates",
+    "SHOPPING. 'Mark 0 as bought' greyed out was a see-through wash over the list and could not be read. The button now sits on the page colour, so its greyed state is solid",
+    "tools/check-swift.py knows withTransaction, a SwiftUI function like withAnimation: it read it as a deleted helper"
   ]
 }
