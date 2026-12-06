@@ -836,6 +836,10 @@ struct RecipeRow: View {
     var cooked: Bool = false
     /// The photo the recipe zooms out of when it opens.
     var zoomable: Bool = false
+    /// Search: what was typed, marked in the name, and the ingredient that
+    /// matched when the name did not.
+    var highlight: String? = nil
+    var matchedIngredient: String? = nil
 
     var body: some View {
         HStack(spacing: 15) {
@@ -865,7 +869,7 @@ struct RecipeRow: View {
                 .saturation(result.status == .notAdaptable ? 0.3 : 1)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(recipe.name)
+                Text(nameText)
                     .scaledFont(Type.heading)
                     .foregroundStyle(Tone.text)
                     .lineLimit(2)
@@ -902,10 +906,26 @@ struct RecipeRow: View {
         .accessibilityHint(Text(spoken))
     }
 
+    private var nameText: AttributedString {
+        var name = AttributedString(recipe.name)
+        if let highlight { SearchText.mark(highlight, in: &name) }
+        return name
+    }
+
     private var subtitleLine: Text {
-        guard result.status != .asIs else { return Text(recipe.subtitle) }
+        guard result.status != .asIs else { return detailLine }
         return Text(Verdict.token(result)).fontWeight(.semibold).foregroundColor(Tone.text)
-            + Text(" \u{00B7} " + recipe.subtitle)
+            + Text(verbatim: " \u{00B7} ") + detailLine
+    }
+
+    /// The category, time and yield; in search, the yield gives way to the
+    /// ingredient that matched.
+    private var detailLine: Text {
+        guard let ingredient = matchedIngredient?.lowercased() else { return Text(recipe.subtitle) }
+        var has = AttributedString(String(format: String(localized: "has %@"), ingredient))
+        SearchText.mark(ingredient, in: &has)
+        let brief = [recipe.category] + (recipe.timeMinutes.map { ["\($0) min"] } ?? [])
+        return Text(brief.joined(separator: " \u{00B7} ") + " \u{00B7} ") + Text(has)
     }
 
     /// What VoiceOver adds: the mark carries no word, and "Ready" is not shown.

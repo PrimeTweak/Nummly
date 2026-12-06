@@ -9,10 +9,6 @@ import UIKit
 struct ShoppingScreen: View {
     @Environment(AppState.self) private var app
     @State private var checked: Set<String> = []
-
-    /// Aisles the shopper has opened or closed by hand: only what was TOUCHED
-    /// is stored.
-    @State private var aisleOpened: [String: Bool] = [:]
     @State private var loaded = false
 
     /// The ticked items, folded at the bottom until asked for.
@@ -68,38 +64,44 @@ struct ShoppingScreen: View {
     }
 
     var body: some View {
+        /* The reader sits inside, so the scroll view stays the view the top
+         * bar tracks. */
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                header
+            ScrollViewReader { reader in
+                VStack(alignment: .leading, spacing: 0) {
+                    header
 
-                scopePicker
-                    .padding(.horizontal, Layout.gutter)
-                    .padding(.top, 20)
+                    scopePicker
+                        .padding(.horizontal, Layout.gutter)
+                        .padding(.top, 20)
 
-                /* Shown only in day mode. */
-                if dayFilter {
-                    weekStrip
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                }
-                progress
-                if byAisle.count > 1 {
-                    aisleChips
-                }
-                ForEach(shownAisles, id: \.aisle) { group in
-                    aisleSection(group)
-                }
-                if !inCart.isEmpty {
-                    cartGroup
-                }
+                    /* Shown only in day mode. */
+                    if dayFilter {
+                        weekStrip
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                    }
+                    progress(reader)
+                    if byAisle.count > 1 {
+                        aisleChips
+                    }
+                    ForEach(shownAisles, id: \.aisle) { group in
+                        aisleSection(group)
+                    }
+                    if !inCart.isEmpty {
+                        cartGroup
+                            .id(Self.cartID)
+                    }
 
-                if items.isEmpty {
-                    EmptyState(symbol: "cart",
-                               title: "Nothing to buy yet",
-                               message: "This week's recipes will fill the list.")
-                        .padding(.top, 60)
+                    if items.isEmpty {
+                        EmptyState(symbol: "cart",
+                                   title: "Nothing to buy yet",
+                                   message: "This week's recipes will fill the list.",
+                                   pose: .nap)
+                            .padding(.top, 60)
+                    }
                 }
+                .padding(.bottom, 24)
             }
-            .padding(.bottom, 24)
         }
         .background(Tone.canvas.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
@@ -161,11 +163,37 @@ struct ShoppingScreen: View {
         }
     }
 
+    private static let cartID = "cart"
+
     /// What is LEFT, not what is done: standing at the door of a shop, the
     /// question is how much is left to find. The ring says how far along.
-    private var progress: some View {
+    /// Once something is in the cart, the card opens the cart.
+    private func progress(_ reader: ScrollViewProxy) -> some View {
         let left = toBuy.filter { !checked.contains($0.id) }.count
-        return HStack(spacing: 16) {
+        let carted = toBuy.count - left
+        return Button {
+            withAnimation(.soft(0.28)) {
+                aisleFilter = nil
+                cartOpen = true
+            }
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            /* After the cart has unfolded, so the scroll lands on its final place. */
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(60))
+                withAnimation(.soft(0.35)) { reader.scrollTo(Self.cartID, anchor: .top) }
+            }
+        } label: {
+            progressCard(left: left, carted: carted)
+        }
+        .buttonStyle(.plain)
+        /* Inert, not disabled, while the cart is empty: disabled would grey it. */
+        .allowsHitTesting(carted > 0)
+        .accessibilityRemoveTraits(carted > 0 ? [] : [.isButton])
+        .accessibilityHint(carted > 0 ? Text("Shows what is in the cart") : Text(verbatim: ""))
+    }
+
+    private func progressCard(left: Int, carted: Int) -> some View {
+        HStack(spacing: 16) {
             ZStack {
                 Circle()
                     .stroke(Tone.text.opacity(0.07), lineWidth: 8)
@@ -192,8 +220,13 @@ struct ShoppingScreen: View {
                         .foregroundStyle(Tone.text)
                 }
                 Label {
-                    Text(String(format: String(localized: "%lld in the cart"),
-                                toBuy.count - left))
+                    if carted > 0 {
+                        Text(String(format: String(localized: "%lld in the cart"), carted))
+                            + Text(verbatim: " · ")
+                            + Text("Show").fontWeight(.semibold).foregroundColor(Tone.brand)
+                    } else {
+                        Text(String(format: String(localized: "%lld in the cart"), carted))
+                    }
                 } icon: {
                     Image(systemName: "cart")
                 }
@@ -202,8 +235,14 @@ struct ShoppingScreen: View {
                 .contentTransition(.numericText())
             }
             Spacer(minLength: 0)
+            if carted > 0 {
+                Image(systemName: "chevron.right")
+                    .scaledFont(Type.caption, weight: .semibold)
+                    .foregroundStyle(Tone.text3)
+            }
         }
         .padding(16)
+        .contentShape(.rect)
         .card()
         .shadow(color: .black.opacity(0.06), radius: 14, y: 6)
         .padding(.horizontal, 16)
@@ -216,11 +255,12 @@ struct ShoppingScreen: View {
     }
 
     /// "All", then one chip per aisle: a chip narrows the list to its aisle.
+    /// "All" counts what is bought, like the card; the staples keep their chip.
     private var aisleChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 7) {
                 chip(nil, symbol: "list.bullet", label: "All",
-                     done: items.filter { checked.contains($0.id) }.count, total: items.count)
+                     done: toBuy.filter { checked.contains($0.id) }.count, total: toBuy.count)
                 ForEach(byAisle, id: \.aisle) { group in
                     chip(group.aisle, symbol: Self.aisleSymbol(group.aisle),
                          label: Self.aisleLabel(group.aisle),
@@ -240,10 +280,7 @@ struct ShoppingScreen: View {
         let tone = aisle.map(Self.aisleTone) ?? Tone.text2
         let selected = Self.selectedStyle(aisle)
         return Button {
-            withAnimation(.soft(0.25)) {
-                aisleFilter = aisle
-                if let aisle { aisleOpened[aisle] = true }
-            }
+            withAnimation(.soft(0.25)) { aisleFilter = aisle }
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
         } label: {
             HStack(spacing: 5) {
@@ -265,45 +302,33 @@ struct ShoppingScreen: View {
         .accessibilityAddTraits(on ? [.isSelected] : [])
     }
 
-    /// A count per aisle, and a way to shut it: "1/6" tells a parent when
-    /// they can leave the aisle. Ticked items leave for the cart group.
+    /// A count per aisle: "1/6" tells a parent when they can leave the aisle.
+    /// Ticked items leave for the cart group; the chips narrow the aisles.
     @ViewBuilder
     private func aisleSection(_ group: (aisle: String, items: [ShoppingItem])) -> some View {
-        let open = isOpen(group)
         let left = group.items.filter { !checked.contains($0.id) }
         let tone = Self.aisleTone(group.aisle)
-        Button {
-            withAnimation(.soft(0.28)) {
-                aisleOpened[group.aisle] = !open
-            }
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: Self.aisleSymbol(group.aisle))
-                    .scaledFont(Type.caption, weight: .semibold)
-                    .foregroundStyle(tone)
-                    .frame(width: 26, height: 26)
-                    .background(tone.opacity(0.13),
-                                in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                Text(Self.aisleLabel(group.aisle)).eyebrow()
-                Spacer(minLength: 0)
-                Text("\(group.items.count - left.count)/\(group.items.count)")
-                    .scaledFont(Type.caption, weight: .semibold)
-                    .monospacedDigit()
-                    .foregroundStyle(Tone.text3)
-                Image(systemName: "chevron.right")
-                    .scaledFont(Type.caption, weight: .semibold)
-                    .foregroundStyle(Tone.text3)
-                    .rotationEffect(.degrees(open ? 90 : 0))
-            }
-            .frame(height: Layout.tapTarget)
-            .padding(.horizontal, Layout.gutter)
-            .contentShape(.rect)
+        HStack(spacing: 8) {
+            Image(systemName: Self.aisleSymbol(group.aisle))
+                .scaledFont(Type.caption, weight: .semibold)
+                .foregroundStyle(tone)
+                .frame(width: 26, height: 26)
+                .background(tone.opacity(0.13),
+                            in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            Text(Self.aisleLabel(group.aisle)).eyebrow()
+            Spacer(minLength: 0)
+            Text("\(group.items.count - left.count)/\(group.items.count)")
+                .scaledFont(Type.caption, weight: .semibold)
+                .monospacedDigit()
+                .foregroundStyle(Tone.text3)
         }
-        .buttonStyle(.plain)
+        .frame(height: Layout.tapTarget)
+        .padding(.horizontal, Layout.gutter)
         .padding(.top, 14)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
 
-        if open && !left.isEmpty {
+        if !left.isEmpty {
             rows(left)
                 .transition(.opacity)
         }
@@ -392,20 +417,10 @@ struct ShoppingScreen: View {
         return String(format: String(localized: "%@ and %lld more"), shown, names.count - 2)
     }
 
-    /// Whether an aisle shows its rows: a hand-set answer wins, in both
-    /// directions — that is what makes a finished aisle re-openable.
-    private func isOpen(_ group: (aisle: String, items: [ShoppingItem])) -> Bool {
-        if let chosen = aisleOpened[group.aisle] { return chosen }
-        return !group.items.allSatisfy { checked.contains($0.id) }
-    }
-
     private func toggle(_ item: ShoppingItem) {
         withAnimation(.soft(0.2)) {
             if checked.contains(item.id) { checked.remove(item.id) }
             else { checked.insert(item.id) }
-            /* Ticking clears a hand-set answer: the aisle follows its own
-             * state again, and folds when done. */
-            aisleOpened[item.aisle] = nil
         }
         app.saveCheckedItems(checked)
     }

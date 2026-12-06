@@ -1,5 +1,5 @@
 {
-  "build": 228,
+  "build": 229,
   "date": "2026-12-05",
   "carries": [
     "PHOTOS. A run of 104 photos stopped for one prompt: the convention checker found the framing by keyword and matched 'angle' inside 'flatbread tri-ANGLE-s' — the dish's own name — then reported it as a framing with no distance. The framing is the fourth part of every prompt by construction; the checker reads it there, on word boundaries",
@@ -115,6 +115,11 @@
     "the app is Nummly: its name, a bitten spoon as the icon in light, dark and tinted, the same spoon bitten on the launch screen and in onboarding, and every text, tool, test and document",
     "Nummly's own identifiers: the app ca.nummly.app, the subscriptions ca.nummly.sub.monthly and ca.nummly.sub.yearly, the server https://nummly-production.up.railway.app and the NUMMLY_ settings. An install, a login or an account made before does not carry over: the app installs beside the old one and asks to sign in again",
     "the legal pages show the contact set in NUMMLY_CONTACT, the rights paragraph included; without it they show contact@nummly.example, an address that cannot exist",
-    "the key file is secrets.txt, as in Germily: GENERATE.command, PHOTOS.command and the cycle read it, and git ignores it"
+    "the key file is secrets.txt, as in Germily: GENERATE.command, PHOTOS.command and the cycle read it, and git ignores it",
+    "MIETTE. The mascot, a bitten ball of dough in a chef's hat, drawn in code: she breathes and blinks, and holds still with Reduce Motion. She waves on the launch screen and the first onboarding screen, and follows the stars on the rating sheet: a small pout for one or two, a smile for three, a hop for four or five. Each empty screen dresses her: asleep on an empty shopping list, a magnifier for a search with no match and a scanner without the camera, a bookmark for Saved, a star for Top rated",
+    "ICON. The bitten n replaces the spoon: cream on terracotta, ember on cocoa for dark, grey for tinted. The sources are in ios/icon-source, with layer-2-letter.svg in place of layer-2-spoon.svg. The launch screen bites the n, Miette tumbles out of the bite and waves; it holds 1.5 s instead of 1.1",
+    "SEARCH. Before typing: quick filters (Tonight, Ready for the child, Under 20 min, Snacks, Meals, From your list), the ingredients that come back most, and the last searches, kept on the phone; then this week. Typing: every word must be in the name or an ingredient, with plurals, accents and separators ignored, so 'sweet potato' and 'eggs' find theirs. Results are grouped by This week, Last week, Saved and Top rated, with no cap, and a row found through an ingredient says which. Nothing found: Miette, where search looks, and ingredients to try. The Clear button is gone: the field has its own",
+    "SHOPPING. The card opens the cart once something is in it. 'All' counts what is bought, like the card; the staples keep their own chip. The aisles no longer fold: the chips are the one way to narrow the list",
+    "the search sheet nothing presented is removed, with its route"
   ]
 }

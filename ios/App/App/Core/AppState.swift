@@ -106,19 +106,27 @@ final class AppState {
         return [p.meal, p.snack].compactMap { id in id.flatMap { recipeByID($0) } }
     }
 
-    /// What search may reach: this week, the week before for a subscriber,
-    /// everything saved, and the top fifteen. Never the whole pool.
-    var searchScope: [Recipe] {
-        var out = (0..<7).flatMap { recipes(on: $0) }
+    /// What search may reach, in the order it is shown: this week, the week
+    /// before for a subscriber, everything saved, and the top fifteen for a
+    /// subscriber. Never the whole pool; a recipe sits in the first that has it.
+    var searchSections: [(source: SearchSource, recipes: [Recipe])] {
+        var seen = Set<String>()
+        var out: [(source: SearchSource, recipes: [Recipe])] = []
+        func add(_ source: SearchSource, _ list: [Recipe]) {
+            let fresh = list.filter { $0.hasBody && seen.insert($0.id).inserted }
+            if !fresh.isEmpty { out.append((source, fresh)) }
+        }
+        add(.thisWeek, weekRecipes)
         if subscribed {
             let start = weekStart(-1), lastWeek = picks(week: -1)
-            out += (0..<7).flatMap { d in (lastWeek[start + d].map { [$0.meal, $0.snack] } ?? []).compactMap { $0 } }
-                .compactMap { recipeByID($0) }
-            out += topRated
+            add(.lastWeek, (0..<7).flatMap { d in (lastWeek[start + d].map { [$0.meal, $0.snack] } ?? []).compactMap { $0 } }
+                .compactMap { recipeByID($0) })
         }
-        out += saved.recipes
-        var seen = Set<String>()
-        return out.filter { seen.insert($0.id).inserted }
+        add(.saved, saved.recipes.compactMap { recipeByID($0.id) })
+        if subscribed {
+            add(.topRated, topRated.compactMap { recipeByID($0.id) })
+        }
+        return out
     }
 
     /// The current week, with the plan's moves.
@@ -213,18 +221,16 @@ final class AppState {
         return (try? m.shoppingList(dishes, for: activeProfile)) ?? []
     }
 
-    /// Queries the parent has run more than once.
+    /// The last searches that led to a recipe, newest first, kept on the phone.
     private(set) var recentSearches: [String] = []
-    @ObservationIgnored private var searchCounts: [String: Int] = [:]
 
     func rememberSearch(_ raw: String) {
         let q = raw.trimmingCharacters(in: .whitespaces).lowercased()
         guard q.count > 1 else { return }
-        searchCounts[q, default: 0] += 1
-        guard searchCounts[q]! >= 2 else { return }
         recentSearches.removeAll { $0 == q }
         recentSearches.insert(q, at: 0)
         if recentSearches.count > 6 { recentSearches.removeLast() }
+        local.writeRecentSearches(recentSearches)
     }
 
     var shoppingList: [ShoppingItem] {
@@ -378,6 +384,7 @@ final class AppState {
         activeProfileID = profiles.first?.id
         familyMode = local.readFamilyMode() && profiles.count > 1
         restoreLocalRatings()
+        recentSearches = local.readRecentSearches()
 
         do {
             let m = try RecipeEngine()
@@ -631,38 +638,6 @@ final class AppState {
         }
     }
 
-    /// The four cuts of Search, over every recipe this account can open. A
-    /// free account opens its two weeks and the free ones; a subscriber, the
-    /// pool. That is the limit, by construction.
-    func searchGroups() -> [(heading: String, dishes: [(recipe: Recipe, result: AdaptedRecipe)])] {
-        let open = recipes.filter { $0.hasBody }.compactMap { r in
-            resultFor(r).map { (recipe: r, result: $0) }
-        }
-        var out: [(heading: String, dishes: [(recipe: Recipe, result: AdaptedRecipe)])] = []
-        var seen = Set<String>()
-        func add(_ heading: String, _ dishes: [(recipe: Recipe, result: AdaptedRecipe)]) {
-            let fresh = dishes.filter { !seen.contains($0.recipe.id) }
-            guard !fresh.isEmpty else { return }
-            out.append((heading, fresh))
-            seen.formUnion(fresh.map(\.recipe.id))
-        }
-        let todayIDs = Set(recipes(on: WeekDay.today).map(\.id))
-        add(String(localized: "Tonight"), open.filter { todayIDs.contains($0.recipe.id) })
-        add(String(format: String(localized: "Ready for %@"), activeProfile.name),
-            open.filter { $0.result.status == .asIs })
-        add(String(localized: "Under 20 minutes"), open.filter { ($0.recipe.timeMinutes ?? 99) <= 20 })
-        /* Recipes whose ingredients are mostly already checked off the list. */
-        let bought = checkedItems
-        if !bought.isEmpty {
-            add(String(localized: "With what's on your list"), open.filter { p in
-                let names = p.result.ingredients.map { $0.name.lowercased() }
-                guard names.count >= 2 else { return false }
-                return names.filter { bought.contains($0) }.count * 2 >= names.count
-            })
-        }
-        return out
-    }
-
     /// The verdict for any recipe: adapted when the body is here, from the
     /// catalogue's matrix when it is not.
     func resultFor(_ recipe: Recipe) -> AdaptedRecipe? {
@@ -828,6 +803,22 @@ final class AppState {
         }
     }
 
+}
+
+// MARK: - Search
+
+/// Where a search result comes from, for its section heading.
+enum SearchSource: Hashable {
+    case thisWeek, lastWeek, saved, topRated
+
+    var heading: String {
+        switch self {
+        case .thisWeek: return String(localized: "This week")
+        case .lastWeek: return String(localized: "Last week")
+        case .saved: return String(localized: "Saved")
+        case .topRated: return String(localized: "Top rated")
+        }
+    }
 }
 
 // MARK: - Shared formatting

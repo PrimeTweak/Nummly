@@ -105,7 +105,8 @@ struct TopRatedScreen: View {
         if app.topRated.isEmpty {
             EmptyState(symbol: "star",
                      title: "The ranking is building up",
-                     message: "A recipe lands here once \(app.ratingThreshold) people have rated it. Rate the ones you try — that is what brings the good ones up.")
+                     message: "A recipe lands here once \(app.ratingThreshold) people have rated it. Rate the ones you try — that is what brings the good ones up.",
+                     pose: .star)
         } else {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Recipes rated by at least \(app.ratingThreshold) people. They stay available once their week has passed.")
@@ -249,7 +250,8 @@ struct SavedScreen: View {
                 if pairs.isEmpty {
                     EmptyState(symbol: "bookmark",
                                title: "Nothing saved yet",
-                               message: "Tap the bookmark on a recipe to keep it here.")
+                               message: "Tap the bookmark on a recipe to keep it here.",
+                               pose: .bookmark)
                         .padding(.top, 80)
                 } else {
                     ForEach(pairs, id: \.recipe.id) { pair in

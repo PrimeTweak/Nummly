@@ -4,61 +4,68 @@
 import SwiftUI
 import UIKit
 
-struct NummlyMark: View {
+/// The bitten n of the app icon, in the brand colour on whatever sits behind.
+struct NummlyMark: View, Animatable {
     var size: CGFloat = 32
-    /// The bite is punched to whatever sits behind. Pass the surface colour
-    /// when the mark is on a card rather than on the page.
-    var behind: Color = Tone.canvas
 
     /// How much of the bite is taken, 0 to 1. Animatable: the launch screen
-    /// springs it from nothing so the spoon is bitten rather than drawn.
+    /// springs it from nothing so the letter is bitten rather than drawn.
     var bite: CGFloat = 1
+
+    var animatableData: CGFloat {
+        get { bite }
+        set { bite = newValue }
+    }
 
     var body: some View {
         Canvas { context, canvasSize in
-            let u = canvasSize.width / 100
-            // The spoon leans 35° clockwise about the centre of its box.
-            context.translateBy(x: 50 * u, y: 50 * u)
-            context.rotate(by: .degrees(35))
-            context.translateBy(x: -50 * u, y: -50 * u)
+            context.scaleBy(x: canvasSize.width / 100, y: canvasSize.height / 100)
 
-            var spoon = Path()
-            // bowl
-            spoon.addEllipse(in: CGRect(x: 35 * u, y: 17 * u, width: 30 * u, height: 38 * u))
-            // handle
-            spoon.addRoundedRect(
-                in: CGRect(x: 46 * u, y: 50 * u, width: 8 * u, height: 35 * u),
-                cornerSize: CGSize(width: 4 * u, height: 4 * u))
+            var letter = Path()
+            letter.move(to: CGPoint(x: 30, y: 80))
+            letter.addLine(to: CGPoint(x: 30, y: 24))
+            letter.move(to: CGPoint(x: 30, y: 49))
+            letter.addCurve(to: CGPoint(x: 51, y: 29),
+                            control1: CGPoint(x: 30, y: 36), control2: CGPoint(x: 40, y: 29))
+            letter.addCurve(to: CGPoint(x: 70, y: 50),
+                            control1: CGPoint(x: 62, y: 29), control2: CGPoint(x: 70, y: 37))
+            letter.addLine(to: CGPoint(x: 70, y: 80))
+            var ink = letter.strokedPath(StrokeStyle(lineWidth: 17, lineCap: .round))
 
-            context.fill(spoon, with: .color(markColour))
-
-            // the bite, scaled about its own centre
+            /* The bite and its crumbs grow together from their own centres. */
             let taken = max(0, min(1, bite))
             if taken > 0 {
-                let full = 15 * u
-                let w = full * taken
-                let cx = 38 * u
-                let cy = 23 * u
-                var mark = Path()
-                mark.addEllipse(in: CGRect(x: cx - w / 2, y: cy - w / 2,
-                                           width: w, height: w))
-                context.fill(mark, with: .color(behind))
+                var marks = Path()
+                for (x, y, r) in Self.biteMarks {
+                    marks.addEllipse(in: Self.circle(x, y, r * taken))
+                }
+                ink = ink.subtracting(marks)
+                for (x, y, r) in Self.crumbs {
+                    ink.addEllipse(in: Self.circle(x, y, r * taken))
+                }
             }
+            context.fill(ink, with: .color(Tone.brand))
         }
         .frame(width: size, height: size)
-        .animation(.default, value: bite)
         .accessibilityHidden(true)
     }
 
-    private var markColour: Color { Tone.brand }
+    private static let biteMarks: [(CGFloat, CGFloat, CGFloat)] = [(66, 18.5, 6.8), (73.5, 23, 7.2), (78.5, 31, 6.8)]
+    private static let crumbs: [(CGFloat, CGFloat, CGFloat)] = [(84, 16, 2.6), (88.5, 23.5, 1.7)]
+
+    private static func circle(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) -> CGRect {
+        CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)
+    }
 }
 
 
-/// What shows while the engine loads its tables: one gesture, a spoon bitten
-/// into, then the name.
+/// What shows while the engine loads its tables: the n is bitten, Miette
+/// tumbles out of the bite, lands beside it and waves, then the name.
 struct LaunchView: View {
     @State private var settled = false
     @State private var bitten = false
+    /// 0 inside the bite, 1 popped out above it, 2 landed beside the letter.
+    @State private var stage = 0
     @State private var named = false
     @State private var slow = false
 
@@ -67,11 +74,21 @@ struct LaunchView: View {
             Tone.canvas.ignoresSafeArea()
 
             VStack(spacing: 14) {
-                /* 116: the leaning spoon fills about half of its 100-unit box
-                 * (x 27 to 75, y 21 to 81), so it draws about 56 by 70 pt. */
-                NummlyMark(size: 116, bite: bitten ? 1 : 0)
-                    .scaleEffect(settled ? 1 : 0.82)
-                    .opacity(settled ? 1 : 0)
+                ZStack {
+                    NummlyMark(size: 116, bite: bitten ? 1 : 0)
+                        .scaleEffect(settled ? 1 : 0.82)
+                        .opacity(settled ? 1 : 0)
+
+                    /* Offsets from the letter's centre: the bite, a hop above
+                     * it, then the ground at the foot of the right stem. */
+                    Miette(pose: stage == 2 ? .hello : .happy, size: 60)
+                        .scaleEffect(stage == 0 ? 0.2 : (stage == 1 ? 0.75 : 1))
+                        .offset(x: stage == 0 ? 27 : (stage == 1 ? 42 : 58),
+                                y: stage == 0 ? -30 : (stage == 1 ? -52 : 23))
+                        .opacity(stage == 0 ? 0 : 1)
+                }
+                /* The pair is centred, not the letter alone. */
+                .offset(x: -20)
 
                 Text(verbatim: "Nummly")
                     .scaledFont(Type.display, weight: .bold)
@@ -96,30 +113,30 @@ struct LaunchView: View {
         .task { await run() }
     }
 
-    /// The springs, or no movement at all when the parent asked for less motion.
-    private func motion(_ spring: Animation) -> Animation? {
-        UIAccessibility.isReduceMotionEnabled ? nil : spring
-    }
-
     private func run() async {
+        /* With less motion asked for, the end state at once: no fall. */
+        guard !UIAccessibility.isReduceMotionEnabled else {
+            settled = true; bitten = true; stage = 2; named = true; slow = true
+            return
+        }
         /* A settle, not a bounce: 0.82 up past 1 and back. The overshoot is
          * what makes it feel like an object landing rather than a fade. */
-        withAnimation(motion(.spring(response: 0.42, dampingFraction: 0.62))) {
-            settled = true
-        }
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.62)) { settled = true }
 
-        try? await Task.sleep(for: .milliseconds(180))
-        /* The bite lands with more spring than the mark — it is a smaller
-         * thing arriving faster, and the extra bounce is what reads as a
-         * bite rather than a dot appearing. */
-        withAnimation(motion(.spring(response: 0.34, dampingFraction: 0.5))) {
-            bitten = true
-        }
+        try? await Task.sleep(for: .milliseconds(150))
+        withAnimation(.spring(response: 0.34, dampingFraction: 0.5)) { bitten = true }
 
-        try? await Task.sleep(for: .milliseconds(80))
+        try? await Task.sleep(for: .milliseconds(110))
+        withAnimation(.easeOut(duration: 0.2)) { stage = 1 }
+
+        /* The landing spring is loose on purpose: its overshoot is the bounce. */
+        try? await Task.sleep(for: .milliseconds(200))
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.5)) { stage = 2 }
+
+        try? await Task.sleep(for: .milliseconds(380))
         withAnimation(.soft(0.3)) { named = true }
 
-        try? await Task.sleep(for: .milliseconds(140))
+        try? await Task.sleep(for: .milliseconds(160))
         withAnimation(.easeOut(duration: 0.35)) { slow = true }
     }
 }

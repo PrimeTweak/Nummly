@@ -54,7 +54,7 @@ struct CookingMode: View {
         }
         .sheet(isPresented: $askingForRating, onDismiss: { dismiss() }) {
             HowWasIt(recipe: recipe, firstName: app.activeProfile.firstName)
-                .presentationDetents([.height(340)])
+                .presentationDetents([.height(420)])
                 .presentationDragIndicator(.visible)
         }
     }
@@ -298,18 +298,21 @@ struct CookingMode: View {
 }
 
 /// One second, three stars, a skip: nothing else: the parent has just finished
-/// cooking and is about to eat.
+/// cooking and is about to eat. Miette's face follows the stars.
 private struct HowWasIt: View {
     let recipe: Recipe
     let firstName: String
+    @Environment(AppState.self) private var app
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 0) {
+            Miette(pose: .rating(app.ratings[recipe.id]?.myRating), size: 84)
+                .padding(.top, 18)
             Text("How was it?")
                 .scaledFont(Type.title, weight: .bold)
                 .foregroundStyle(Tone.text)
-                .padding(.top, 30)
+                .padding(.top, 2)
             Text(firstName.isEmpty ? recipe.name
                  : String(format: String(localized: "%@, for %@"), recipe.name, firstName))
                 .scaledFont(Type.caption)

@@ -50,14 +50,20 @@ struct EmptyState: View {
     let symbol: String
     let title: String
     let message: String
+    /// Miette in place of the symbol, dressed for the moment.
+    var pose: MiettePose? = nil
     var actionTitle: String? = nil
     var action: (() -> Void)? = nil
 
     var body: some View {
         VStack(spacing: 12) {
-            Image(systemName: symbol)
-                .scaledFont(Type.display)
-                .foregroundStyle(Tone.brand.opacity(0.7))
+            if let pose {
+                Miette(pose: pose, size: 112)
+            } else {
+                Image(systemName: symbol)
+                    .scaledFont(Type.display)
+                    .foregroundStyle(Tone.brand.opacity(0.7))
+            }
             Text(LocalizedStringKey(title))
                 .scaledFont(Type.title)
                 .foregroundStyle(Tone.text)

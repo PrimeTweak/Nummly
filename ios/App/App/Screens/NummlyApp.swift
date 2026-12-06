@@ -65,10 +65,10 @@ struct RootView: View {
         .animation(.soft(0.25), value: app.needsOnboarding)
         .animation(.soft(0.32), value: showLaunch)
         .task {
-            /* Long enough for the mark to rise and the bite to settle, short
-             * enough that nobody waits on it. Measured against the animation
-             * in Mark.swift, not guessed. */
-            try? await Task.sleep(for: .milliseconds(1100))
+            /* Long enough for the bite, Miette's landing and her first wave,
+             * short enough that nobody waits on it. Measured against the
+             * timings in Mark.swift, not guessed. */
+            try? await Task.sleep(for: .milliseconds(1500))
             launchPlayed = true
         }
     }
@@ -137,7 +137,6 @@ private struct TabStack<Content: View>: View {
         .sheet(item: $sheet) { shown in
             switch shown {
             case .childPicker: ChildPickerSheet()
-            case .search: SearchSheet()
             }
         }
     }
@@ -386,7 +385,6 @@ private struct ZoomDestination: ViewModifier {
 /// triggers it dies with that button.
 enum AppSheet: String, Identifiable {
     case childPicker
-    case search
 
     var id: String { rawValue }
 }

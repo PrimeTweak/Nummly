@@ -260,6 +260,7 @@ struct ScannerScreen: View {
         EmptyState(symbol: "camera.fill",
                  title: "Camera access denied",
                  message: "The scanner needs the camera to read barcodes. You can allow it in Settings.",
+                 pose: .search,
                  actionTitle: "Open Settings") {
             if let u = URL(string: UIApplication.openSettingsURLString) {
                 UIApplication.shared.open(u)

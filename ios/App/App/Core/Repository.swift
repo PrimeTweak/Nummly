@@ -140,6 +140,14 @@ final class LocalStore {
         UserDefaults.standard.dictionary(forKey: "localRatings") as? [String: Int] ?? [:]
     }
 
+    /// The last searches that led to a recipe, newest first.
+    func writeRecentSearches(_ queries: [String]) {
+        UserDefaults.standard.set(queries, forKey: "recentSearches")
+    }
+    func readRecentSearches() -> [String] {
+        UserDefaults.standard.stringArray(forKey: "recentSearches") ?? []
+    }
+
     func writeFamilyMode(_ on: Bool) { UserDefaults.standard.set(on, forKey: "familyMode") }
     func readFamilyMode() -> Bool { UserDefaults.standard.bool(forKey: "familyMode") }
 

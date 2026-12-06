@@ -107,8 +107,11 @@ private struct LiveDemoStep: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                NummlyMark(size: 34)
-                    .padding(.bottom, 18)
+                /* Her raised arm starts a few points into the box: pulled back
+                 * so it lines up with the text below. */
+                Miette(pose: .hello, size: 64)
+                    .padding(.leading, -8)
+                    .padding(.bottom, 8)
 
                 Text("Nothing to sign up for. Works without a signal.")
                     .eyebrow(Tone.brand)
