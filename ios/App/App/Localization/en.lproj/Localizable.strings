@@ -112,7 +112,8 @@
 "adapted" = "adapted";
 "Unexpected purchase result." = "Unexpected purchase result.";
 "Rated %lld out of 5" = "Rated %lld out of 5";
-"Rated %@ out of 5 by %lld %@" = "Rated %@ out of 5 by %lld %@";
+"Rated %@ out of 5 by %lld people" = "Rated %@ out of 5 by %lld people";
+"Rated %@ out of 5 by %lld person" = "Rated %@ out of 5 by %lld person";
 "The server answered %lld." = "The server answered %lld.";
 "The server's answer could not be read." = "The server's answer could not be read.";
 "The engine could not start." = "The engine could not start.";
@@ -406,3 +407,9 @@
 "Pumpkin" = "Pumpkin";
 "Pea" = "Pea";
 "Mushroom" = "Mushroom";
+"%lld star" = "%lld star";
+"%lld stars" = "%lld stars";
+"%@. %@. Tap to switch." = "%@. %@. Tap to switch.";
+"recipes" = "recipes";
+"Age: %lld months, %@" = "Age: %lld months, %@";
+"The engine could not adapt the recipes: %@" = "The engine could not adapt the recipes: %@";

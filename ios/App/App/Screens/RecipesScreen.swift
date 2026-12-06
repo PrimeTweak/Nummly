@@ -855,7 +855,7 @@ struct RecipeRow: View {
         guard let ingredient = matchedIngredient?.lowercased() else { return Text(recipe.subtitle) }
         var has = AttributedString(String(format: String(localized: "has %@"), ingredient))
         SearchText.mark(ingredient, in: &has)
-        let brief = [recipe.category] + (recipe.timeMinutes.map { ["\($0) min"] } ?? [])
+        let brief = [Format.translated(recipe.category)] + (recipe.timeMinutes.map { ["\($0) min"] } ?? [])
         return Text(brief.joined(separator: " \u{00B7} ") + " \u{00B7} ") + Text(has)
     }
 

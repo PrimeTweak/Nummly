@@ -748,9 +748,10 @@ final class AppState {
 
     var knownAllergens: [Allergen] { engine?.base?.allergens ?? [] }
 
-    func allergenName(_ id: String) -> String { engine?.allergenName(id) ?? id }
+    /// An allergen family's name, in the phone's language.
+    func allergenName(_ id: String) -> String { Format.translated(engine?.allergenName(id) ?? id) }
 
-    func allergenNames(_ ids: [String]) -> [String] { engine?.allergenNames(ids) ?? ids }
+    func allergenNames(_ ids: [String]) -> [String] { ids.map { allergenName($0).lowercased() } }
 
     func definition(_ id: String) -> IngredientDefinition? { engine?.catalogue[id] }
 
@@ -767,12 +768,20 @@ final class AppState {
 
     // MARK: - Account
 
+    /// After a purchase: the account is linked when there is one, then access
+    /// is read again from the server, which verifies the signed transaction.
     func linkPurchase(_ jws: String) async {
-        guard let token = subscription.serverToken else { return }
-        if let r = try? await remote.linkTransaction(jws, token: token), let a = r.subscribed {
+        if let token = subscription.serverToken,
+           let r = try? await remote.linkTransaction(jws, token: token), let a = r.subscribed {
             subscribed = a
-            await sync()
         }
+        await sync()
+    }
+
+    /// Restores the App Store purchases, then reads access again.
+    func restorePurchases() async {
+        await subscription.restore()
+        await sync()
     }
 
 }
@@ -796,6 +805,12 @@ enum SearchSource: Hashable {
 // MARK: - Shared formatting
 
 enum Format {
+    /// A word from the data (an allergen family, a category) in the phone's
+    /// language, when Localizable.strings has it.
+    static func translated(_ word: String) -> String {
+        Bundle.main.localizedString(forKey: word, value: word, table: nil)
+    }
+
     /// One decimal at most, with the separator of the phone's locale.
     static func number(_ v: Double) -> String {
         v.formatted(.number.grouping(.never).precision(.fractionLength(0...1)))

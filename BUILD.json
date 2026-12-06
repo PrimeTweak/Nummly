@@ -1,5 +1,5 @@
 {
-  "build": 234,
+  "build": 235,
   "date": "2026-12-06",
   "carries": [
     "PHOTOS. A run of 104 photos stopped for one prompt: the convention checker found the framing by keyword and matched 'angle' inside 'flatbread tri-ANGLE-s' — the dish's own name — then reported it as a framing with no distance. The framing is the fourth part of every prompt by construction; the checker reads it there, on word boundaries",
@@ -146,6 +146,10 @@
     "the English privacy page names 'the founder of Nummly' when NUMMLY_PRIVACY_OFFICER is unset; it printed the French fallback",
     "the duration pattern spells the en dash \\x{2013}, the form ICU documents, and no longer matches the French 'à'",
     "tools/check-swift.py rule 7f checks calls on app.: it still looked for etat., the state's former name, and so never ran. The unused '// label text' exception is gone",
-    "the photo prompt comments describe what the prompt does; the server's product lookup and check-repo.js are re-indented"
+    "the photo prompt comments describe what the prompt does; the server's product lookup and check-repo.js are re-indented",
+    "ONBOARDING. 'Try 7 days free' (or 'Start Emma's week') opens the paywall; it only saved the profile, exactly like 'Continue with the free recipes'. A purchase or a restore ends the onboarding on the week; an account already subscribed goes straight to it",
+    "SUBSCRIPTION. After a purchase or a restore the app reads access again from the server at once. Without an account it returned before asking, so the paid recipes stayed locked until the next sync or launch",
+    "FRENCH. Allergen names, the Meal and Snack category, the About headings and seven VoiceOver labels (stars, ratings, age, the child pill, the engine error) are translated; they showed in English",
+    "in the scanner's ingredient list, the highlighted allergen words follow the phone's language"
   ]
 }

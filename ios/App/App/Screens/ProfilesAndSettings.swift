@@ -565,7 +565,7 @@ struct PaywallScreen: View {
                     }
                 }
 
-                Button { Task { await app.subscription.restore() } } label: {
+                Button { Task { await app.restorePurchases() } } label: {
                     Text("Restore purchases")
                         .scaledFont(Type.secondary, weight: .semibold)
                         .foregroundStyle(Tone.brand)
@@ -1062,7 +1062,7 @@ struct AboutScreen: View {
 
     @State private var height: CGFloat = 0
 
-    private func section(_ heading: String, _ body: String) -> some View {
+    private func section(_ heading: LocalizedStringKey, _ body: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(heading).eyebrow()
             Text(body)

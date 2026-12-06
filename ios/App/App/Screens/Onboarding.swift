@@ -329,7 +329,7 @@ private struct AllergenTile: View {
                                                       dampingFraction: 0.5),
                                value: isOn)
 
-                Text(allergen.name)
+                Text(Format.translated(allergen.name))
                     .scaledFont(Type.note, weight: .semibold)
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
@@ -366,7 +366,7 @@ private struct AllergenTile: View {
             .animation(settle, value: isOn)
         }
         .buttonStyle(PressedTile())
-        .accessibilityLabel(Text(allergen.name))
+        .accessibilityLabel(Text(Format.translated(allergen.name)))
         .accessibilityAddTraits(isOn ? [.isSelected, .isButton] : .isButton)
     }
 }
@@ -673,6 +673,7 @@ private struct OfferStep: View {
     let draft: ChildProfile
     let back: () -> Void
     let finish: () -> Void
+    @State private var showPaywall = false
 
     /// The name as typed, or "your child" when none was.
     private var who: String {
@@ -727,7 +728,7 @@ private struct OfferStep: View {
                     .multilineTextAlignment(.center)
                     .padding(.bottom, 4)
 
-                Button(action: finish) {
+                Button { if app.subscribed { finish() } else { showPaywall = true } } label: {
                     Text(draft.firstName.isEmpty
                          ? String(localized: "Try 7 days free")
                          : String(format: String(localized: "Start %@'s week"), draft.firstName))
@@ -756,7 +757,7 @@ private struct OfferStep: View {
 
                 /* The three links Apple requires on a screen that sells. */
                 HStack(spacing: 4) {
-                    Button { Task { await app.subscription.restore() } } label: {
+                    Button { Task { await app.restorePurchases() } } label: {
                         footerLink("Restore")
                     }
                     .buttonStyle(.plain)
@@ -770,6 +771,13 @@ private struct OfferStep: View {
             .padding(.horizontal, Layout.gutter)
             .padding(.bottom, 10)
             .softFooter()
+        }
+        .sheet(isPresented: $showPaywall) { PaywallScreen() }
+        /* A purchase or a restore ends the onboarding on the week. */
+        .onChange(of: app.subscribed || app.subscription.activeOnDevice) { _, on in
+            guard on else { return }
+            showPaywall = false
+            finish()
         }
     }
 

@@ -149,12 +149,12 @@ struct StarRating: View {
                         .tapArea(size, .vertical)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(i) star\(i > 1 ? "s" : "")")
+                .accessibilityLabel(i > 1 ? String(localized: "\(i) stars") : String(localized: "\(i) star"))
                 .accessibilityAddTraits(note == i ? [.isSelected] : [])
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(note == nil ? String(localized: "Not rated yet") : "Rated \(note!) out of 5")
+        .accessibilityLabel(note.map { String(localized: "Rated \($0) out of 5") } ?? String(localized: "Not rated yet"))
     }
 }
 
@@ -176,7 +176,8 @@ struct RatingBadge: View {
                 }
             }
             .foregroundStyle(Tone.swap)
-            .accessibilityLabel("Rated \(shown) out of 5 by \(votes) \(votes > 1 ? "people" : "person")")
+            .accessibilityLabel(votes > 1 ? String(localized: "Rated \(shown) out of 5 by \(votes) people")
+                                          : String(localized: "Rated \(shown) out of 5 by \(votes) person"))
         }
     }
 }

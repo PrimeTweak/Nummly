@@ -171,10 +171,6 @@ final class RecipeEngine {
     func allergenName(_ id: String) -> String {
         base?.allergens.first { $0.id == id }?.name ?? id
     }
-
-    func allergenNames(_ ids: [String]) -> [String] {
-        ids.map { allergenName($0).lowercased() }
-    }
 }
 
 /// The profile as the JS bridge reads it.

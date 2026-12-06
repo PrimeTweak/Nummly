@@ -496,7 +496,7 @@ struct ProductSheet: View {
         case .safe:
             return p.name ?? String(localized: "This product")
         case .avoid:
-            let allergenNames = v.allergensFound.joined(separator: ", ")
+            let allergenNames = v.allergensFound.map(Format.translated).joined(separator: ", ")
             let label = p.name ?? String(localized: "This product")
             return label + " — " + String(format: String(localized: "contains %@"), allergenNames)
         case .uncertain:
@@ -506,7 +506,7 @@ struct ProductSheet: View {
         case .caution:
             /* The list is clean but the label warns of the factory: the
              * parent decides. */
-            let allergenNames = v.mayContain.joined(separator: ", ")
+            let allergenNames = v.mayContain.map(Format.translated).joined(separator: ", ")
             let label = p.name ?? String(localized: "This product")
             return label + " — " + String(format: String(localized: "may contain %@"), allergenNames)
         }

@@ -160,7 +160,8 @@ final class Subscription {
         activeOnDevice = isOn
     }
 
-    /// The current transaction, used to link the account at startup.
+    /// The signed current transaction: the key for paid recipes when there is
+    /// no account.
     func currentTransaction() async -> String? {
         for await entitlement in PurchaseTransaction.currentEntitlements {
             guard case .verified(let t) = entitlement, Self.productIDs.contains(t.productID) else { continue }

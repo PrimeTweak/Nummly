@@ -282,7 +282,7 @@ struct AgePicker: View {
                 .strokeBorder(Tone.text.opacity(0.1), lineWidth: 1.5)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Age: \(ageMonths) months, \(stage.name)")
+        .accessibilityLabel(String(localized: "Age: \(ageMonths) months, \(Format.translated(stage.name))"))
     }
 }
 

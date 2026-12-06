@@ -202,7 +202,7 @@ struct Recipe: Codable, Hashable, Identifiable, Sendable {
     }
 
     var subtitle: String {
-        var parts = [category]
+        var parts = [Format.translated(category)]
         if let t = timeMinutes { parts.append("\(t) min") }
         if let p = servings, !p.isEmpty { parts.append(p) }
         return parts.joined(separator: " · ")

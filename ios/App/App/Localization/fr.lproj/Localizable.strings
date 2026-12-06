@@ -112,7 +112,8 @@
 "adapted" = "adaptées";
 "Unexpected purchase result." = "Résultat d’achat inattendu.";
 "Rated %lld out of 5" = "Noté %lld sur 5";
-"Rated %@ out of 5 by %lld %@" = "Noté %@ sur 5 par %lld %@";
+"Rated %@ out of 5 by %lld people" = "Noté %@ sur 5 par %lld personnes";
+"Rated %@ out of 5 by %lld person" = "Noté %@ sur 5 par %lld personne";
 "The server answered %lld." = "Le serveur a répondu %lld.";
 "The server's answer could not be read." = "Réponse du serveur illisible.";
 "The engine could not start." = "Le moteur n’a pas pu démarrer.";
@@ -406,3 +407,9 @@
 "Pumpkin" = "Citrouille";
 "Pea" = "Petit pois";
 "Mushroom" = "Champignon";
+"%lld star" = "%lld étoile";
+"%lld stars" = "%lld étoiles";
+"%@. %@. Tap to switch." = "%@. %@. Touchez pour changer.";
+"recipes" = "recettes";
+"Age: %lld months, %@" = "Âge : %lld mois, %@";
+"The engine could not adapt the recipes: %@" = "Le moteur n’a pas pu adapter les recettes : %@";
