@@ -16,7 +16,7 @@ struct SearchScreen: View {
 
     @State private var query = ""
     /// The quick filter narrowing the list before anything is typed.
-    @State private var filter: SearchFilter?
+    @State private var pickedFilter: SearchFilter?
 
     var body: some View {
         let sections = scoped
@@ -65,7 +65,7 @@ struct SearchScreen: View {
         let filters = SearchFilter.allCases.filter { f in
             all.contains { keeps(f, $0, tonight: tonight, bought: bought) }
         }
-        let active = filter.flatMap { filters.contains($0) ? $0 : nil }
+        let active = activeFilter(among: filters)
         let ingredients = commonIngredients(all, limit: 6)
 
         if !filters.isEmpty {
@@ -100,6 +100,12 @@ struct SearchScreen: View {
             sectionHeader(SearchSource.thisWeek.heading, count: week.dishes.count)
             rows(week.dishes)
         }
+    }
+
+    /// The picked filter, while it still keeps something.
+    private func activeFilter(among filters: [SearchFilter]) -> SearchFilter? {
+        guard let picked = pickedFilter, filters.contains(picked) else { return nil }
+        return picked
     }
 
     private func label(_ f: SearchFilter) -> String {
@@ -262,7 +268,7 @@ struct SearchScreen: View {
     /// A quick filter: tapped again, it lets go.
     private func filterChip(_ f: SearchFilter, on: Bool) -> some View {
         Button {
-            withAnimation(.soft(0.22)) { filter = on ? nil : f }
+            withAnimation(.soft(0.22)) { pickedFilter = on ? nil : f }
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
         } label: {
             HStack(spacing: 5) {
@@ -331,7 +337,7 @@ struct SearchHit {
 /// ignored, so "sweet potatoes", "Sweet-potato" and "eggs" all find theirs.
 enum SearchText {
     /// Lowercase, no accents, and anything that is not a letter or a digit
-    /// turned into a space: "Purée" and "sweet_potato" become "puree" and
+    /// turned into a space: "Sweet-Potato" and "sweet_potato" both become
     /// "sweet potato".
     static func fold(_ text: String) -> String {
         let plain = text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)

@@ -67,17 +67,17 @@ private struct MietteMotion {
     init(at date: Date, since start: Date, pose: MiettePose, still: Bool) {
         guard !still else { return }
         let t = date.timeIntervalSinceReferenceDate
-        breath = 0.022 * CGFloat(sin(t * 2 * Double.pi / 3.2))
+        breath = 0.022 * CGFloat(Foundation.sin(t * 2 * Double.pi / 3.2))
         let blink = t.truncatingRemainder(dividingBy: 4.4)
         if blink < 0.18 { eyes = CGFloat(abs(blink / 0.09 - 1)) }
 
         let e = date.timeIntervalSince(start)
         switch pose {
         case .delighted where e < 0.75:
-            lift = e < 0.5 ? 12 * CGFloat(sin(Double.pi * e / 0.5))
-                           : 4 * CGFloat(sin(Double.pi * (e - 0.5) / 0.25))
+            lift = e < 0.5 ? 12 * CGFloat(Foundation.sin(Double.pi * e / 0.5))
+                           : 4 * CGFloat(Foundation.sin(Double.pi * (e - 0.5) / 0.25))
         case .hello where e < 1.4:
-            wave = 16 * CGFloat(sin(2 * Double.pi * e / 0.7))
+            wave = 16 * CGFloat(Foundation.sin(2 * Double.pi * e / 0.7))
         default:
             break
         }
@@ -106,7 +106,7 @@ private enum MietteArt {
     static let blush = rgb(0xFF9C8A)
     static let wood = rgb(0x7A4E33)
 
-    fileprivate static func draw(_ pose: MiettePose, _ m: MietteMotion,
+    static func draw(_ pose: MiettePose, _ m: MietteMotion,
                      in context: inout GraphicsContext, side: CGFloat) {
         context.scaleBy(x: side / 100, y: side / 100)
         let hop = pose.restingHop + m.lift
