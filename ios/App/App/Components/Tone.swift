@@ -93,6 +93,9 @@ enum Tone {
     static let yesFill = fixed(0x187540)
     static let swapFill = fixed(0x955700)
     static let noFill = fixed(0xBC261A)
+    /// The quiet and the dark settings tiles.
+    static let greyFill = fixed(0x6F675E)
+    static let inkFill = fixed(0x3A2118)
     /// Text on a fill, and its quieter second line.
     static let onFill = Color.white
     static let onFill2 = Color.white.opacity(0.85)

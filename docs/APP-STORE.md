@@ -168,3 +168,33 @@ review reads as a broken scanner.
   - [ ] The medical notice is visible on the week without scrolling
   - [ ] Open Food Facts attribution is visible on the product sheet
   - [ ] The three test barcodes in the notes resolve today
+
+## 9. Open items
+
+Known to be pending, in the order they unblock each other.
+
+  - [ ] **Offline product pack.** Run PACK.command once, then ship the pack
+        in the app. Until then every scan goes to the server, and the legal
+        pages say so.
+  - [ ] **After the pack**, in both languages: the Privacy Policy (scans
+        answered on the phone; USDA FoodData Central for American products,
+        CC0; the Canadian Open Food Facts set kept as a separate file, ODbL),
+        the Terms' "Product scanning" section, and About › Licences (add
+        USDA FoodData Central, CC0).
+  - [ ] **Contact address.** On 6 December 2026 the live pages showed
+        placeholders for NUMMLY_PRIVACY_OFFICER and NUMMLY_CONTACT. Set both
+        on Railway (section 1), then add "Write to us" to Settings › Help with
+        the same address.
+  - [ ] **Railway region.** Confirm it (section 1 says US East) and name it
+        under "Where data is held", in both languages.
+  - [ ] **Server retention.** An expired session record is deleted only when
+        presented again, and an Apple notice for a transaction no account
+        holds is never deleted. A periodic sweep would bound both.
+  - [ ] **Notice of changes.** The terms promise 30 days' written notice
+        before a change that affects a subscription: decide how it reaches
+        subscribers.
+  - [ ] **Trial wording on the Recipes tab.** Its upsell says "Try 7 days
+        free" even to an Apple account that cannot have the trial; the offer
+        and the paywall already follow Subscription.trialDays.
+  - [ ] **Legal review.** A Québec lawyer reads the Terms and the Privacy
+        Policy before submission.

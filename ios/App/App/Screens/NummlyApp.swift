@@ -34,7 +34,6 @@ struct NummlyApp: App {
 
 struct RootView: View {
     @Environment(AppState.self) private var app
-    @State private var tab = 0
     /* No path and no sheet at the root: each tab owns its own (TabStack). */
 
     /// True until the launch animation has had time to play.
@@ -68,7 +67,7 @@ struct RootView: View {
 
     /// Four tabs and the separated search island.
     private var tabs: some View {
-        TabView(selection: $tab) {
+        TabView(selection: Bindable(app).tab) {
             Tab("Recipes", systemImage: "fork.knife", value: 0) {
                 TabStack { RecipesScreen() }
             }

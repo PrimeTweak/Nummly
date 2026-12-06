@@ -8,6 +8,13 @@ import UserNotifications
 enum WeeklyReminder {
     private static let identifier = "nummly.weekly"
     private static let key = "weeklyReminder"
+    private static let hour = 8
+
+    /// "Mondays, 8:00 AM", in the phone's own clock style.
+    static var timeLabel: String {
+        let time = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: Date()) ?? Date()
+        return String(format: String(localized: "Mondays, %@"), time.formatted(date: .omitted, time: .shortened))
+    }
 
     /// Whether the parent has the reminder on. Off until asked.
     static var enabled: Bool {
@@ -30,7 +37,7 @@ enum WeeklyReminder {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [identifier])
     }
 
-    /// Every Monday at 8:00 local time. Repeats until removed.
+    /// Every Monday at eight, local time. Repeats until removed.
     static func schedule(firstName: String) async {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [identifier])
@@ -42,7 +49,7 @@ enum WeeklyReminder {
         content.sound = .default
         var date = DateComponents()
         date.weekday = 2
-        date.hour = 8
+        date.hour = hour
         let trigger = UNCalendarNotificationTrigger(dateMatching: date, repeats: true)
         try? await center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
     }

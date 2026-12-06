@@ -51,6 +51,9 @@ final class AppState {
     /// Which week the rail is showing: -1 past, 0 current, +1 next.
     var selectedWeek: Int = 0
 
+    /// The tab on screen, here so a shortcut in a sheet can change it.
+    var tab = 0
+
     /// The sequence this device follows, and the days it has already shown.
     private(set) var sequence = RecipeSequence(seed: 1, epoch: Date(), rotationWeeks: 16)
     private(set) var history: [Int: DayPick] = [:]

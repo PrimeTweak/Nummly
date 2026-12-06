@@ -1,9 +1,7 @@
-// ProfilesAndSettings.swift The Family tab, the child editor, settings and
-// About. Children's profiles never leave the device.
+// ProfilesAndSettings.swift The Family tab and the child editor. Children's
+// profiles never leave the device.
 
 import SwiftUI
-import StoreKit
-import UIKit
 
 // MARK: - Profiles
 
@@ -14,23 +12,9 @@ struct ProfileEditor: View {
     /// False for a child not saved yet: there is nothing to remove.
     var canRemove = false
     @State private var confirmRemove = false
-    @State private var showPaywall = false
-
-    /// The character as saved: it stays the child's even once the
-    /// subscription has ended.
-    private var saved: Buddy? {
-        app.profiles.first { $0.id == profile.id }?.buddy
-    }
-
-    private func isOpen(_ buddy: Buddy) -> Bool {
-        app.subscribed || buddy == saved
-    }
-
-    /// A character tried on without the subscription: shown, not kept.
-    private var tryingLocked: Bool {
-        guard let buddy = profile.buddy else { return false }
-        return !isOpen(buddy)
-    }
+    /// The picker keeps only a buddy this child may have, so the draft never
+    /// holds one the subscription closes.
+    @State private var showBuddies = false
 
     var body: some View {
         NavigationStack {
@@ -50,7 +34,7 @@ struct ProfileEditor: View {
                                         in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
 
-                    characters
+                    buddyRow
 
                     VStack(alignment: .leading, spacing: 9) {
                         FieldLabel("Age")
@@ -86,18 +70,14 @@ struct ProfileEditor: View {
             } message: {
                 Text("The week and the shopping list will be rebuilt for the children who remain.")
             }
-            .sheet(isPresented: $showPaywall) { PaywallScreen() }
+            .sheet(isPresented: $showBuddies) {
+                BuddyPicker(profile: profile) { profile.buddy = $0 }
+            }
             .navigationTitle(profile.name.isEmpty ? "New child" : profile.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        /* Saving a character the subscription holds opens
-                         * the subscription instead. */
-                        guard !tryingLocked else {
-                            showPaywall = true
-                            return
-                        }
                         if profile.name.trimmingCharacters(in: .whitespaces).isEmpty {
                             profile.name = String(localized: "My child")
                         }
@@ -112,7 +92,7 @@ struct ProfileEditor: View {
         }
     }
 
-    /// The chosen look, large. A character hops when tapped.
+    /// The chosen look, large. A buddy hops when tapped.
     private var preview: some View {
         VStack(spacing: 8) {
             if let buddy = profile.buddy {
@@ -124,18 +104,7 @@ struct ProfileEditor: View {
             Text(profile.buddy?.name ?? String(localized: "Initial"))
                 .scaledFont(Type.body, weight: .semibold)
                 .foregroundStyle(Tone.text)
-            if tryingLocked {
-                Button { showPaywall = true } label: {
-                    Label("See what the subscription adds", systemImage: "lock.fill")
-                        .scaledFont(Type.caption, weight: .semibold)
-                        .foregroundStyle(Tone.brand)
-                        .padding(.horizontal, 14)
-                        .frame(height: 36)
-                        .background(Tone.brand.opacity(0.1), in: Capsule())
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-            } else if profile.buddy != nil {
+            if profile.buddy != nil {
                 Text("Tap it to say hi")
                     .scaledFont(Type.caption)
                     .foregroundStyle(Tone.text3)
@@ -145,87 +114,36 @@ struct ProfileEditor: View {
         .animation(.soft(0.22), value: profile.buddyID)
     }
 
-    /// The initial and the characters open to this child, then the ones the
-    /// subscription adds: those can be tried on, not kept.
-    private var characters: some View {
-        let closed = Buddy.allCases.filter { !isOpen($0) }
-        return VStack(alignment: .leading, spacing: 12) {
-            FieldLabel("Character")
-            grid(Buddy.allCases.filter(isOpen), initial: true, locked: false)
-            if !closed.isEmpty {
-                HStack {
-                    Text("With the subscription")
-                        .scaledFont(Type.caption, weight: .semibold)
-                        .foregroundStyle(Tone.text2)
+    /// The buddy in one row; the picker opens on its own sheet.
+    private var buddyRow: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            FieldLabel("Buddy")
+            Button { showBuddies = true } label: {
+                HStack(spacing: 12) {
+                    if let buddy = profile.buddy {
+                        BuddyBadge(buddy: buddy, size: 40)
+                    } else {
+                        InitialBadge(name: profile.firstName, size: 40)
+                    }
+                    Text(profile.buddy?.name ?? String(localized: "Initial"))
+                        .scaledFont(Type.body, weight: .semibold)
+                        .foregroundStyle(Tone.text)
                     Spacer(minLength: 8)
-                    Button { showPaywall = true } label: {
-                        Text("Subscribe")
+                    if !app.subscribed {
+                        Label("Premium", systemImage: "lock.fill")
                             .scaledFont(Type.caption, weight: .semibold)
                             .foregroundStyle(Tone.brand)
-                            .padding(.horizontal, 12)
-                            .frame(height: 30)
-                            .background(Tone.brand.opacity(0.1), in: Capsule())
-                            .contentShape(Capsule())
-                            .tapArea(30, .vertical)
                     }
-                    .buttonStyle(.plain)
+                    Image(systemName: "chevron.right")
+                        .scaledFont(Type.caption, weight: .semibold)
+                        .foregroundStyle(Tone.text3)
                 }
-                .padding(.top, 10)
-                grid(closed, initial: false, locked: true)
+                .padding(12)
+                .background(Tone.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .contentShape(.rect)
             }
+            .buttonStyle(.plain)
         }
-        .sensoryFeedback(.selection, trigger: profile.buddyID)
-    }
-
-    private func grid(_ buddies: [Buddy], initial: Bool, locked: Bool) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 14) {
-            if initial {
-                tile(nil, locked: false)
-            }
-            ForEach(buddies) { buddy in
-                tile(buddy, locked: locked)
-            }
-        }
-    }
-
-    /// One look to pick. The ring marks the one chosen; a padlock, one the
-    /// subscription holds.
-    private func tile(_ buddy: Buddy?, locked: Bool) -> some View {
-        let isOn = profile.buddy == buddy
-        let name = buddy?.name ?? String(localized: "Initial")
-        return Button { profile.buddy = buddy } label: {
-            Group {
-                if let buddy {
-                    BuddyBadge(buddy: buddy, size: 64)
-                } else {
-                    InitialBadge(name: profile.firstName, size: 64)
-                }
-            }
-            .overlay {
-                Circle()
-                    .strokeBorder(isOn ? Tone.text : Color.clear, lineWidth: 3)
-                    .padding(-6)
-            }
-            .overlay(alignment: .bottomTrailing) {
-                if locked {
-                    Image(systemName: "lock.fill")
-                        .scaledFont(Type.label, weight: .bold)
-                        .foregroundStyle(Tone.onFill)
-                        .frame(width: 22, height: 22)
-                        .background(Tone.brandFill, in: Circle())
-                        .overlay { Circle().strokeBorder(Tone.canvas, lineWidth: 2.5) }
-                        .offset(x: 3, y: 3)
-                }
-            }
-            .scaleEffect(isOn ? 1.06 : 1)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 6)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .animation(.soft(0.2), value: isOn)
-        .accessibilityLabel(locked ? String(format: String(localized: "%@, with the subscription"), name) : name)
-        .accessibilityAddTraits(isOn ? [.isSelected] : [])
     }
 }
 
@@ -243,14 +161,9 @@ struct FieldLabel: View {
 
 struct SettingsScreen: View {
     @Environment(AppState.self) private var app
-    @State private var showPaywall = false
-    @State private var showManage = false
-    @State private var confirmDelete = false
     @State private var showSettings = false
-    @State private var showDemo = false
     @State private var editing: ChildProfile?
-    @State private var settingsHeight: CGFloat = 0
-    @State private var reminderOn = WeeklyReminder.enabled
+    @State private var buddyFor: ChildProfile?
 
     /* Split into sections: one large body is too slow to type-check. */
     var body: some View {
@@ -285,83 +198,13 @@ struct SettingsScreen: View {
         .background(Tone.canvas.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .softTopBar { EmptyView() }
-        .sheet(isPresented: $showSettings) { settingsSheet }
-    }
-
-    /// Appearance, subscription, account, content, the demo, about — one
-    /// sheet, sized to its content like About. The paywall and Apple's
-    /// subscription sheet open from it: a sheet presents only from the top.
-    private var settingsSheet: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    /* Same title, same distance from the handle, as About. */
-                    Text("Settings").scaledFont(Type.display).foregroundStyle(Tone.text)
-                    appearanceSection
-                    subscriptionSection
-                    accountSection
-                    contentSection
-                    #if NUMMLY_SIDELOAD
-                    testBuildSection
-                    #endif
-                    demoSection
-                    footnotes
-                }
-                .padding(.horizontal, Layout.gutter)
-                .padding(.top, 26)
-                .padding(.bottom, 24)
-                .background {
-                    GeometryReader { geo in
-                        Color.clear.onAppear { settingsHeight = geo.size.height }
-                            .onChange(of: geo.size.height) { _, h in settingsHeight = h }
-                    }
-                }
+        .sheet(isPresented: $showSettings) { SettingsSheet() }
+        .sheet(item: $buddyFor) { p in
+            BuddyPicker(profile: p) { buddy in
+                var kept = p
+                kept.buddy = buddy
+                app.save(kept)
             }
-            .background(Tone.canvas.ignoresSafeArea())
-            .toolbar(.hidden, for: .navigationBar)
-        }
-        .sheet(isPresented: $showPaywall) { PaywallScreen() }
-        .manageSubscriptionsSheet(isPresented: $showManage)
-        /* Sized to its content, like About. */
-        .presentationDetents(settingsHeight > 0
-            ? [.height(min(max(settingsHeight, 320), UIScreen.main.bounds.height * 0.92)), .large]
-            : [.medium, .large])
-        .presentationDragIndicator(.visible)
-    }
-
-    /// Replay the demo and the week — for a partner, or after skipping it.
-    private var demoSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("The demo").eyebrow().padding(.top, 26).padding(.bottom, 9)
-            Button { showDemo = true } label: {
-                SettingRow(title: "Replay the demo", value: "")
-            }
-            .buttonStyle(.plain)
-            .card()
-        }
-        .fullScreenCover(isPresented: $showDemo) { ReplayDemo(done: { showDemo = false }) }
-    }
-
-    private var appearanceSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Appearance").eyebrow().padding(.top, 26).padding(.bottom, 9)
-            HStack {
-                Text("Theme")
-                    .scaledFont(Type.secondary)
-                    .foregroundStyle(Tone.text)
-                Spacer(minLength: 10)
-                ThemeSegments(theme: Binding(get: { app.theme },
-                                             set: { app.theme = $0 }))
-            }
-            .padding(.horizontal, 15)
-            .padding(.vertical, 14)
-            .card()
-
-            Text("Auto follows your iPhone, including the switch at sunset.")
-                .scaledFont(Type.note)
-                .foregroundStyle(Tone.text3)
-                .padding(.horizontal, 5)
-                .padding(.top, 9)
         }
     }
 
@@ -369,13 +212,11 @@ struct SettingsScreen: View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Your children").eyebrow().padding(.top, 26).padding(.bottom, 9)
             ForEach(Array(app.profiles.enumerated()), id: \.element.id) { i, p in
-                /* A tap opens this child's editor. */
-                Button { editing = p } label: {
-                    ChildCard(profile: p, index: i, figures: app.figures(for: p),
-                              allergens: p.allergens.map { (id: $0, name: app.allergenName($0)) })
-                }
-                .buttonStyle(.plain)
-                .padding(.bottom, 12)
+                ChildCard(profile: p, index: i, figures: app.figures(for: p),
+                          allergens: p.allergens.map { (id: $0, name: app.allergenName($0)) },
+                          buddyOpen: app.subscribed,
+                          edit: { editing = p }, chooseBuddy: { buddyFor = p })
+                    .padding(.bottom, 12)
             }
             /* A new profile and a new id on every tap, so a second child
              * never replaces the first. */
@@ -446,236 +287,20 @@ struct SettingsScreen: View {
             }
         }
     }
-
-    /// A purchase this Apple account holds opens Apple's own management
-    /// sheet; anything else opens the paywall.
-    private var subscriptionSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Subscription").eyebrow().padding(.top, 26).padding(.bottom, 9)
-            Button {
-                if app.subscription.activeOnDevice { showManage = true } else { showPaywall = true }
-            } label: {
-                HStack {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(app.subscribed ? "Active" : "Weeks ahead")
-                            .scaledFont(Type.body)
-                            .foregroundStyle(Tone.text)
-                        Text("Fourteen new recipes every Monday")
-                            .scaledFont(Type.caption)
-                            .foregroundStyle(Tone.text2)
-                    }
-                    Spacer(minLength: 10)
-                    Text(app.subscribed ? "Manage" : "Subscribe")
-                        .scaledFont(Type.secondary, weight: .semibold)
-                        .foregroundStyle(Tone.brand)
-                }
-                .padding(15)
-            }
-            .buttonStyle(.plain)
-            .card()
-        }
-    }
-
-    /// Sign in with Apple, for ratings only: the account never holds a
-    /// child's profile.
-    private var accountSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Account").eyebrow().padding(.top, 26).padding(.bottom, 9)
-            VStack(alignment: .leading, spacing: 0) {
-                if app.signedIn {
-                    HStack(alignment: .center) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("Signed in with Apple")
-                                .scaledFont(Type.body)
-                                .foregroundStyle(Tone.text)
-                            Text("Your ratings count in the shared ranking.")
-                                .scaledFont(Type.caption)
-                                .foregroundStyle(Tone.text2)
-                        }
-                        Spacer(minLength: 10)
-                        Button { Task { await app.signOut() } } label: {
-                            Text("Sign out")
-                                .scaledFont(Type.secondary, weight: .semibold)
-                                .foregroundStyle(Tone.brand)
-                                .tapArea(18, .vertical)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    .padding(15)
-                    Divider().overlay(Tone.hairline).padding(.leading, 15)
-                    Button { confirmDelete = true } label: {
-                        Text("Delete account")
-                            .scaledFont(Type.body)
-                            .foregroundStyle(Tone.no)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(15)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                } else {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Count your ratings")
-                            .scaledFont(Type.body)
-                            .foregroundStyle(Tone.text)
-                        Text("Sign in and your stars join the shared ranking. Nummly asks Apple for no name and no email.")
-                            .scaledFont(Type.caption)
-                            .foregroundStyle(Tone.text2)
-                            .fixedSize(horizontal: false, vertical: true)
-                        AppleSignInButton()
-                            .padding(.top, 10)
-                    }
-                    .padding(15)
-                }
-            }
-            .card()
-
-            if let m = app.accountMessage {
-                Text(m)
-                    .scaledFont(Type.note)
-                    .foregroundStyle(Tone.no)
-                    .padding(.horizontal, 5)
-                    .padding(.top, 9)
-            }
-        }
-        .confirmationDialog("Delete your account?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Delete account", role: .destructive) { Task { await app.deleteAccount() } }
-        } message: {
-            Text("Your ratings leave the shared ranking. Profiles and saved recipes stay on this phone.")
-        }
-    }
-
-    #if NUMMLY_SIDELOAD
-    /// Test builds only: the subscription opened on this phone, to try what
-    /// it gives without a purchase, which a sideloaded build cannot make.
-    private var testBuildSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Test build").eyebrow().padding(.top, 26).padding(.bottom, 9)
-            Toggle(isOn: Binding(get: { app.testPass }, set: { app.setTestPass($0) })) {
-                HStack(spacing: 10) {
-                    Image(systemName: "hammer.fill")
-                        .scaledFont(Type.secondary, weight: .semibold)
-                        .foregroundStyle(Tone.brand)
-                    Text("Premium (test build)")
-                        .scaledFont(Type.body)
-                        .foregroundStyle(Tone.text)
-                }
-            }
-            .tint(Tone.brand)
-            .padding(15)
-            .card()
-
-            Text("Opens what the subscription opens — last week, Top rated, the characters — with the recipes shipped in this build. Absent from the App Store version.")
-                .scaledFont(Type.note)
-                .foregroundStyle(Tone.text3)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 5)
-                .padding(.top, 9)
-        }
-    }
-    #endif
-
-    private var contentSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Content").eyebrow().padding(.top, 26).padding(.bottom, 9)
-            VStack(spacing: 0) {
-                SettingRow(title: "Recipes available", value: "\(app.recipes.count)")
-                Divider().overlay(Tone.hairline).padding(.leading, 15)
-                Button { Task { await app.sync() } } label: {
-                    SettingRow(title: "Refresh", value: app.lastSyncLabel, accent: true)
-                }
-                .buttonStyle(.plain)
-                Divider().overlay(Tone.hairline).padding(.leading, 15)
-                /* One local notification, Monday morning. Off until asked. */
-                Toggle(isOn: Binding(
-                    get: { reminderOn },
-                    set: { on in
-                        Task {
-                            if on {
-                                reminderOn = await WeeklyReminder.enable(firstName: app.activeProfile.firstName)
-                            } else {
-                                WeeklyReminder.disable(); reminderOn = false
-                            }
-                        }
-                    })) {
-                    SettingRow(title: "Monday reminder", value: "")
-                }
-                .tint(Tone.brand)
-                .padding(.trailing, 15)
-            }
-            .card()
-        }
-    }
-
-    /// One row into About, which holds the notices.
-    private var footnotes: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            /* Pushed inside the settings sheet rather than stacked as a
-             * second sheet. */
-            NavigationLink { AboutScreen(pushed: true) } label: {
-                SettingRow(title: "About & notices", value: "")
-            }
-            .buttonStyle(.plain)
-            .card()
-        }
-        .padding(.top, 20)
-    }
-}
-
-// MARK: - Settings pieces
-
-/// The theme control: three states, drawn to match the app rather than a
-/// segmented Picker.
-struct ThemeSegments: View {
-    @Binding var theme: AppTheme
-
-    var body: some View {
-        HStack(spacing: 5) {
-            ForEach(AppTheme.allCases, id: \.self) { t in
-                Segment(theme: t, selected: theme == t) {
-                    withAnimation(.soft(0.22)) { theme = t }
-                }
-            }
-        }
-        .padding(4)
-        .background(Tone.text.opacity(0.05),
-                    in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-    }
-}
-
-private struct Segment: View {
-    let theme: AppTheme
-    let selected: Bool
-    let tap: () -> Void
-
-    var body: some View {
-        Button(action: tap) {
-            Text(theme.label)
-                .scaledFont(Type.caption, weight: .semibold)
-                .foregroundStyle(selected ? Tone.canvas : Tone.text2)
-                .padding(.horizontal, 13)
-                .padding(.vertical, 7)
-                .background {
-                    if selected {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(Tone.text)
-                            .shadow(color: .black.opacity(0.3), radius: 5, y: 2)
-                    }
-                }
-                .tapArea(30, .vertical)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? [.isSelected] : [])
-    }
 }
 
 // MARK: - Family cards
 
 /// One child: what they avoid, this week's split and what has been cooked.
+/// The card opens the editor; the avatar and the strip open the buddies.
 private struct ChildCard: View {
     let profile: ChildProfile
     let index: Int
     let figures: AppState.ChildFigures
     let allergens: [(id: String, name: String)]
+    let buddyOpen: Bool
+    let edit: () -> Void
+    let chooseBuddy: () -> Void
 
     /* Brand, amber, green, in order of adding. Fills, so the white initial
      * keeps its contrast. */
@@ -693,6 +318,9 @@ private struct ChildCard: View {
             if !allergens.isEmpty {
                 allergenChips
             }
+            if profile.buddy == nil {
+                BuddyStrip(firstName: profile.firstName, open: buddyOpen, action: chooseBuddy)
+            }
             if figures.asIsThisWeek + figures.adaptedThisWeek > 0 {
                 weekSplit
             }
@@ -704,27 +332,50 @@ private struct ChildCard: View {
         .padding(16)
         .card()
         .shadow(color: .black.opacity(0.06), radius: 14, y: 6)
+        /* The buttons inside take their own taps first. */
+        .contentShape(.rect)
+        .onTapGesture(perform: edit)
+        .accessibilityElement(children: .contain)
     }
 
     private var identity: some View {
         HStack(spacing: 12) {
-            badge
-            VStack(alignment: .leading, spacing: 1) {
-                Text(profile.firstName)
-                    .scaledFont(Type.title)
-                    .foregroundStyle(Tone.text)
-                Text(Format.age(profile.ageMonths))
-                    .scaledFont(Type.body)
-                    .foregroundStyle(Tone.text2)
+            Button(action: chooseBuddy) {
+                badge
+                    .overlay(alignment: .bottomTrailing) {
+                        Image(systemName: "pencil")
+                            .scaledFont(Type.micro, weight: .heavy)
+                            .foregroundStyle(Tone.canvas)
+                            .frame(width: 22, height: 22)
+                            .background(Tone.text, in: Circle())
+                            .overlay { Circle().strokeBorder(Tone.surface, lineWidth: 2.5) }
+                            .offset(x: 3, y: 3)
+                    }
             }
-            Spacer(minLength: 6)
-            Image(systemName: "chevron.right")
-                .scaledFont(Type.caption, weight: .semibold)
-                .foregroundStyle(Tone.text3)
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(String(format: String(localized: "%@’s buddy"), profile.firstName)))
+            Button(action: edit) {
+                HStack(spacing: 6) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(profile.firstName)
+                            .scaledFont(Type.title)
+                            .foregroundStyle(Tone.text)
+                        Text(Format.age(profile.ageMonths))
+                            .scaledFont(Type.body)
+                            .foregroundStyle(Tone.text2)
+                    }
+                    Spacer(minLength: 6)
+                    Image(systemName: "chevron.right")
+                        .scaledFont(Type.caption, weight: .semibold)
+                        .foregroundStyle(Tone.text3)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
         }
     }
 
-    /// Their character, or their initial on the colour of their place.
+    /// Their buddy, or their initial on the colour of their place.
     @ViewBuilder private var badge: some View {
         if let buddy = profile.buddy {
             BuddyBadge(buddy: buddy, size: 52)
@@ -868,101 +519,5 @@ private struct Chip: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 3)
             .background(tint, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-    }
-}
-
-struct SettingRow: View {
-    let title: LocalizedStringKey
-    let value: String
-    var accent = false
-
-    var body: some View {
-        HStack {
-            Text(title)
-                .scaledFont(Type.body)
-                .foregroundStyle(accent ? Tone.brand : Tone.text)
-            Spacer(minLength: 10)
-            Text(value)
-                .scaledFont(Type.secondary)
-                .foregroundStyle(Tone.text2)
-        }
-        .padding(15)
-        .contentShape(Rectangle())
-    }
-}
-
-/// The notices, in one place: safety, photos, data, licences.
-struct AboutScreen: View {
-    @Environment(\.dismiss) private var dismiss
-    /// True when reached by a push, where the page needs its own way back.
-    var pushed = false
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                if pushed {
-                    BackButton { dismiss() }
-                        .padding(.bottom, 14)
-                }
-                Text("About").scaledFont(Type.display).foregroundStyle(Tone.text)
-
-                section("Safety", Settings.medicalDisclaimer)
-                section("Photos", String(localized: """
-                    Recipe photos are illustrations and may be improved by AI. \
-                    They can differ from what you make.
-
-                    The ingredients, the quantities and the allergen verdict never \
-                    come from a photo — they come from the recipe itself.
-                    """))
-                section("Your data", String(localized:
-                    "Your children's profiles stay on this device. Only the age travels, with a rating or to fetch Top rated, and the server keeps no more than an age band."))
-                section("Licences", String(localized: """
-                    Product data: Open Food Facts (ODbL) and USDA FoodData Central (CC0).
-                    """))
-
-                HStack(spacing: 22) {
-                    Link("Terms", destination: Settings.terms)
-                    Link("Privacy", destination: Settings.privacy)
-                }
-                .scaledFont(Type.body, weight: .semibold)
-                .foregroundStyle(Tone.brand)
-                .padding(.top, 20)
-            }
-            .padding(.horizontal, Layout.gutter)
-            .padding(.top, 26)
-            .padding(.bottom, 34)
-            .background {
-                GeometryReader { geo in
-                    Color.clear.onAppear { height = geo.size.height }
-                        .onChange(of: geo.size.height) { _, h in height = h }
-                }
-            }
-        }
-        .background(Tone.canvas.ignoresSafeArea())
-        /* The stack's own back button would double the chevron drawn here. */
-        .toolbar(.hidden, for: .navigationBar)
-        /* Sized to its content, like the other sheets. */
-        .presentationDetents(height > 0
-            ? [.height(min(max(height, 320), UIScreen.main.bounds.height * 0.92)), .large]
-            : [.medium, .large])
-        .presentationDragIndicator(.visible)
-    }
-
-    @State private var height: CGFloat = 0
-
-    private func section(_ heading: LocalizedStringKey, _ body: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(heading).eyebrow()
-            Text(body)
-                .scaledFont(Type.caption)
-                .foregroundStyle(Tone.text2)
-                .lineSpacing(3)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(15)
-        .background(Tone.text.opacity(0.04),
-                    in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .padding(.top, 18)
     }
 }

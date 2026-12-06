@@ -48,6 +48,11 @@ final class Subscription {
     /// mention of a trial.
     private(set) var trialDays: Int?
     private(set) var activeOnDevice = false
+    /// The plan this Apple account holds, when its period ends, and whether
+    /// it renews then.
+    private(set) var activePlan: Product?
+    private(set) var periodEnd: Date?
+    private(set) var willRenew = true
     var message: String?
 
     /// The session Sign in with Apple opened, kept in the keychain.
@@ -149,15 +154,55 @@ final class Subscription {
 
     func refreshEntitlements() async {
         var isOn = false
+        var end: Date?
+        var plan: String?
         for await entitlement in PurchaseTransaction.currentEntitlements {
             guard case .verified(let t) = entitlement else { continue }
             guard Self.productIDs.contains(t.productID) else { continue }
             guard t.revocationDate == nil else { continue }
-            if (t.expirationDate ?? .distantFuture) > Date() { isOn = true }
+            if (t.expirationDate ?? .distantFuture) > Date() {
+                isOn = true
+                end = t.expirationDate
+                plan = t.productID
+            }
         }
         // Local state drives the display; the server decides what content
         // is delivered.
         activeOnDevice = isOn
+        periodEnd = end
+        activePlan = products.first { $0.id == plan }
+        willRenew = await Self.renews(activePlan)
+    }
+
+    /// "Monthly · renews 6 Jan", for the plan this Apple account holds.
+    var renewalLine: String? {
+        guard activeOnDevice, let end = periodEnd else { return nil }
+        let date = end.formatted(.dateTime.day().month(.abbreviated))
+        let name = activePlan?.subscription.flatMap { Self.planName(for: $0.subscriptionPeriod.unit) }
+        if let name {
+            return String(format: willRenew ? String(localized: "%@ · renews %@") : String(localized: "%@ · ends %@"),
+                          name, date)
+        }
+        return String(format: willRenew ? String(localized: "Renews %@") : String(localized: "Ends %@"), date)
+    }
+
+    private static func planName(for unit: Product.SubscriptionPeriod.Unit) -> String? {
+        switch unit {
+        case .week: return String(localized: "Weekly")
+        case .month: return String(localized: "Monthly")
+        case .year: return String(localized: "Yearly")
+        case .day: return nil
+        @unknown default: return nil
+        }
+    }
+
+    /// Apple's renewal state; a plan that cannot be read is taken as renewing.
+    private static func renews(_ product: Product?) async -> Bool {
+        guard let info = product?.subscription, let statuses = try? await info.status else { return true }
+        for status in statuses {
+            if case .verified(let renewal) = status.renewalInfo { return renewal.willAutoRenew }
+        }
+        return true
     }
 
     /// The plans share one group, so one plan answers for the trial.

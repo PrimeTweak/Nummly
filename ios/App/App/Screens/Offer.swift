@@ -19,11 +19,8 @@ struct OfferPitch: View {
                 .foregroundStyle(Tone.text)
                 .padding(.top, 12)
 
-            Text("Next Monday")
-                .eyebrow()
-                .padding(.top, 16)
-                .padding(.bottom, 9)
             teaser
+                .padding(.top, 16)
 
             VStack(alignment: .leading, spacing: 10) {
                 perk("calendar", String(localized: "Last week stays open"))
@@ -35,41 +32,72 @@ struct OfferPitch: View {
         }
     }
 
-    /// Four of next week's dishes, photos first, and how many more there are.
+    /// Next week's dishes as large cards that scroll, photos first, and how
+    /// many more there are on the last one.
     private var teaser: some View {
         let week = app.nextWeek(for: profile)
-        let shown = Array((week.filter { $0.image != nil } + week.filter { $0.image == nil }).prefix(4))
-        return HStack(spacing: 9) {
-            ForEach(shown, id: \.id) { r in
-                ZStack(alignment: .topLeading) {
-                    if let res = app.liteResult(for: r, profile: profile) {
-                        RecipeVisual(recipe: r, result: res, compact: true)
-                            .frame(width: 62, height: 62)
-                    } else {
-                        Tone.text.opacity(0.06)
-                    }
-                    Text("New")
-                        .scaledFont(Type.micro, weight: .heavy)
-                        .textCase(.uppercase)
-                        .foregroundStyle(Tone.onFill)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 2)
-                        .background(Tone.brandFill, in: Capsule())
-                        .padding(5)
-                }
-                .frame(width: 62, height: 62)
-                .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
-            }
-            if week.count > shown.count {
-                Text(verbatim: "+\(week.count - shown.count)")
-                    .scaledFont(Type.heading, weight: .heavy)
+        let ordered = week.filter { $0.image != nil } + week.filter { $0.image == nil }
+        let shown = Array(ordered.prefix(3))
+        return VStack(alignment: .leading, spacing: 9) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Next Monday").eyebrow()
+                Spacer(minLength: 8)
+                Text(String(format: String(localized: "%lld new recipes"), week.count))
+                    .scaledFont(Type.caption, weight: .bold)
                     .foregroundStyle(Tone.brand)
-                    .frame(width: 62, height: 62)
-                    .background(Tone.brand.opacity(0.1), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
             }
+            ScrollView(.horizontal) {
+                HStack(spacing: 10) {
+                    ForEach(shown, id: \.id) { r in
+                        tile(r) {
+                            LinearGradient(colors: [.clear, .black.opacity(0.62)],
+                                           startPoint: .center, endPoint: .bottom)
+                            Text(r.name)
+                                .scaledFont(Type.secondary, weight: .bold)
+                                .foregroundStyle(.white)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                                .padding(10)
+                        }
+                    }
+                    if week.count > shown.count, let more = ordered.dropFirst(shown.count).first {
+                        tile(more, blurred: true) {
+                            VStack(spacing: 2) {
+                                Text(verbatim: "+\(week.count - shown.count)")
+                                    .scaledFont(Type.title, weight: .heavy)
+                                Text("more on Monday")
+                                    .scaledFont(Type.caption, weight: .semibold)
+                            }
+                            .foregroundStyle(.white)
+                        }
+                    }
+                }
+                .padding(.horizontal, Layout.gutter)
+            }
+            .scrollIndicators(.hidden)
+            .padding(.horizontal, -Layout.gutter)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(String(format: String(localized: "%lld new recipes next Monday"), week.count)))
+    }
+
+    /// One of next week's dishes, large, with what sits over its photo.
+    private func tile<Over: View>(_ r: Recipe, blurred: Bool = false, @ViewBuilder over: () -> Over) -> some View {
+        ZStack {
+            if let res = app.liteResult(for: r, profile: profile) {
+                RecipeVisual(recipe: r, result: res, compact: true)
+                    .blur(radius: blurred ? 6 : 0)
+                    .scaleEffect(blurred ? 1.15 : 1)
+                    .brightness(blurred ? -0.15 : 0)
+            } else {
+                Tone.text.opacity(0.06)
+            }
+            over()
+        }
+        .frame(width: 124, height: 150)
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .shadow(color: .black.opacity(0.12), radius: 9, y: 5)
     }
 
     private func perk(_ symbol: String, _ title: String) -> some View {

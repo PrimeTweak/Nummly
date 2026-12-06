@@ -135,36 +135,60 @@ private struct StepFooter<Note: View>: View {
 // MARK: - Step 1 — the demo
 
 /// A real recipe adapted on screen before anything is asked: tap an allergen
-/// and the card rewrites itself. The engine runs locally.
+/// and the card rewrites itself. When nothing can be swapped, Miette turns
+/// the card over to a recipe that works. The engine runs locally.
 private struct LiveDemoStep: View {
     @Environment(AppState.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var draft: ChildProfile
     /// Nil in the replay, where no progress is made.
     let progress: Int?
     let next: () -> Void
 
-    /// The recipe the demo adapts: pancakes, which carry milk, egg and
-    /// wheat, so most taps produce a visible swap.
-    private var demoRecipe: Recipe? {
-        /* Only a recipe with a body can be adapted. Preferred: a photo, then
-         * an allergen to swap. */
+    /// The recipe Miette turned the card to; nil keeps the first one.
+    @State private var shownID: String?
+    @State private var found = false
+    /// The card's turn, in degrees, while it flips to another recipe.
+    @State private var turn: Double = 0
+
+    /// The draft with an age the engine can work with: the age is asked on
+    /// the next screen, and at zero months no swap is allowed.
+    private var demoProfile: ChildProfile {
+        var p = draft
+        if p.ageMonths < AgeStage.all[0].min { p.ageMonths = 12 }
+        return p
+    }
+
+    /// Recipes with a body, photographed ones first.
+    private var candidates: [Recipe] {
         let withBody = app.recipes.filter(\.hasBody)
+        return withBody.filter { $0.image != nil } + withBody.filter { $0.image == nil }
+    }
+
+    /// Pancakes first: they carry milk, egg and wheat, so most taps swap.
+    private var firstRecipe: Recipe? {
         let swappable: (Recipe) -> Bool = { r in
             let ids = Set(r.ingredients.map(\.id))
             return ids.contains("cow_milk") || ids.contains("egg") || ids.contains("wheat_flour")
         }
-        return withBody.first { $0.id == "fluffy-pancakes" && $0.image != nil }
-            ?? withBody.first { $0.image != nil && swappable($0) }
-            ?? withBody.first(where: swappable)
-            ?? withBody.first
+        return candidates.first { $0.id == "fluffy-pancakes" && $0.image != nil }
+            ?? candidates.first(where: swappable)
+            ?? candidates.first
+    }
+
+    private var recipe: Recipe? {
+        if let id = shownID, let r = candidates.first(where: { $0.id == id }) { return r }
+        return firstRecipe
     }
 
     private var result: AdaptedRecipe? {
-        guard let r = demoRecipe else { return nil }
-        return app.adaptPreview(r, for: draft)
+        guard let r = recipe else { return nil }
+        return app.adaptPreview(r, for: demoProfile)
     }
 
     var body: some View {
+        let res = result
+        let says = line(for: res)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 OnboardingHeader(progress: progress)
@@ -174,12 +198,13 @@ private struct LiveDemoStep: View {
                     .foregroundStyle(Tone.text)
                     .padding(.top, 12)
 
-                MietteSays(pose: .hello,
-                           line: String(localized: "Hi, I’m Miette! Tap one — I’ll fix the recipe on the spot."))
+                MietteSays(pose: says.pose, line: says.line)
                     .padding(.top, 12)
+                    .animation(.soft(0.25), value: says.line)
 
-                if let r = demoRecipe, let res = result {
+                if let r = recipe, let res {
                     DemoCard(recipe: r, result: res)
+                        .rotation3DEffect(.degrees(turn), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
                         .padding(.top, 14)
                 } else {
                     /* The engine is still loading, or no body is here yet. */
@@ -205,47 +230,86 @@ private struct LiveDemoStep: View {
         .safeAreaInset(edge: .bottom) {
             StepFooter(title: String(localized: "Continue"), action: next) { EmptyView() }
         }
+        /* A tap that leaves no safe swap: a beat for the red chip, then
+         * another recipe. A new tap cancels the search. */
+        .task(id: draft.allergens) {
+            found = false
+            guard result?.status == .notAdaptable else { return }
+            try? await Task.sleep(for: .milliseconds(1400))
+            guard !Task.isCancelled, let other = alternative() else { return }
+            await flip(to: other.id)
+        }
+    }
+
+    /// Miette's line follows the card.
+    private func line(for result: AdaptedRecipe?) -> (pose: MiettePose, line: String) {
+        let hello = String(localized: "Hi, I’m Miette! Tap one — I’ll fix the recipe on the spot.")
+        guard let res = result else { return (.hello, hello) }
+        if found { return (.star, String(localized: "Found one that works!")) }
+        switch res.status {
+        case .notAdaptable:
+            return (.meh, String(localized: "Not this one… let me find another."))
+        case .adapted:
+            return (.delighted, res.swapCount > 1
+                ? String(format: String(localized: "%lld swaps, same dish."), res.swapCount)
+                : String(localized: "There — one swap, same dish."))
+        case .asIs, .unknown:
+            return draft.allergens.isEmpty ? (.hello, hello)
+                : (.happy, String(localized: "Nothing to change — it’s already safe."))
+        }
+    }
+
+    /// Another recipe for this child, one with swaps when there is one.
+    private func alternative() -> Recipe? {
+        var ready: Recipe?
+        for r in candidates.prefix(60) where r.id != recipe?.id {
+            guard let res = app.adaptPreview(r, for: demoProfile) else { continue }
+            if res.status == .adapted { return r }
+            if res.status == .asIs, ready == nil { ready = r }
+        }
+        return ready
+    }
+
+    /// The card turns to its edge, changes recipe, and turns back.
+    private func flip(to id: String) async {
+        guard !reduceMotion else {
+            withAnimation(.soft(0.3)) { shownID = id; found = true }
+            return
+        }
+        withAnimation(.easeIn(duration: 0.22)) { turn = 90 }
+        try? await Task.sleep(for: .milliseconds(230))
+        shownID = id
+        found = true
+        withAnimation(.easeOut(duration: 0.3)) { turn = 0 }
     }
 }
 
-/// The demo card: the photo with the verdict on it, the recipe's name and up
-/// to three swaps, one line each.
+/// The demo card: the photo with the verdict on it and each swap on a chip
+/// over the photo. A swap sweeps a light across; no safe swap shakes it.
 private struct DemoCard: View {
     let recipe: Recipe
     let result: AdaptedRecipe
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var sweep: CGFloat = -1
+    @State private var shake: CGFloat = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             RecipeVisual(recipe: recipe, result: result)
                 .frame(maxWidth: .infinity)
-                .frame(height: 150)
+                .frame(height: 208)
+                .overlay { LightSweep(phase: sweep) }
                 .clipped()
-                .overlay(alignment: .topLeading) { verdict.padding(10) }
-                /* The photo is the dish before the swaps: said on it. */
-                .overlay(alignment: .bottomTrailing) {
-                    if result.status == .adapted {
-                        Text("Photo before the swaps")
-                            .scaledFont(Type.note, weight: .semibold)
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(.black.opacity(0.5), in: Capsule())
-                            .padding(8)
-                    }
-                }
+                .overlay(alignment: .topLeading) { verdict.padding(12) }
+                .overlay(alignment: .bottomLeading) { chips.padding(12) }
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text(recipe.name)
-                    .scaledFont(Type.heading, weight: .bold)
-                    .foregroundStyle(Tone.text)
-                    .lineLimit(2)
-                ForEach(swapped.prefix(3), id: \.listID) { i in
-                    SwapLine(from: i.name, to: i.toName ?? "")
-                }
-            }
-            .padding(.horizontal, 14)
-            .padding(.top, 12)
-            .padding(.bottom, 13)
+            Text(recipe.name)
+                .scaledFont(Type.heading, weight: .bold)
+                .foregroundStyle(Tone.text)
+                .lineLimit(2)
+                .padding(.horizontal, 15)
+                .padding(.vertical, 13)
         }
         .background(Tone.surface)
         .clipShape(RoundedRectangle(cornerRadius: Layout.cardRadius, style: .continuous))
@@ -253,17 +317,40 @@ private struct DemoCard: View {
             RoundedRectangle(cornerRadius: Layout.cardRadius, style: .continuous)
                 .strokeBorder(Tone.hairline, lineWidth: 1)
         }
-        .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
-        .animation(.soft(0.3), value: result.swapCount)
+        .shadow(color: .black.opacity(0.1), radius: 14, y: 6)
+        .modifier(Shake(amount: shake))
+        .animation(.soft(0.32), value: result.swapCount)
+        .animation(.soft(0.32), value: result.status)
+        .sensoryFeedback(.warning, trigger: result.status) { _, new in new == .notAdaptable }
+        .onChange(of: result.swapCount) { _, _ in
+            guard !reduceMotion else { return }
+            /* Back and forth: each change sweeps the other way. */
+            withAnimation(.easeInOut(duration: 0.8)) { sweep = sweep > 0 ? -1 : 1 }
+        }
+        .onChange(of: result.status) { _, new in
+            guard new == .notAdaptable, !reduceMotion else { return }
+            withAnimation(.linear(duration: 0.45)) { shake += 3 }
+        }
     }
 
     private var verdict: some View {
-        Text(Verdict.token(result))
+        Label(Verdict.token(result), systemImage: symbol)
             .scaledFont(Type.caption, weight: .bold)
+            .contentTransition(.numericText())
             .foregroundStyle(Tone.onFill)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
+            .padding(.horizontal, 11)
+            .padding(.vertical, 6)
             .background(fill, in: Capsule())
+            .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
+    }
+
+    private var symbol: String {
+        switch result.status {
+        case .asIs: return "checkmark"
+        case .adapted: return "sparkle"
+        case .notAdaptable: return "xmark"
+        case .unknown: return "questionmark"
+        }
     }
 
     private var fill: Color {
@@ -274,32 +361,111 @@ private struct DemoCard: View {
         }
     }
 
+    /// The swaps, then what could not be swapped, all against the left edge.
+    private var chips: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(swapped.prefix(3), id: \.listID) { i in
+                SwapChip(from: i.name, to: i.toName ?? "")
+                    .transition(.asymmetric(
+                        insertion: .move(edge: .bottom).combined(with: .opacity)
+                            .combined(with: .scale(scale: 0.85, anchor: .bottomLeading)),
+                        removal: .opacity))
+            }
+            if result.status == .notAdaptable {
+                BlockedChip(name: result.ingredients.first { $0.status == .blocked }?.name)
+                    .transition(.scale(scale: 0.85, anchor: .bottomLeading).combined(with: .opacity))
+            }
+        }
+    }
+
     private var swapped: [AdaptedIngredient] {
         result.ingredients.filter { $0.status == .swapped }
     }
 }
 
-/// One swap on one line: the original struck out, then what replaces it.
-private struct SwapLine: View {
+/// One swap on a frosted chip: the original struck out, then its replacement.
+private struct SwapChip: View {
     let from: String
     let to: String
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 7) {
             Text(from)
                 .strikethrough()
                 .foregroundStyle(Tone.text3)
-            Text(verbatim: "→")
-                .fontWeight(.bold)
+            Image(systemName: "arrow.right")
+                .fontWeight(.heavy)
                 .foregroundStyle(Tone.swap)
             Text(to)
                 .fontWeight(.semibold)
                 .foregroundStyle(Tone.text)
         }
-        .scaledFont(Type.secondary)
+        .scaledFont(Type.caption)
         .lineLimit(1)
         .minimumScaleFactor(0.8)
-        .transition(.move(edge: .top).combined(with: .opacity))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .shadow(color: .black.opacity(0.14), radius: 6, y: 3)
+    }
+}
+
+/// What has no safe swap, in red, where the swaps are.
+private struct BlockedChip: View {
+    let name: String?
+
+    var body: some View {
+        Group {
+            if let name {
+                (Text(name).strikethrough().fontWeight(.heavy)
+                    + Text(verbatim: "  ")
+                    + Text("no safe swap"))
+            } else {
+                Text("No safe swap here").fontWeight(.semibold)
+            }
+        }
+        .scaledFont(Type.caption)
+        .foregroundStyle(Tone.onFill)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Tone.noFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(.white.opacity(0.9), lineWidth: 1.5)
+        }
+        .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
+    }
+}
+
+/// A band of light across the photo; the phase runs from -1 to 1.
+private struct LightSweep: View {
+    let phase: CGFloat
+
+    var body: some View {
+        GeometryReader { geo in
+            LinearGradient(colors: [.clear, .white.opacity(0.5), .clear],
+                           startPoint: .leading, endPoint: .trailing)
+                .frame(width: geo.size.width * 0.45, height: geo.size.height * 1.6)
+                .rotationEffect(.degrees(16))
+                .offset(x: geo.size.width * (0.275 + 0.8 * phase), y: -geo.size.height * 0.3)
+                .blendMode(.plusLighter)
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// A no-no shake: `amount` whole swings left and right.
+private struct Shake: GeometryEffect {
+    var amount: CGFloat
+    var animatableData: CGFloat {
+        get { amount }
+        set { amount = newValue }
+    }
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        ProjectionTransform(CGAffineTransform(translationX: 7 * CGFloat(Foundation.sin(Double(amount) * .pi * 2)), y: 0))
     }
 }
 
