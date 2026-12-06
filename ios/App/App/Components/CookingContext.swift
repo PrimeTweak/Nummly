@@ -1,15 +1,9 @@
-// CookingContext.swift The floating tab bar, the child picker, and the
-// counted segments — the three pieces that appear on more than one screen.
+// CookingContext.swift The child pill, the avatars and the week strips:
+// pieces that appear on more than one screen.
 
 import SwiftUI
 /* UIApplication, for dropping the keyboard. */
 import UIKit
-
-// MARK: - Tab bar
-
-/// A GLASS CAPSULE, INSET 21pt, WITH A SEARCH ISLAND.
-///
-
 
 // MARK: - Context header
 
@@ -22,8 +16,7 @@ struct CookingContextHeader: View {
     /// the content down.
     var compact: Bool = false
 
-    /// Draw the glass here, or let the toolbar supply it: that is why the pill
-    /// needed two taps.
+    /// Draws its own glass, or none when a toolbar supplies it.
     var ownGlass: Bool = true
 
     /// A canvas backing under the glass. Not needed over the system's scroll
@@ -31,9 +24,8 @@ struct CookingContextHeader: View {
     var backed: Bool = true
 
     @Environment(AppState.self) private var app
-    /* The sheet is not ours to own: so the first tap set the flag, the view
-     * was recreated, the fresh state came back false, and the sheet never
-     * opened. */
+    /* The app presents the sheet: a flag kept here would be lost when the
+     * pill is recreated by the tap. */
     @Environment(\.presentSheet) private var present
 
     var body: some View {
@@ -63,8 +55,8 @@ struct CookingContextHeader: View {
             .padding(.vertical, ownGlass ? 8 : 2)
             .contentShape(Capsule())
         }
-        /* Regular glass refracts what scrolls beneath it, and a row title
-         * read through the child's name. */
+        /* Backed: regular glass refracts what scrolls beneath, and a row title
+         * would read through the child's name. */
         .background { if ownGlass && backed { Capsule().fill(Tone.canvas.opacity(0.88)) } }
         .glassIf(ownGlass)
         .buttonStyle(.plain)
@@ -143,15 +135,13 @@ struct InitialBadge: View {
 
 // MARK: - Child picker
 
-/// Reassuring, and true: whatever the profile, the engine finds a way.
+/// How many recipes a profile opens up, in the child picker.
 struct TallyLine: View {
     let tally: AppState.ProfileTally
 
     var body: some View {
         if tally.total > 0 {
-            /* The distinction was never the parent's concern — what they want
-             * to know when picking a child is how many recipes that profile
-             * opens up. */
+            /* One number: what a parent picking a child wants to know. */
             HStack(spacing: 4) {
                 Text("\(tally.total)").scaledFont(Type.label, weight: .bold)
                 Text("recipes").scaledFont(Type.label)
@@ -164,11 +154,10 @@ struct TallyLine: View {
     }
 }
 
-// MARK: - The week strip
+// MARK: - Top bar
 
-/// Seven days, each showing what is planned on it: seven recipes already
-/// arrive each week — the strip shows where they landed and lets the parent
-/// move one, which is the only decision worth offering.
+/// The child pill at the top of a tab, with a sync chip beside it when the
+/// app has news.
 struct ChildTopBar: View {
     @Environment(AppState.self) private var app
     @State private var expanded = false
@@ -226,8 +215,7 @@ struct ChildTopBar: View {
     }
 }
 
-/// Seven days, for Shopping: recipes moved to a week rail, because a day pill
-/// answered a question the list now answers by itself.
+/// Seven days, for Shopping, with a dot per recipe planned on each.
 struct DayStrip: View {
     @Binding var selected: Int
     /// How many recipes sit on each day, for the dots.
@@ -263,8 +251,7 @@ private struct DayTile: View {
                 .kerning(0.8)
                 .foregroundStyle(selected ? Tone.canvas.opacity(0.6) : Tone.text2)
 
-            /* The day of the MONTH, not the index in the plan. "Mon 1" on a
-             * Monday the 31st looked like a date and was not one. */
+            /* The day of the month, not the index in the plan. */
             Text("\(WeekDay.dayNumber(for: day))")
                 .scaledFont(Type.secondary, weight: .bold)
                 .kerning(-0.3)

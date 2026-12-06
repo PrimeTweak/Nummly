@@ -99,9 +99,8 @@
     return String(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
 
-  /* Everything a parent buys for one batch, already adapted: no milk on the
-   * list, fortified soy beverage instead, with the swap noted so they know
-   * why when they are standing in front of the shelf. */
+  /* The shopping list for a set of recipes, already adapted: a swapped item
+   * notes what it replaces. */
   function shoppingList(recipes, options, data) {
     var catalogue = data.catalogue;
     var lines = {};
@@ -162,9 +161,8 @@
     });
   }
 
-  /* A parent walks a store by section, so a list ordered any other way costs
-   * them laps. The aisle comes from the ingredient's own role in the
-   * catalogue — no new data to maintain. */
+  /* The list is ordered by store section; the aisle comes from the
+   * ingredient's role in the catalogue. */
   var AISLE_ORDER = ["produce", "protein", "refrigerated", "pantry", "frozen", "other"];
 
   var AISLE_BY_ROLE = {

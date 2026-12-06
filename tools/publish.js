@@ -4,10 +4,8 @@
 const fs = require("fs");
 const Thumbs = require("./thumbs.js");
 const path = require("path");
-const crypto = require("crypto");
 const root = path.join(__dirname, "..");
 const read = (p) => JSON.parse(fs.readFileSync(path.join(root, p), "utf8"));
-const checksum = (o) => crypto.createHash("sha1").update(JSON.stringify(o)).digest("hex").slice(0, 12);
 const Engine = require("../engine/engine.js");
 
 const FAMILIES = ["milk", "egg", "peanut", "tree_nut", "wheat", "soy", "sesame",
@@ -62,8 +60,7 @@ function publish(options) {
     /* A photo is published only when reviewed AND present on disk. */
     if (img && img.reviewedBy && img.file && fs.existsSync(path.join(root, img.file))) {
       copy.image = img.file;
-      /* Made here, so a photo pushed from anywhere ships with its thumbnail;
-       * a client without one downloaded 2 MB per 66-point square. */
+      /* Made here, so every published photo ships with its thumbnail. */
       Thumbs.thumbnail(root, img.file);
       const thumb = img.file.replace(/^images\//, "images/thumbs/");
       if (fs.existsSync(path.join(root, thumb))) copy.thumb = thumb;
@@ -83,8 +80,6 @@ function publish(options) {
   return {
     manifest: {
       version: new Date().toISOString().slice(0, 10),
-      safetyChecksum: checksum(safety),
-      catalogueChecksum: checksum(catalogue),
       rotationWeeks: pub.rotationWeeks || 16,
       counts: counts,
       target: pub.target || { Meal: 112, Snack: 112 },
@@ -102,8 +97,8 @@ if (require.main === module) {
   const dist = path.join(root, "dist");
   fs.rmSync(path.join(dist, "batches"), { recursive: true, force: true });
   fs.mkdirSync(path.join(dist, "recipes"), { recursive: true });
-  /* A body whose recipe left the catalogue must leave dist/ too, or it
-   * stays downloadable by id — which is how four withheld recipes lingered. */
+  /* A body whose recipe left the catalogue leaves dist/ too, or it would
+   * stay downloadable by id. */
   fs.readdirSync(path.join(dist, "recipes")).forEach(function (f) {
     const id = f.replace(/\.json$/, "");
     if (/\.json$/.test(f) && !r.bodies[id]) fs.unlinkSync(path.join(dist, "recipes", f));

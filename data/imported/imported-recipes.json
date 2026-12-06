@@ -57,10 +57,10 @@
       "Remove from the heat and stir in the parmesan."
     ],
     "source": {
-      "source": "partenaire-qc",
+      "source": "partner-qc",
       "externalId": "creamy-shrimp-and-pea-risotto",
       "url": null,
-      "license": "démonstration — contenu original de l'équipe, stockage permis",
+      "license": "original — written by the team as a demonstration of the adapter; not third-party data",
       "confidence": "to review (partial matches)"
     }
   },
@@ -111,10 +111,10 @@
       "Fold in the apricots once cooled."
     ],
     "source": {
-      "source": "partenaire-qc",
+      "source": "partner-qc",
       "externalId": "soft-apricot-granola",
       "url": null,
-      "license": "démonstration — contenu original de l'équipe, stockage permis",
+      "license": "original — written by the team as a demonstration of the adapter; not third-party data",
       "confidence": "exact"
     }
   },
@@ -160,10 +160,10 @@
       "Let cool slightly, then cut into narrow wedges."
     ],
     "source": {
-      "source": "partenaire-qc",
+      "source": "partner-qc",
       "externalId": "mild-chicken-quesadillas",
       "url": null,
-      "license": "démonstration — contenu original de l'équipe, stockage permis",
+      "license": "original — written by the team as a demonstration of the adapter; not third-party data",
       "confidence": "exact"
     }
   },
@@ -219,10 +219,10 @@
       "Mash a few vegetables with a fork to thicken."
     ],
     "source": {
-      "source": "partenaire-qc",
+      "source": "partner-qc",
       "externalId": "tomato-alphabet-soup",
       "url": null,
-      "license": "démonstration — contenu original de l'équipe, stockage permis",
+      "license": "original — written by the team as a demonstration of the adapter; not third-party data",
       "confidence": "to review (partial matches)"
     }
   },
@@ -278,10 +278,10 @@
       "Mix the soy sauce, syrup, garlic and ginger, pour over and let it coat for 1 minute."
     ],
     "source": {
-      "source": "partenaire-qc",
+      "source": "partner-qc",
       "externalId": "crispy-tofu-with-sweet-maple-sauce",
       "url": null,
-      "license": "démonstration — contenu original de l'équipe, stockage permis",
+      "license": "original — written by the team as a demonstration of the adapter; not third-party data",
       "confidence": "exact"
     }
   },
@@ -344,10 +344,10 @@
       "Bake in muffin cups for 18 to 20 minutes."
     ],
     "source": {
-      "source": "partenaire-qc",
+      "source": "partner-qc",
       "externalId": "carrot-and-maple-muffins",
       "url": null,
-      "license": "démonstration — contenu original de l'équipe, stockage permis",
+      "license": "original — written by the team as a demonstration of the adapter; not third-party data",
       "confidence": "exact"
     }
   },
@@ -406,7 +406,7 @@
     "source": {
       "source": "mealdb-demo",
       "externalId": "52850",
-      "url": "https://exemple.test/chicken-couscous",
+      "url": "https://example.test/chicken-couscous",
       "license": "original — written by the team as a demonstration of the adapter; not third-party data",
       "confidence": "exact"
     }
@@ -461,7 +461,7 @@
     "source": {
       "source": "spoonacular-demo",
       "externalId": "101",
-      "url": "https://exemple.test/creamy-salmon-pasta",
+      "url": "https://example.test/creamy-salmon-pasta",
       "license": "original — written by the team as a demonstration of the adapter; not third-party data",
       "confidence": "exact"
     }
@@ -520,7 +520,7 @@
     "source": {
       "source": "spoonacular-demo",
       "externalId": "102",
-      "url": "https://exemple.test/banana-oat-pancakes",
+      "url": "https://example.test/banana-oat-pancakes",
       "license": "original — written by the team as a demonstration of the adapter; not third-party data",
       "confidence": "to review (partial matches)"
     }
@@ -579,7 +579,7 @@
     "source": {
       "source": "spoonacular-demo",
       "externalId": "103",
-      "url": "https://exemple.test/veggie-fried-rice",
+      "url": "https://example.test/veggie-fried-rice",
       "license": "original — written by the team as a demonstration of the adapter; not third-party data",
       "confidence": "exact"
     }

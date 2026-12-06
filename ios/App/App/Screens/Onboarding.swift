@@ -1,8 +1,8 @@
-// Every one of those steps is a place to close the app, and none of them had
-// yet shown that the thing works. The counter is the whole pitch.
+// Onboarding.swift The first run: the live demo, the child, the week and the
+// offer.
 
 import SwiftUI
-/* UIImpactFeedbackGenerator. */
+/* For UIImpactFeedbackGenerator. */
 import UIKit
 
 struct OnboardingFlow: View {
@@ -33,8 +33,8 @@ struct OnboardingFlow: View {
     }
 }
 
-/// The demo and the week again, for the child already saved: shown to a
-/// partner, or revisited after being skipped. No name asked, no offer.
+/// The demo and the week again, for the child already saved. No name asked,
+/// no offer.
 struct ReplayDemo: View {
     @Environment(AppState.self) private var app
     let done: () -> Void
@@ -51,8 +51,8 @@ struct ReplayDemo: View {
         }
         .animation(.soft(0.28), value: step)
         .onAppear { draft = app.activeProfile }
-        /* The system's close button: 44 points, where a bar puts it, with the
-         * close role. A real bar would push the demo down. */
+        /* A close button where a bar would put it, without a bar pushing the
+         * demo down. */
         .overlay(alignment: .topTrailing) {
             Button(role: .close, action: done) {
                 Image(systemName: "xmark")
@@ -70,9 +70,8 @@ struct ReplayDemo: View {
 
 // MARK: - Step 1 — the demo
 
-/// A real recipe, on screen, before anything is asked. No account, no name, no
-/// typing. The engine is local and instant, so this costs nothing to show — and
-/// it is the entire pitch.
+/// A real recipe adapted on screen before anything is asked: tap an allergen
+/// and the card rewrites itself. The engine runs locally.
 private struct LiveDemoStep: View {
     @Environment(AppState.self) private var app
     @Binding var draft: ChildProfile
@@ -81,12 +80,8 @@ private struct LiveDemoStep: View {
     /// The recipe the demo adapts: pancakes, which carry milk, egg and
     /// wheat, so most taps produce a visible swap.
     private var demoRecipe: Recipe? {
-        /* Only a recipe WITH a body can be adapted. The old fallback took the
-         * first card alphabetically, which after a sync is a card without one
-         * — and the demo went blank. */
-        /* A body, a photo, and an allergen to swap — in that order of
-         * preference. The muffins lost their photo file on the way to the
-         * repository; a demo with a grey plate on it sells nothing. */
+        /* Only a recipe with a body can be adapted. Preferred: a photo, then
+         * an allergen to swap. */
         let withBody = app.recipes.filter(\.hasBody)
         let swappable: (Recipe) -> Bool = { r in
             let ids = Set(r.ingredients.map(\.id))
@@ -107,8 +102,7 @@ private struct LiveDemoStep: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                /* Her raised arm starts a few points into the box: pulled back
-                 * so it lines up with the text below. */
+                /* Pulled back so her raised arm lines up with the text. */
                 Miette(pose: .hello, size: 64)
                     .padding(.leading, -8)
                     .padding(.bottom, 8)
@@ -130,8 +124,7 @@ private struct LiveDemoStep: View {
                     DemoCard(recipe: r, result: res)
                         .padding(.top, 14)
                 } else {
-                    /* Never nothing: the engine is still loading, or no body
-                     * is here yet. Say so instead of leaving a hole. */
+                    /* The engine is still loading, or no body is here yet. */
                     HStack(spacing: 10) {
                         ProgressView()
                         Text("Loading a recipe to adapt…")
@@ -172,23 +165,19 @@ private struct LiveDemoStep: View {
     }
 }
 
-/// The card that rewrites itself. The swap carries its reason, because that is
-/// what separates this from a search engine.
+/// The demo card: the recipe, its verdict and up to three swaps with their
+/// reasons.
 private struct DemoCard: View {
     let recipe: Recipe
     let result: AdaptedRecipe
 
-    /* One body holding the photo, the title, three swap rows and a verdict
-     * defeats the type checker — the error it gives, "unable to type-check in
-     * reasonable time", names the body and not the part that is heavy. */
-    /* A thumbnail, not a hero: this screen sells the engine, not the dish.
-     * At hero size the card pushed the allergen pad below the fold, and a
-     * tap's answer landed off screen. */
+    /* Split into parts: one body this size is too slow to type-check. A
+     * thumbnail keeps the allergen pad on screen. */
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 12) {
-                /* Big enough to see the food — it is what sells — with the
-                 * same "original" note as the hero once a swap is made. */
+                /* Marked "original" once a swap is made: the photo shows the
+                 * dish before the swaps. */
                 RecipeVisual(recipe: recipe, result: result, compact: true)
                     .frame(width: 104, height: 104)
                     .overlay(alignment: .bottom) {
@@ -251,8 +240,7 @@ private struct DemoCard: View {
     }
 }
 
-/// One swap, with its reason attached. The reason is what separates this from
-/// a search engine, so it never leaves the row it explains.
+/// One swap, with its reason on the same row.
 private struct SwapRow: View {
     let from: String
     let to: String
@@ -264,8 +252,8 @@ private struct SwapRow: View {
                 .scaledFont(Type.secondary, weight: .bold)
                 .foregroundStyle(Tone.swap)
             VStack(alignment: .leading, spacing: 2) {
-                /* The reason stays on the struck-out original. Under the
-                 * substitute it read as "the substitute contains wheat". */
+                /* The reason sits on the struck-out original, not under the
+                 * substitute. */
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(from)
                         .scaledFont(Type.secondary)
@@ -304,22 +292,18 @@ struct AllergenPad: View {
                              toggle: { toggle(a.id) })
             }
         }
-        /* A settle, not a fade: this grid is the demonstration: tick milk and
-         * the card above changes, the counts diverge, the recipe is re-
-         * adapted on screen. */
+        /* A spring as a tile is ticked and the card above re-adapts. */
         .animation(.spring(response: 0.34, dampingFraction: 0.66), value: selected)
     }
 
     private func toggle(_ id: String) {
         if selected.contains(id) { selected.removeAll { $0 == id } }
         else { selected.append(id) }
-        /* The tick is a decision about a child's food. It deserves the same
-         * feedback as a switch, not silence. */
+        /* A light tap confirms the tick, like a switch. */
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 }
 
-/* Its own View rather than a closure with a `let` inside a ViewBuilder. */
 private struct AllergenTile: View {
     let allergen: Allergen
     let isOn: Bool
@@ -327,9 +311,7 @@ private struct AllergenTile: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// The press, the settle, and nothing in between: the overshoot reads as a
-    /// consequence, which is what this screen exists to show: tick milk and
-    /// the recipe above rewrites itself.
+    /// The tile's settle after a press; a plain ease under Reduce Motion.
     private var settle: Animation {
         reduceMotion ? .easeInOut(duration: 0.15)
                      : .spring(response: 0.3, dampingFraction: 0.58)
@@ -340,8 +322,7 @@ private struct AllergenTile: View {
             VStack(spacing: 5) {
                 AllergenGlyph(identifier: allergen.id, size: 23)
                     .foregroundStyle(isOn ? Tone.onFill : Tone.text2)
-                    /* The glyph leads by 40ms. It is what the eye is on, so it
-                     * has to move before the rectangle behind it. */
+                    /* The glyph springs faster than the tile behind it. */
                     .scaleEffect(isOn ? 1.1 : 1)
                     .animation(reduceMotion ? .easeInOut(duration: 0.15)
                                             : .spring(response: 0.26,
@@ -368,9 +349,8 @@ private struct AllergenTile: View {
                 RoundedRectangle(cornerRadius: Layout.mediumRadius, style: .continuous)
                     .strokeBorder(isOn ? .clear : Tone.hairline, lineWidth: 1)
             }
-            /* A tick, not just a colour: eleven tiles is too many to scan by
-             * colour alone, and it is the only cue for a parent who cannot
-             * separate the two. */
+            /* A tick as well as the colour, for anyone who cannot tell the
+             * colours apart. */
             .overlay(alignment: .topTrailing) {
                 if isOn {
                     Image(systemName: "checkmark")
@@ -418,8 +398,7 @@ private struct StepHeader: View {
     }
 }
 
-/// Name and age on one screen. They are two taps, not two decisions; splitting
-/// them added a step and bought nothing.
+/// Name and age on one screen.
 private struct WhoStep: View {
     @Binding var draft: ChildProfile
     @Binding var name: String
@@ -442,7 +421,7 @@ private struct WhoStep: View {
                         .eyebrow()
                     TextField("First name", text: $name)
                         .scaledFont(Type.display, weight: .semibold)
-                        /* "Done" is a word; .next draws a bare chevron. */
+                        /* "Done" is a word; `.next` draws a bare chevron. */
                         .submitLabel(.done)
                         .onSubmit { focused = false }
                         /* The draft carries the name as it is typed: later
@@ -464,8 +443,7 @@ private struct WhoStep: View {
                     .padding(.top, 22)
                     .padding(.bottom, 9)
 
-                /* By stage, and each stage says what it changes. "Still quarter
-                 * the grapes" is the reason a parent cares about age at all. */
+                /* Age by stage, each saying what it changes. */
                 VStack(spacing: 7) {
                     ForEach(AgeStage.all, id: \.months) { st in
                         StageRow(stage: st, selected: draft.ageMonths == st.months) {
@@ -475,8 +453,8 @@ private struct WhoStep: View {
                     }
                 }
 
-                /* The exact month, once a stage is picked: a stage is a
-                 * band, the alerts are set month by month. */
+                /* The exact month once a stage is picked: the alerts are set
+                 * month by month. */
                 if draft.ageMonths > 0 {
                     Text("Exact age").eyebrow()
                         .padding(.top, 20)
@@ -487,11 +465,9 @@ private struct WhoStep: View {
             .padding(.horizontal, Layout.gutter)
             .padding(.bottom, 16)
         }
-        /* Scrolling puts the keyboard away: with it up the last age cards
-         * are out of reach. */
+        /* Scrolling puts the keyboard away so the age cards stay reachable. */
         .scrollDismissesKeyboard(.immediately)
-        /* No footer while the keyboard is up: it covers the age cards, and
-         * the button is disabled until an age is picked. */
+        /* No footer while the keyboard is up: it would cover the age cards. */
         .safeAreaInset(edge: .bottom) {
             if !focused {
             VStack(spacing: 9) {
@@ -518,14 +494,11 @@ private struct WhoStep: View {
             .softFooter()
             }
         }
-        /* The keyboard no longer opens on its own: it covered three of the
-         * five age cards, and the age is the more important choice. */
     }
 }
 
-/* Not Sendable, and not LocalizedStringKey: localizedStringKey is not
- * Sendable, so declaring the struct Sendable is a warning today and an error
- * under Swift 6. */
+/* `String.LocalizationValue`, not `LocalizedStringKey`, which is not
+ * Sendable. */
 struct AgeStage {
     let months: Int
     let title: String.LocalizationValue
@@ -570,9 +543,8 @@ private struct StageRow: View {
 
 // MARK: - Step 3 — the week
 
-/// The thing the subscription actually sells, shown before the price: this
-/// child's real week, from the real sequence, with the name just typed. Then
-/// four tiles, three words each, for the four features the demo never showed.
+/// This child's real week, from the real sequence, before the price; then
+/// four feature tiles.
 private struct WeekStep: View {
     @Environment(AppState.self) private var app
     let draft: ChildProfile
@@ -630,8 +602,8 @@ private struct WeekStep: View {
         }
     }
 
-    /// One whole day and the start of the next, fading out: the feature
-    /// tiles and the button have to fit on the same screen.
+    /// One whole day and the start of the next, fading out, so the tiles and
+    /// the button fit on the same screen.
     private var preview: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(app.weekPreview(for: draft, days: 2), id: \.day) { entry in
@@ -694,9 +666,8 @@ private struct WeekStep: View {
 
 // MARK: - Step 4 — the offer
 
-/// The green box is the most important thing on this screen, and it announces
-/// what is FREE. Counter-intuitive, and it is what works: showing that safety
-/// is not held hostage is what makes the rest credible.
+/// The offer: what the subscription adds, the price above its button, and the
+/// free way on.
 private struct OfferStep: View {
     @Environment(AppState.self) private var app
     let draft: ChildProfile
@@ -744,8 +715,7 @@ private struct OfferStep: View {
         }
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 6) {
-                /* Above the button it pays for: the price describes the
-                 * purchase, not the way out below it. */
+                /* The price sits above the button it pays for. */
                 Text(app.subscription.priceLine
                      ?? String(localized: "7 days free, then a monthly subscription."))
                     .scaledFont(Type.secondary, weight: .semibold)
@@ -767,13 +737,11 @@ private struct OfferStep: View {
                 }
                 .buttonStyle(PrimaryButton())
 
-                /* A rule between two decisions: buying, and not buying. */
                 Divider().overlay(Tone.hairline).padding(.top, 6)
 
                 Button(action: finish) {
                     VStack(spacing: 3) {
                         Text("Continue with the free recipes")
-                        /* Stated in the present tense, next to the way out. */
                         Text("The engine and the scanner stay free.")
                             .scaledFont(Type.caption)
                             .foregroundStyle(Tone.text2)

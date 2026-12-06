@@ -1,5 +1,4 @@
-//  WeeklyReminder.swift
-//  One local notification a week. No server, no token, nothing sent.
+// WeeklyReminder.swift One local notification a week. Nothing is sent.
 
 import Foundation
 import UserNotifications

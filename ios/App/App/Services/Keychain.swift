@@ -1,6 +1,5 @@
-// Keychain.swift
-// The session token's home. UserDefaults is a plist readable in any unencrypted
-// backup; the keychain is encrypted by the Secure Enclave and made for this.
+// Keychain.swift Stores the session token in the keychain rather than in
+// UserDefaults, which any unencrypted backup can read.
 
 import Foundation
 import Security
@@ -22,8 +21,7 @@ enum Keychain {
         return String(data: data, encoding: .utf8)
     }
 
-    /// Readable after the first unlock only: the token is needed by the
-    /// midnight refresh, which runs in the foreground, never before unlock.
+    /// Readable after the first unlock, on this device only.
     static func write(_ value: String, for key: String) {
         delete(key)
         let item: [String: Any] = [

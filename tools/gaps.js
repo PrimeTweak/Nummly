@@ -1,6 +1,5 @@
-/* Decides what the next batch is for: instead of "8 random recipes", it says
- * "6 recipes for the most painful gap". It takes a deterministic engine to
- * know what is missing. */
+/* Decides what the next batch is for: the profiles, ages and categories with
+ * the fewest usable recipes, measured with the engine. */
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -16,9 +15,8 @@ const data = {
 
 /* Avoidance profiles: each allergen on its own, plus the combinations that
  * actually turn up often in toddlers. */
-/* The eleven single allergens, then the combinations families actually live
- * with. Ids are the catalogue's: a name it does not know excludes nothing,
- * which is how nine of these were silently empty. */
+/* The eleven single allergens, then the common combinations. Ids are the
+ * catalogue's: an unknown name would exclude nothing. */
 const PROFILES = data.base.allergens.map((a) => [a.id]).concat([
   ["milk", "egg"], ["milk", "soy"], ["milk", "wheat"], ["egg", "wheat"],
   ["peanut", "tree_nut"], ["peanut", "tree_nut", "sesame"],
@@ -103,9 +101,8 @@ function topBlockers(cases) {
   }).sort((a, b) => b.n - a.n);
 }
 
-/* A recipe with no milk AND no egg AND no peanut serves all three profiles.
- * So gaps sharing an age and a category are merged: the month's batch becomes
- * a handful of strong instructions instead of twenty redundant lines. */
+/* A recipe with no milk, egg or peanut serves all three profiles, so gaps
+ * sharing an age and a category are merged into one line. */
 function buildBrief(ranking, target) {
   target = target || 8;
   const groups = {};
@@ -121,9 +118,8 @@ function buildBrief(ranking, target) {
       groups[key].usable = Math.min(groups[key].usable, c.usable);
     });
   }
-  /* Second fold: the same gap appearing at 6, 9, 12 and 24 months is ONE gap,
-   * not four. The youngest age is kept — a recipe that works at 6 months also
-   * works later. */
+  /* The same gap at 6, 9, 12 and 24 months is one gap, kept at the youngest
+   * age: a recipe that works at 6 months also works later. */
   const byGap = {};
   Object.values(groups).forEach(function (g) {
     const avoided = Object.keys(g.avoids).sort();
@@ -163,9 +159,8 @@ function buildBrief(ranking, target) {
     const ages = [6, 6, 9, 9, 12, 24];
     const rotationProfiles = [["milk", "egg"], ["milk", "egg", "wheat"], ["peanut", "tree_nut"],
                      ["milk", "egg", "peanut", "tree_nut"], ["wheat"], ["milk"]];
-    /* A hero ingredient per line, drawn from what the catalogue allows at that
-     * age, rotating and never repeated in one run: it is the single strongest
-     * lever against the model writing the same dish twice. */
+    /* A hero ingredient per line, allowed at that age and never repeated in
+     * one run, so the model does not write the same dish twice. */
     const heroes = { Meal: ["lentils", "salmon", "chicken", "white beans", "tofu", "ground beef", "cod", "chickpeas",
                               "turkey", "eggplant", "cauliflower", "peas", "quinoa", "zucchini", "black beans", "polenta"],
                        Snack: ["pear", "avocado", "peach", "mango", "carrot", "blueberries", "apple", "banana",

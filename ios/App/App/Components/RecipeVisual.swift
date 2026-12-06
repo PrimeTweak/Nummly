@@ -1,5 +1,5 @@
-// In an allergy app, that is the worst possible place for a mismatch. So: a
-// photo only when the recipe is served AS IS.
+// RecipeVisual.swift A recipe's picture: its photo when there is one, the
+// drawing otherwise. The photo shows the dish before any swap.
 
 import SwiftUI
 import UIKit
@@ -16,9 +16,7 @@ struct RecipeVisual: View {
     @State private var photo: UIImage?
     @State private var failed = false
 
-    /* The rule existed for a real reason — the photo is of the ORIGINAL dish,
-     * and showing a milk-and-egg muffin on a page whose whole point is that
-     * both were replaced would be a lie in the place it matters most. */
+    /* A photo exists and has not failed to load. */
     private var showsPhoto: Bool {
         recipe.image != nil && !failed
     }
@@ -37,16 +35,11 @@ struct RecipeVisual: View {
                     .resizable()
                     .scaledToFill()
                     .transition(.opacity)
-                    /* Bottom trailing, level with the title: the top corner
-                     * sits under the status bar and had to be pulled into
-                     * view, and the gradient down here carries the text. */
             } else {
-                DishArtwork(showsBackground: drawingBackground,
-                            result: result, category: recipe.category)
+                DishArtwork(showsBackground: drawingBackground, result: result)
             }
         }
-        /* Keyed on the photo: a card arrives without one and gains one at the
-         * next sync. Keyed on the id, the view never looked again. */
+        /* Keyed on the photo: a card can gain one at a later sync. */
         .task(id: photoKey) { await load() }
         .animation(.soft(0.2), value: photo != nil)
     }
@@ -56,8 +49,7 @@ struct RecipeVisual: View {
          * changes, and the old picture has to give way to the new one. */
         guard showsPhoto, let full = recipe.image else { return }
         failed = false
-        /* Under 160pt the list only needs the 480px twin; 3 MB for a 60pt
-         * thumbnail is what made the first sync cost 45 MB on cellular. */
+        /* A list row needs only the 480px twin, not the full photo. */
         let file = (compact && recipe.thumb != nil) ? recipe.thumb! : full
         if let img = await PhotoCache.shared.image(file) {
             photo = img
@@ -68,8 +60,8 @@ struct RecipeVisual: View {
     }
 }
 
-/// Disk cache for photos. They come from the server, never the bundle:
-/// batches rotate weekly and embedding images would grow the app for nothing.
+/// Disk cache for photos. They come from the server, never the bundle: the
+/// weeks rotate, and bundled images would only grow the app.
 actor PhotoCache {
     static let shared = PhotoCache()
 
@@ -121,16 +113,14 @@ actor PhotoCache {
         return img
     }
 
-    /// Batches rotate: photos from weeks that left the window no longer need
-    /// to take up disk space.
+    /// Deletes the photos no longer in the catalogue.
     func prune(keeping files: Set<String>) {
         let kept = Set(files.map { $0.replacingOccurrences(of: "/", with: "_") })
         guard let items = try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) else { return }
         for f in items where !kept.contains(f.lastPathComponent) {
             try? fm.removeItem(at: f)
         }
-        /* Emptying it is correct here: this runs when batches rotate, and
-         * whatever is still needed is one disk read away. */
+        /* Emptied too: anything still needed is one disk read away. */
         inMemory.removeAllObjects()
     }
 }
@@ -144,8 +134,7 @@ struct StarRating: View {
     var size: CGFloat = 26
     let onChange: (Int?) -> Void
 
-    /* Each star owns its column, edge to edge, and 44 points of height: the
-     * columns are as wide as the old star plus its gap, so nothing moves. */
+    /* Each star owns its column, edge to edge, 44 points tall. */
     var body: some View {
         HStack(spacing: 0) {
             ForEach(1...5, id: \.self) { i in

@@ -1,5 +1,5 @@
-// Drawn as a Shape so it takes the theme colour at any size with no asset, no
-// @2x/@3x, and no drift between light and dark. Mark.swift
+// Mark.swift The bitten n and the launch screen. Drawn in code: any size, the
+// theme's colour, no image asset.
 
 import SwiftUI
 import UIKit

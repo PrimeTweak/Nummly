@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-/* Four separate breakages tonight came from the same shape of mistake: two
- * pieces of code that must use the same word, renamed on one side only. None
- * of them is a syntax error. */
+/* Two pieces of code that must use the same word: checks that a rename did
+ * not reach only one side. */
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -136,9 +135,8 @@ if (bundleId !== Apple.BUNDLE_ID) {
 
 /* ---------- report -------------------------------------------------------- */
 
-/* The scanner promised eleven families and the recipe catalogue was the only
- * vocabulary behind it — 92 cooking ingredients against a world of industrial
- * label terms. */
+/* The label lexicon must cover all eleven allergen families: the recipe
+ * catalogue alone cannot read industrial label terms. */
 (function lexiconCoverage() {
   var lexPath = path.join(__dirname, "..", "data", "label-lexicon.json");
   if (!fs.existsSync(lexPath)) {
@@ -163,22 +161,20 @@ if (bundleId !== Apple.BUNDLE_ID) {
 
 checked.push("label lexicon");
 
-/* Every allergen needs a glyph: one case in eleven matched — sesame, spelled
- * the same in both languages — so onboarding drew one icon and ten empty
- * circles. */
-(function glyphesAllergenes() {
+/* Every allergen family needs a glyph in AllergenGlyphs.swift. */
+(function allergenGlyphs() {
   const swift = path.join(__dirname, "..", "ios", "App", "App",
                           "Illustration", "AllergenGlyphs.swift");
   if (!fs.existsSync(swift)) return;
   const code = fs.readFileSync(swift, "utf8");
-  const cas = (code.match(/case "[a-z_]+"/g) || [])
+  const cases = (code.match(/case "[a-z_]+"/g) || [])
     .map(function (c) { return c.slice(6, -1); });
 
   const base = JSON.parse(fs.readFileSync(
     path.join(__dirname, "..", "data", "base.json"), "utf8"));
 
   (base.allergens || []).forEach(function (a) {
-    if (cas.indexOf(a.id) === -1) {
+    if (cases.indexOf(a.id) === -1) {
       problems.push("allergen '" + a.id + "' has no glyph in AllergenGlyphs.swift " +
         "— it falls through to a plain circle, silently");
     }

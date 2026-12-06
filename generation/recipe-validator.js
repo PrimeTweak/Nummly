@@ -89,25 +89,10 @@ function validate(r, brief, data, existingIds) {
   return { ok: e.length === 0, errors: e, warnings: a };
 }
 
-function validateBatch(recipes, brief, data, existingIds) {
-  const seen = (existingIds || []).slice();
-  const accepted = [], rejected = [], toReview = [];
-  (recipes || []).forEach(function (r) {
-    const v = validate(r, brief, data, seen);
-    if (!v.ok) { rejected.push({ recipe: r, errors: v.errors }); return; }
-    seen.push(r.id);
-    if (v.warnings.length) toReview.push({ recipe: r, warnings: v.warnings });
-    else accepted.push(r);
-  });
-  return { accepted: accepted, toReview: toReview, rejected: rejected };
-}
-
-/* The seven rules a program can check. A recipe that fails one is a draft,
- * not a recipe, whoever wrote it. */
+/* The seven rules of docs/RECIPE-STANDARD.md a program can check. */
 const CUE = /\buntil\b|\bgolden\b|\btender\b|\bsoft\b|\bset\b|\bthick|\bbubbl|\bcooked through\b|\bfirm\b|\bsmooth\b|\bbrowned\b|\bcrisp|\bno pink\b|\bfork\b|\btoothpick\b|\bpulls away\b|\bfragrant\b|\bwilt|\btranslucent\b|\bopaque\b|\bflakes\b/i;
-/* Verbs that cook. "heat", "melt" and "reduce" are out: "remove from the
- * heat", "melt the butter" and "reduce the heat" are preparation, and each
- * false positive here threw away a whole recipe. */
+/* Verbs that cook. "heat", "melt" and "reduce" are left out: "remove from
+ * the heat" or "melt the butter" are preparation. */
 const COOKS = /\b(bake|roast|fry|saut[eé]|simmer|boil|cook|grill|steam|poach|broil|sear)\b/i;
 const DURATION = /\d+\s*(?:to\s*\d+\s*)?(?:min|minute|hour|second|sec)s?\b/i;
 const TEMP_BOTH = /\d{2,3}\s*°\s*C\s*\(\s*\d{3}\s*°\s*F\s*\)/;
@@ -144,8 +129,7 @@ function standard(r, catalogue) {
   /* Every cooking step: a duration and a cue. */
   steps.forEach(function (st, i) {
     if (!COOKS.test(st)) return;
-    /* A duration OR a cue. Demanding both threw out "bake for 18 to 20
-     * minutes", which a parent with a baby on one arm can follow. */
+    /* A duration or a cue: "bake for 18 to 20 minutes" is enough. */
     if (!DURATION.test(st) && !CUE.test(st))
       out.push("standard 5: step " + (i + 1) + " cooks without a duration or a doneness cue");
   });
@@ -165,4 +149,4 @@ function standard(r, catalogue) {
   return out;
 }
 
-module.exports = { validate: validate, standard: standard, validateBatch: validateBatch };
+module.exports = { validate: validate, standard: standard };

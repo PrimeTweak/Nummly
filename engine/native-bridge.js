@@ -62,7 +62,7 @@ var BRIDGE = (function () {
       "shared\\s+equipment|same\\s+equipment|shared\\s+facility|same\\s+facility|" +
       "(?:made\\s+)?in\\s+an?\\s+(?:facility|plant|factory|bakery|kitchen)|" +
       "on\\s+equipment|on\\s+(?:a\\s+)?(?:production\\s+)?lines?\\s+that|" +
-      /* French */
+      /* French, from bilingual Canadian labels */
       "peut\\s+contenir|peut\\s+renfermer|pourrait\\s+contenir|" +
       "traces?\\s+(?:possibles?|[e\u00e9]ventuelles?)|traces?\\s+d[eu']|" +
       "fabriqu[e\u00e9]\\s+dans|pr\u00e9par[e\u00e9]\\s+dans|emball[e\u00e9]\\s+dans|" +
@@ -283,11 +283,6 @@ var BRIDGE = (function () {
     shoppingList: function (jsonRecipes, jsonProfile) {
       return JSON.stringify(Engine.shoppingList(
         JSON.parse(jsonRecipes), engineProfile(jsonProfile), required()));
-    },
-
-    /* Texture stage for a given age. */
-    stage: function (ageMonths) {
-      return JSON.stringify(Engine.stageFor(ageMonths, required().base));
     },
 
     /* Declared as a function, not an alias: check-decoding.js reads this

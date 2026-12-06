@@ -41,9 +41,8 @@ struct Quantity: Codable, Hashable, Sendable {
 
 // MARK: - Statuses
 
-/* They are the one place where a rename on one side alone shows no error: an
- * unknown case falls back to `unknown`, every recipe lands outside every
- * section, and the list goes silently empty. That is exactly what happened. */
+/* The raw values are the engine's own words: renamed on one side only, an
+ * unknown case falls back to `unknown` and the lists go silently empty. */
 
 enum RecipeStatus: String, Codable, Sendable {
     case asIs = "as_is"
@@ -99,14 +98,6 @@ struct Allergen: Codable, Hashable, Identifiable, Sendable {
     let name: String
 }
 
-struct TextureStage: Codable, Hashable, Sendable {
-    let min: Int
-    let max: Int
-    let name: String
-    let texture: String
-    let note: String?
-}
-
 struct IngredientDefinition: Codable, Hashable, Sendable {
     let name: String
     let allergens: [String]
@@ -114,10 +105,9 @@ struct IngredientDefinition: Codable, Hashable, Sendable {
     let note: String?
 }
 
-/// base.json — allergen families and texture stages.
+/// base.json: the allergen families.
 struct ReferenceTables: Codable, Sendable {
     let allergens: [Allergen]
-    let stages: [TextureStage]
 }
 
 // MARK: - Recipe
@@ -262,12 +252,7 @@ struct AdaptedRecipe: Codable, Sendable {
     let swapCount: Int
     let ingredients: [AdaptedIngredient]
     let alerts: [Alert]
-    let texture: TextureStage
     let steps: [String]
-    /// The text before the swapped names were substituted in. Optional so an
-    /// older cached payload still decodes.
-    let stepsOriginal: [String]?
-    let remainingAllergens: [String]
 
     var nonBlockingAlerts: [Alert] { alerts.filter { $0.level != .blocking } }
 }
@@ -275,9 +260,8 @@ struct AdaptedRecipe: Codable, Sendable {
 // MARK: - Verdict on a scanned product
 
 struct ProductVerdict: Codable, Sendable {
-    /* This declared sur / a_eviter / incertain, so EVERY scanned product fell
-     * through to the fallback and came back "uncertain" — the scanner has
-     * been silently broken since the conversion, and nothing could see. */
+    /* The engine's verdict words, exactly: any other spelling sends every
+     * scan to the fallback. */
     enum Status: String, Codable, Sendable {
         /* `caution` is a declared factory warning: the ingredient list itself
          * came back clean, and the label says the product may have met the
@@ -357,15 +341,12 @@ struct ChildProfile: Codable, Hashable, Identifiable, Sendable {
 // MARK: - Catalogue and subscription
 
 struct ManifestResponse: Codable, Sendable {
-    let version: String?
     let subscribed: Bool?
     let rotationWeeks: Int?
-    let catalogueChecksum: String?
 }
 
-/// An array that keeps what decodes and drops what does not. Eight cards
-/// with one bad key once emptied the whole catalogue: one element must
-/// never take the others down with it.
+/// An array that keeps what decodes and drops what does not: one bad element
+/// never empties the whole list.
 struct LossyArray<Element: Decodable & Sendable>: Decodable, Sendable {
     let items: [Element]
     private struct Skip: Decodable {}
@@ -434,9 +415,8 @@ struct SubstitutionOptionRaw: Codable, Sendable {
 
 // MARK: - Shopping
 
-/// `quantities` is a LIST, not a number: the corpus mixes "125 ml" with "1
-/// unit", and a single total across those would be wrong on a shopping list.
 /// One line of the week's shopping list, as the engine produces it.
+/// `quantities` is a list: "125 ml" and "1 unit" cannot add up to one total.
 struct ShoppingItem: Codable, Identifiable, Hashable, Sendable {
     let name: String
     let aisle: String
@@ -475,15 +455,10 @@ struct WeekPlan: Codable, Equatable {
     /// Drives both the fetch and the display, so they cannot disagree.
     static let glimpseDays = 3
 
-    /// Monday is 0. Matches the ISO week the batch is named after.
+    /// Monday is 0.
     var days: [Int: [String]]
 
     static let empty = WeekPlan(days: [:])
-
-    /// The day a recipe currently sits on, if any.
-    func day(of recipeID: String) -> Int? {
-        days.first { $0.value.contains(recipeID) }?.key
-    }
 
     func recipes(on day: Int) -> [String] { days[day] ?? [] }
 
@@ -510,36 +485,9 @@ struct WeekPlan: Codable, Equatable {
         days[x.day]?[x.index] = b
         days[y.day]?[y.index] = a
     }
-
-    /// Swaps everything between two days. What a long press offers.
-    mutating func swap(_ a: Int, _ b: Int) {
-        let left = days[a]
-        days[a] = days[b]
-        days[b] = left
-        if days[a]?.isEmpty ?? true { days[a] = nil }
-        if days[b]?.isEmpty ?? true { days[b] = nil }
-    }
-
-    /// The first plan for a batch: spread across the days a family actually
-    /// cooks, weekend last. Deterministic, so the same week always opens the
-    /// same way until the parent moves something.
-    static func initial(for recipes: [Recipe]) -> WeekPlan {
-        var plan = WeekPlan.empty
-        /* Weeknights first — Monday through Friday is when a plan helps. The
-         * weekend is left open on purpose. */
-        for (i, r) in recipes.enumerated() {
-            plan.days[defaultDay(forIndex: i), default: []].append(r.id)
-        }
-        return plan
-    }
-
-    /// Which day a recipe lands on, by position: exposed rather than inlined:
-    /// a week the parent cannot rearrange — a locked one — is laid out with
-    /// this same rule, and two copies of it would drift.
-    static func defaultDay(forIndex i: Int) -> Int { i % 7 }
 }
 
-/// Day names, short, for the strip: the rail replaced seven day pills.
+/// One of the three weeks the rail offers.
 struct WeekSlot: Identifiable, Hashable {
     /// -1 past, 0 current, +1 next. The id, since only three exist.
     let offset: Int
@@ -558,7 +506,7 @@ struct WeekSlot: Identifiable, Hashable {
         return base.flatMap { calendar.date(byAdding: .day, value: offset * 7, to: $0) }
     }
 
-    /// The span, formatted in the parent locale.
+    /// The span, formatted in the phone's locale.
     func span(calendar: Calendar = .current, locale: Locale = .current) -> String {
         guard let monday_ = monday(calendar: calendar),
               let sunday_ = calendar.date(byAdding: .day, value: 6, to: monday_)
@@ -606,9 +554,7 @@ enum WeekDay {
         return (c + 5) % 7
     }
 
-    /// The calendar date for a slot in the plan: on Monday 31 August it read
-    /// "Mon 1", which looks like a date and is not one, and the mismatch is
-    /// worse than no number at all.
+    /// The calendar date of a day in the current week.
     static func dateFor(day: Int, calendar: Calendar = .current) -> Date? {
         let now = Date()
         let monday_ = calendar.date(byAdding: .day, value: -today, to: now)

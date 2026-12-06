@@ -34,8 +34,8 @@ final class RecipeEngine {
     private var bridge: JSValue?
     private var lastException: String?
 
-    /// Cache per profile: recomputing 30 recipes on every redraw would be
-    /// waste. The key changes as soon as the age or an allergen changes.
+    /// Results per profile, so a redraw never recomputes. The key changes with
+    /// the age or any allergen.
     private var cache: [String: [AdaptedRecipe]] = [:]
 
     private(set) var isReady = false
@@ -69,9 +69,8 @@ final class RecipeEngine {
         bridge = p
     }
 
-    /// Injects the safety tables: until that is done the engine refuses to
-    /// answer — never a silent default value. - Parameter lexicon: label
-    /// vocabulary for the scanner.
+    /// Loads the safety tables; until then the engine refuses to answer rather
+    /// than guess. `lexicon` is the scanner's label vocabulary.
     func loadData(ingredients: Data, substitutions: Data, base baseData: Data,
                         lexicon: Data? = nil) throws {
         let lex = lexicon.map { String(decoding: $0, as: UTF8.self) } ?? "null"
@@ -121,8 +120,8 @@ final class RecipeEngine {
 
     // MARK: - Public API
 
-    /// Adapts the whole corpus at once. One round trip into JS instead of
-    /// thirty, and the result is cached for this profile.
+    /// Adapts the whole catalogue in one round trip into JS, cached for this
+    /// profile.
     func adapt(_ recipes: [Recipe], for profile: ChildProfile) throws -> [AdaptedRecipe] {
         guard isReady else { throw EngineError.exception("data not loaded") }
         let k = key(profile, recipes.count)
@@ -146,11 +145,6 @@ final class RecipeEngine {
             EngineProfile(ageMonths: profile.ageMonths, allergens: profile.allergens)), as: UTF8.self)
         let raw = try call("adapt", [jsonRecipe, jsonProfile])
         return try decode(AdaptedRecipe.self, raw, "adapt")
-    }
-
-    func stage(for ageMonths: Int) throws -> TextureStage {
-        let raw = try call("stage", [ageMonths])
-        return try decode(TextureStage.self, raw, "stage")
     }
 
     /// The week's shopping list. The engine aggregates; Swift only displays.

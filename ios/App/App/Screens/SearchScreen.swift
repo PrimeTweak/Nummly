@@ -1,15 +1,13 @@
-// SearchScreen.swift
-// Search across what this account can open, from the magnifier on every tab.
+// SearchScreen.swift Search across every recipe this account can open.
 
 import SwiftUI
-/* UIImpactFeedbackGenerator. */
+/* For UIImpactFeedbackGenerator. */
 import UIKit
 
 private typealias Dish = (recipe: Recipe, result: AdaptedRecipe)
 
-/// The search destination behind `Tab(role: .search)`: iOS owns the transition
-/// from the floating island into a search field — that is what the role is
-/// for.
+/// The search tab behind `Tab(role: .search)`: iOS turns the floating island
+/// into the search field.
 struct SearchScreen: View {
     @Environment(AppState.self) private var app
     @Environment(\.navigate) private var navigate
@@ -42,8 +40,7 @@ struct SearchScreen: View {
             .padding(.bottom, 24)
         }
         .background(Tone.canvas.ignoresSafeArea())
-        /* The system field, not one of ours. `Tab(role: .search)` places it
-         * and animates it, with its own clear button. */
+        /* The system search field, placed and animated by the search tab. */
         .searchable(text: $query, prompt: Text("Recipes and ingredients"))
         .searchFocused($fieldFocused)
         .navigationTitle("Search")
@@ -72,7 +69,7 @@ struct SearchScreen: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    /// The question on the margin, Miette at the end of the line.
+    /// The title question, with Miette at the end of the line.
     private var greeting: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
@@ -399,7 +396,7 @@ struct SearchScreen: View {
     }
 }
 
-/// The quick filters: the four cuts Search always had, plus meals and snacks.
+/// The quick filters shown before anything is typed.
 private enum SearchFilter: CaseIterable, Hashable {
     case tonight, ready, quick, snacks, meals, fromList
 

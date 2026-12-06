@@ -1,9 +1,8 @@
-// No milk on the list — fortified soy beverage instead, with an amber note
-// saying what it replaces, so that standing in front of the shelf they know
-// why.
+// ShoppingScreen.swift The week's shopping list by aisle: the cart, the
+// staples, and what each swapped item replaces.
 
 import SwiftUI
-/* UIImpactFeedbackGenerator. */
+/* For UIImpactFeedbackGenerator. */
 import UIKit
 
 struct ShoppingScreen: View {
@@ -11,8 +10,7 @@ struct ShoppingScreen: View {
     @State private var checked: Set<String> = []
     @State private var loaded = false
 
-    /// Aisles folded or opened by hand in "All": only what was TOUCHED is
-    /// stored.
+    /// Aisles folded or opened by hand in "All": only those are stored.
     @State private var aisleOpened: [String: Bool] = [:]
 
     /// Inside one aisle: items picked one by one stay in place, and go to the
@@ -120,13 +118,12 @@ struct ShoppingScreen: View {
         .background(Tone.canvas.ignoresSafeArea())
         .onChange(of: activeFilter) { endSelection() }
         .toolbar(.hidden, for: .navigationBar)
-        /* The same bar as recipes: the title sits at the height of Family,
-         * and the child pill stays top-trailing while the list scrolls. */
+        /* The child pill stays top-trailing while the list scrolls. */
         .softTopBar { ChildTopBar() }
         .onAppear {
             guard !loaded else { return }
-            /* Without animation: the card's count animation otherwise played
-             * on its first layout, letters stacking while the card grew. */
+            /* No animation on the first layout, so the card's count does
+             * not animate in. */
             var still = Transaction()
             still.disablesAnimations = true
             withTransaction(still) { checked = app.checkedItems }
@@ -150,7 +147,7 @@ struct ShoppingScreen: View {
         .padding(.top, 8)
     }
 
-    /// The scale of the job, which is what this screen was missing.
+    /// How many recipes and items the list covers.
     private var subtitle: String {
         String(format: String(localized: "%lld recipes · %lld items"),
                dayFilter ? app.recipes(on: app.selectedDay).count
@@ -184,9 +181,8 @@ struct ShoppingScreen: View {
 
     private static let cartID = "cart"
 
-    /// What is LEFT, not what is done: standing at the door of a shop, the
-    /// question is how much is left to find. The ring says how far along.
-    /// Once something is in the cart, the card opens the cart.
+    /// What is left to buy, with a ring for how far along. Once something is
+    /// in the cart, the card opens it.
     private func progress(_ reader: ScrollViewProxy) -> some View {
         let left = toBuy.filter { !checked.contains($0.id) }.count
         let carted = toBuy.count - left
@@ -389,8 +385,8 @@ struct ShoppingScreen: View {
         .accessibilityAddTraits(.isHeader)
     }
 
-    /// Whether an aisle shows its rows in "All": a hand-set answer wins, in
-    /// both directions — that is what makes a finished aisle re-openable.
+    /// Whether an aisle shows its rows in "All": a hand-set answer wins, so a
+    /// finished aisle can be reopened.
     private func isOpen(_ group: (aisle: String, items: [ShoppingItem])) -> Bool {
         if let chosen = aisleOpened[group.aisle] { return chosen }
         return !group.items.allSatisfy { checked.contains($0.id) }
@@ -624,8 +620,7 @@ private struct ShoppingRow: View {
                         .strikethrough(done, color: Tone.text3)
                         .multilineTextAlignment(.leading)
 
-                    /* The reason, where the parent needs it: in front of the
-                     * shelf, not back in the recipe. */
+                    /* What the item replaces, shown on the list itself. */
                     if let replaces = item.replaces {
                         HStack(spacing: 5) {
                             Image(systemName: "arrow.triangle.swap")
@@ -640,8 +635,8 @@ private struct ShoppingRow: View {
                         .padding(.top, 2)
                     }
 
-                    /* Why there is so much of it, and what is lost by
-                     * skipping it. */
+                    /* The dishes that share it, which explains the
+                     * quantity. */
                     if item.recipes.count > 1 {
                         recipeLine
                     }
@@ -691,8 +686,8 @@ private struct ShoppingRow: View {
         }
     }
 
-    /// 24pt and round, drawn in text2 so the outline clears AA; the whole
-    /// row is the target, and a tick fills in the brand, like the ring.
+    /// A 24 pt circle in text2 for contrast; a tick fills it in the brand.
+    /// The whole row is the target.
     private var checkbox: some View {
         let filled = done || (picking && picked)
         return ZStack {

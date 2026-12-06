@@ -1,7 +1,7 @@
 #!/bin/bash
 # Double-click this. It builds the offline product pack: two sources, two
-# files, never merged — that is the licence, not tidiness. The American data
-# is public domain, the Canadian data is under ODbL.
+# files, never merged, because the licences differ (USDA public domain, Open
+# Food Facts ODbL).
 cd "$(dirname "$0")"
 
 DOWNLOADS="$HOME/Downloads"

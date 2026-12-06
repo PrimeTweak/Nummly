@@ -1,6 +1,6 @@
 "use strict";
-/* Thumbnails for the week list, made in Node alone. sips only exists on a
- * Mac, and a client with no thumbnail downloaded 2 MB per 66-point square. */
+/* Thumbnails for the week list, made in Node alone so they build anywhere,
+ * not only on a Mac. */
 
 const fs = require("fs");
 const path = require("path");

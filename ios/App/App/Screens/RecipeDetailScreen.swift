@@ -1,5 +1,5 @@
-// RecipeDetailScreen.swift The heart of the product is the ingredient log:
-// what was changed, with what, and why.
+// RecipeDetailScreen.swift A recipe: its photo, the adapted ingredients,
+// the steps and the button into cooking mode.
 
 import SwiftUI
 
@@ -11,17 +11,13 @@ struct RecipeDetailScreen: View {
     let result: AdaptedRecipe
     let firstName: String
 
-    @Environment(AppState.self) private var app
-
-    /// The photo runs to the top of the screen and the content scrolls
-    /// beneath the floating controls. No opaque navigation bar: a gradient
-    /// keeps the status bar legible, which is the platform's own pattern.
+    /// The photo runs to the top of the screen and the content scrolls under
+    /// the floating controls; a gradient keeps the status bar legible.
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 ZStack(alignment: .bottomLeading) {
-                    /* Dark field under the image, whatever the theme — white
-                     * text needs it. See RecipesScreen for the full note. */
+                    /* A dark field in every theme: the text over it is white. */
                     ZStack {
                         Tone.heroField
                         RecipeVisual(recipe: recipe, result: result,
@@ -35,9 +31,8 @@ struct RecipeDetailScreen: View {
                     .overlay { PhotoScrim() }
 
                     VStack(alignment: .leading, spacing: 0) {
-                        /* The child is already named in the verdict pill
-                         * below and in the ingredients header — repeating the
-                         * whole profile here pushed the line to two rows. */
+                        /* The child is named in the verdict pill and the
+                         * ingredients header, not here. */
                         Text(recipe.subtitle)
                             .eyebrow(Tone.heroAccent)
                             .shadow(color: .black.opacity(0.6), radius: 8)
@@ -48,12 +43,8 @@ struct RecipeDetailScreen: View {
                             .shadow(color: .black.opacity(0.55), radius: 20)
                             .padding(.top, 8)
 
-                        /* On the pill's own line: the note used to hang from
-                         * the bottom of the photo while the pill floats over
-                         * the image, so the two could never line up. */
-                        /* Bottoms aligned, and the same glass as the verdict
-                         * pill rather than a black field: the two read as one
-                         * pair. The vertical padding matches VerdictPill's. */
+                        /* The photo note shares the verdict pill's line and
+                         * glass, bottoms aligned. */
                         HStack(alignment: .bottom) {
                             VerdictPill(result: result, firstName: firstName)
                             Spacer(minLength: 8)
@@ -88,13 +79,10 @@ struct RecipeDetailScreen: View {
         .background(Tone.canvas.ignoresSafeArea())
         .ignoresSafeArea(.container, edges: .top)
 
-        /* As an inset, not an overlay: the content ends above it on its own,
-         * and it no longer collides with the tab bar — which is hidden here,
-         * as it is in any app once inside a detail. */
+        /* An inset, so the content ends above the button. */
         .safeAreaInset(edge: .bottom) { startButton }
-        /* Back is the system's own button, with the swipe from the edge and
-         * the long press. Save sits in the toolbar too: on iOS 26 an overlay
-         * drawn in the bar area receives no touch. */
+        /* The system Back button. Save sits in the toolbar: on iOS 26 an
+         * overlay drawn in the bar area receives no touch. */
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 SaveButton(recipe: recipe)
@@ -110,15 +98,10 @@ struct RecipeDetailScreen: View {
         }
     }
 
-    /// Glass circles floating over the photo, with content scrolling beneath —
-    /// the exact pattern the platform describes for fixed buttons.
-    /* One list, already adjusted: the swap is an annotation on the line, not
-     * a structure: an amber tag says what it replaces, and the ratio sits
-     * underneath when one is needed. */
+    /* The adjusted list: a swapped line carries an amber tag naming what it
+     * replaces. */
     private var ingredientList: some View {
         VStack(alignment: .leading, spacing: 0) {
-            /* No rules between lines: a full-width divider between two
-             * columns is an invoice. */
             HStack(alignment: .firstTextBaseline) {
                 Text(String(format: String(localized: "For %@"), firstName))
                     .eyebrow()
@@ -139,17 +122,14 @@ struct RecipeDetailScreen: View {
         }
     }
 
-    /// The only button on this page. Everything else is read; this one moves
-    /// the parent into hands-in-the-batter mode.
+    /// Start cooking: the page's one button, into cooking mode.
     private var startButton: some View {
         Button("Start cooking") { cooking = true }
         .buttonStyle(PrimaryButton(height: 58))
         .padding(.horizontal, 20)
         .padding(.bottom, 26)
         .padding(.top, 40)
-        /* Edge to edge, not behind the button: a background wraps the shape
-         * it dresses, so this one stopped at the button's margins — and a
-         * gradient that stops draws a box. */
+        /* The fade runs edge to edge, past the button's margins. */
         .frame(maxWidth: .infinity)
         .background {
             LinearGradient(
@@ -170,8 +150,8 @@ struct RecipeDetailScreen: View {
         let list = result.nonBlockingAlerts
         if !list.isEmpty {
             VStack(spacing: 8) {
-                /* The level's colour on the symbol and the wash, ink on the
-                 * words: amber text on its own wash is 4.1:1. */
+                /* The level's colour on the symbol and the wash; the words
+                 * stay in ink for contrast. */
                 ForEach(list) { a in
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: a.level.symbol)
@@ -199,9 +179,7 @@ struct RecipeDetailScreen: View {
         }
     }
 
-    /// The steps, on the page rather than in a card: a white card floating on
-    /// cream is a 2019 pattern: the card adds an outline and nothing else, and
-    /// it fights the canvas the rest of the screen sits on.
+    /// The steps, set on the page rather than in a card.
     private var preparationBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
@@ -229,9 +207,7 @@ struct RecipeDetailScreen: View {
                             .foregroundStyle(Tone.text)
                             .fixedSize(horizontal: false, vertical: true)
 
-                        /* A duration inside a step becomes a pill. It is the
-                         * thing an eye hunts for with hands in the batter. */
-                        /* Outlined: amber on its own wash is 4.2:1. */
+                        /* A duration in a step becomes an outlined pill. */
                         if let minutes = Self.duration(in: step) {
                             Label(minutes, systemImage: "timer")
                                 .scaledFont(Type.label)
@@ -256,14 +232,10 @@ struct RecipeDetailScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// A duration written in a step, if there is one: reads what the step
-    /// already says rather than adding a field to the data: "Bake at 200 °C
-    /// for 18 to 20 minutes" already carries it.
+    /// The duration written in a step, if any: "for 18 to 20 minutes",
+    /// "18–20 min" or "18-20 min".
     static func duration(in step: String) -> String? {
-        /* "to" and its French twin (U+00E0): a Quebec recipe writes the range
-         * with the French word, and matching only the English half would
-         * silently drop the pill on half the corpus. */
-        let pattern = #"(\d+)(?:\s*(?:to|\u{2013}|-|\u{00e0})\s*(\d+))?\s*(?:min|minute)"#
+        let pattern = #"(\d+)(?:\s*(?:to|\x{2013}|-)\s*(\d+))?\s*(?:min|minute)"#
         guard let r = step.range(of: pattern, options: .regularExpression) else { return nil }
         let numbers = String(step[r]).split(whereSeparator: { !$0.isNumber }).map(String.init)
         guard let first = numbers.first else { return nil }
@@ -271,8 +243,7 @@ struct RecipeDetailScreen: View {
         return "\(first) min"
     }
 
-    /// The notices, as one row rather than eleven lines of grey. A tap opens
-    /// About, where the full text lives for both this screen and Family.
+    /// The notices as one row; a tap opens About, which holds the full text.
     private var noticeRow: some View {
         Button { showAbout = true } label: {
             HStack(spacing: 9) {
@@ -341,14 +312,10 @@ struct RecipeDetailScreen: View {
     }
 }
 
-// MARK: - Ingredient row
-
-
 // MARK: - Ingredient line
 
-/// Quantity, name, and — when it was swapped — an amber tag naming what it
-/// replaces, with the ratio underneath. The parent reads their list; the swap
-/// information is there if they look for it and invisible if they do not.
+/// Quantity and name; a swapped line adds an amber tag naming what it
+/// replaces, the ratio, and opens the rule behind the swap.
 struct IngredientLine: View {
     let item: AdaptedIngredient
     var tap: () -> Void = {}
@@ -358,9 +325,7 @@ struct IngredientLine: View {
     var body: some View {
         Button(action: tap) {
             HStack(alignment: .top, spacing: 13) {
-                /* Text2, not text3: the quantity was set in the palette's
-                 * faintest ink, which is meant for counts and captions, not
-                 * for a number someone measures with. */
+                /* Text2: a quantity someone measures with stays legible. */
                 Text(item.displayQuantity)
                     .scaledFont(Type.caption, design: .monospaced)
                     .foregroundStyle(Tone.text2)
@@ -398,9 +363,7 @@ struct IngredientLine: View {
                         }
                         .padding(.top, 2)
 
-                    /* Say that the row opens: the row has always been a
-                     * button, disabled unless the ingredient was swapped, and
-                     * nothing on it said so. */
+                    /* Shows that a swapped row opens. */
                     Image(systemName: "chevron.right")
                         .scaledFont(Type.micro, weight: .semibold)
                         .foregroundStyle(Tone.swap)
@@ -417,20 +380,16 @@ struct IngredientLine: View {
 
 // MARK: - The rule behind a swap
 
-/// Tapping a swapped ingredient opens the rule that produced it: every option
-/// the table holds, in order, with its ratio and minimum age. This is what a
-/// deterministic, versioned engine allows and a generated one cannot fake.
+/// The rule behind a swap: what was taken out, what was put in, why, and
+/// every option the table holds with its ratio and minimum age.
 struct SubstitutionRuleSheet: View {
     let item: AdaptedIngredient
     @Environment(AppState.self) private var app
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                /* The swap as a swap, not as a sentence with an arrow:
-                 * stacked and labelled, it holds at any length and says which
-                 * way it goes. */
+                /* Stacked and labelled, so it holds at any length. */
                 Text("Taken out").eyebrow()
                 Text(item.name)
                     .scaledFont(Type.heading)
@@ -444,8 +403,7 @@ struct SubstitutionRuleSheet: View {
                     .foregroundStyle(Tone.swap)
                     .padding(.top, 3)
 
-                /* The ratio folds under the substitute it belongs to. It had a
-                 * titled block and a rule of its own for three characters. */
+                /* The ratio sits under the substitute it belongs to. */
                 if let ratio = item.ratio {
                     Text(ratio)
                         .scaledFont(Type.note)
@@ -466,8 +424,6 @@ struct SubstitutionRuleSheet: View {
 
                 rule
 
-                /* "Every option in the table" named an internal concept: the
-                 * table is ours, not the parent's. */
                 Text("All the choices").eyebrow().padding(.bottom, 8)
 
                 ForEach(app.substitutionOptions(for: item.name,
@@ -497,9 +453,7 @@ struct SubstitutionRuleSheet: View {
                     .padding(.top, 22)
             }
             .padding(.horizontal, Layout.gutter)
-            /* Clear of the drag handle. The indicator is drawn OVER the
-             * sheet rather than laid out above it, so six points put the
-             * first eyebrow underneath it. */
+            /* Clear of the drag indicator, which is drawn over the sheet. */
             .padding(.top, 26)
             .padding(.bottom, 40)
         }

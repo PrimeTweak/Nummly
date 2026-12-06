@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-/* Checks Draw Things before a photo run. The cycle sends a prompt and lets
- * Draw Things apply its own settings, which is correct: a distilled model
- * driven by an SDXL solver never finishes denoising. */
+/* Checks Draw Things before a photo run: is it listening, which model is
+ * selected, and how many images the run would make. */
 "use strict";
 
 const BASE = process.env.DRAWTHINGS_URL || "http://127.0.0.1:7860";
@@ -71,9 +70,7 @@ async function ask(route) {
   const path = require("path");
   const fs = require("fs");
   const root = path.join(__dirname, "..");
-  /* The whole corpus, as the cycle counts it: reading data/recipes.json
-   * alone announced "3 images on 25 recipes" while the cycle went on to
-   * make 56 of 149 — the generated ones were invisible here. */
+  /* The whole corpus, as the cycle counts it, generated recipes included. */
   const recipes = ["data/recipes.json", "data/imported/imported-recipes.json",
                    "data/generated/generated-recipes.json"].reduce(function (out, f) {
     try {

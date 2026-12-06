@@ -1,6 +1,5 @@
-/* This runs first, costs a second, and names the missing file instead of
- * letting a MODULE_NOT_FOUND surface thirty minutes into a build. Repository
- * integrity check. node tools/check-repo.js */
+/* Repository integrity check, run first: names a missing file before a build
+ * fails on it. node tools/check-repo.js */
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -12,7 +11,7 @@ const REQUIRED = [
   "data/recipes.json", "data/publishing.json",
   "data/imported/imported-recipes.json", "data/generated/generated-recipes.json",
   "tools/gaps.js", "tools/publish.js", "tools/cycle.js",
-  "tools/manual-import.js", "tools/check-swift.py", "tools/check-repo.js", "tools/check-decoding.js", "BUILD.json", "tools/check-agreement.js", "tools/image-sizes.js", "tools/probe-drawthings.js", "tools/check-bundle-names.js", "tools/build-product-pack.js", "tools/check-pack.js", "PACK.command", "GENERATE.command", "docs/DATA-SOURCES.md", "docs/RECIPE-STANDARD.md", "data/step-verbs.json", "ios/App/App/PrivacyInfo.xcprivacy", "ios/App/App/Services/WeeklyReminder.swift", "PHOTOS-SHRINK.command", "PHOTOS-REDO.command", "PHOTOS-REVIEW.command", "generation/photo-history.js", "generation/photo-engine.json", "tools/photos-redo.js", "tools/photo-review.js", "tools/photo-review.html", "ios/App/App/Components/Buddy.swift", "ios/App/App/Localization/en.lproj/InfoPlist.strings", "ios/App/App/Localization/fr.lproj/InfoPlist.strings",
+  "tools/manual-import.js", "tools/check-swift.py", "tools/check-repo.js", "tools/check-decoding.js", "BUILD.json", "tools/check-agreement.js", "tools/check-bundle-names.js", "tools/build-product-pack.js", "tools/check-pack.js", "PACK.command", "GENERATE.command", "docs/DATA-SOURCES.md", "docs/RECIPE-STANDARD.md", "data/step-verbs.json", "ios/App/App/PrivacyInfo.xcprivacy", "ios/App/App/Services/WeeklyReminder.swift", "PHOTOS-SHRINK.command", "PHOTOS-REDO.command", "PHOTOS-REVIEW.command", "generation/photo-history.js", "generation/photo-engine.json", "tools/photos-redo.js", "tools/photo-review.js", "tools/photo-review.html", "ios/App/App/Components/Buddy.swift", "ios/App/App/Localization/en.lproj/InfoPlist.strings", "ios/App/App/Localization/fr.lproj/InfoPlist.strings",
   "server/server.js", "server/ratings.js", "server/apple.js",
   "server/legal-pages.js", "package.json",
   "ingest/importer.js", "ingest/adapters.js", "ingest/normalizer.js",
@@ -73,87 +72,81 @@ if (reserved.length) {
 }
 
 if (!missing.length && !thin.length) {
-    /* Three builds in a row failed on errors that were already fixed, because
-   * the zip had not been applied — emptying the folder in the Finder leaves
-   * .github and other hidden files behind, and nothing said so. */
-/* Forbidden fetch headers: node strips or rejects them and the behaviour
- * varies by version, so setting one turns a working request into "fetch
- * failed" with no explanation. */
-(function forbiddenHeaders() {
-const FORBIDDEN = ["connection", "accept-encoding", "keep-alive", "host",
-                   "content-length", "transfer-encoding", "upgrade",
-                   "te", "trailer", "expect"];
-  const faults = [];
-const files = [];
-(function marcher(dir) {
-  fs.readdirSync(dir, { withFileTypes: true }).forEach(function (e) {
-    if (e.name === "node_modules" || e.name.startsWith(".")) return;
-    const p = path.join(dir, e.name);
-    if (e.isDirectory()) marcher(p);
-    else if (e.name.endsWith(".js")) files.push(p);
-  });
-})(root);
+  /* Forbidden fetch headers: node strips or rejects them and the behaviour
+   * varies by version, so setting one turns a working request into "fetch
+   * failed" with no explanation. */
+  (function forbiddenHeaders() {
+    const FORBIDDEN = ["connection", "accept-encoding", "keep-alive", "host",
+                       "content-length", "transfer-encoding", "upgrade",
+                       "te", "trailer", "expect"];
+    const faults = [];
+    const files = [];
+    (function walk(dir) {
+      fs.readdirSync(dir, { withFileTypes: true }).forEach(function (e) {
+        if (e.name === "node_modules" || e.name.startsWith(".")) return;
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (e.name.endsWith(".js")) files.push(p);
+      });
+    })(root);
 
-files.forEach(function (f) {
-  const code = fs.readFileSync(f, "utf8");
-  if (code.indexOf("fetch(") === -1) return;
+    files.forEach(function (f) {
+      const code = fs.readFileSync(f, "utf8");
+      if (code.indexOf("fetch(") === -1) return;
 
-    /* server.js writes content-length on its RESPONSES — that is its job, and
-   * the restriction applies to what a client SENDS. probe-drawthings exists
-   * precisely to test these headers with raw http, which is the. */
-  if (/writeHead|createServer|setHeader/.test(code)) return;
-  if (f.indexOf("probe-") !== -1) return;
+      /* A server sets these headers on its responses; the rule is about what a
+       * client sends. */
+      if (/writeHead|createServer|setHeader/.test(code)) return;
 
-  /* node:http REQUIRES Content-Length on a POST — the restriction is about
-   * what fetch forbids, and a file that uses http.request is not using
-   * fetch for that call. */
-  if (/http\.request\(/.test(code)) return;
-  FORBIDDEN.forEach(function (h) {
-    const motif = new RegExp('["\']' + h + '["\']\\s*:', "i");
-    if (motif.test(code)) {
-      faults.push(path.relative(root, f) + ' sets "' + h + '"');
+      /* A file using http.request sets Content-Length itself, which node:http
+       * requires on a POST. */
+      if (/http\.request\(/.test(code)) return;
+      FORBIDDEN.forEach(function (h) {
+        const pattern = new RegExp('["\']' + h + '["\']\\s*:', "i");
+        if (pattern.test(code)) {
+          faults.push(path.relative(root, f) + ' sets "' + h + '"');
+        }
+      });
+    });
+
+    if (faults.length) {
+      console.error("\nFORBIDDEN FETCH HEADER");
+      faults.forEach(function (f) { console.error("  x " + f); });
+      console.error("");
+      console.error("The specification forbids these — the runtime owns them.");
+      console.error("Node strips or rejects them, and a working request");
+      console.error("becomes \"fetch failed\" with no explanation.\n");
+      process.exit(1);
     }
-  });
-});
+  })();
 
-  if (faults.length) {
-    console.error("\nFORBIDDEN FETCH HEADER");
-    faults.forEach(function (f) { console.error("  x " + f); });
-    console.error("");
-    console.error("The specification forbids these — the runtime owns them.");
-    console.error("Node strips or rejects them, and a working request");
-    console.error("becomes \"fetch failed\" with no explanation.\n");
-    process.exit(1);
+  /* No fetch() for the local renderer: undici gives up after five minutes
+   * waiting for the first header, and no AbortSignal reaches that limit. */
+  (function fetchOnLocalRenderer() {
+    const f = path.join(root, "generation", "image-engines.js");
+    if (!fs.existsSync(f)) return;
+    const code = fs.readFileSync(f, "utf8");
+    const block = code.slice(code.indexOf("const drawthings"),
+                             code.indexOf("const openai"));
+    if (/\bfetch\(/.test(block)) {
+      console.error("\nfetch() ON THE LOCAL RENDERER");
+      console.error("  x generation/image-engines.js uses fetch for Draw Things");
+      console.error("");
+      console.error("undici cuts after five minutes waiting for the first");
+      console.error("header, and no AbortSignal reaches that limit. A large");
+      console.error("render takes longer. Use node:http.\n");
+      process.exit(1);
+    }
+  })();
+
+  try {
+    const b = JSON.parse(fs.readFileSync(path.join(root, "BUILD.json"), "utf8"));
+    console.log("Build " + b.build + " — " + b.date);
+  } catch (e) {
+    console.log("Build unknown — BUILD.json missing");
   }
-})();
 
-/* Fetch() on a local renderer: the limit is internal: an AbortSignal does not
- * reach it, and mine was set to fifteen while undici cut at five. */
-(function fetchOnLocalRenderer() {
-  const f = path.join(root, "generation", "image-engines.js");
-  if (!fs.existsSync(f)) return;
-  const code = fs.readFileSync(f, "utf8");
-  const bloc = code.slice(code.indexOf("const drawthings"),
-                          code.indexOf("const openai"));
-  if (/\bfetch\(/.test(bloc)) {
-    console.error("\nfetch() ON THE LOCAL RENDERER");
-    console.error("  x generation/image-engines.js uses fetch for Draw Things");
-    console.error("");
-    console.error("undici cuts after five minutes waiting for the first");
-    console.error("header, and no AbortSignal reaches that limit. A large");
-    console.error("render takes longer. Use node:http.\n");
-    process.exit(1);
-  }
-})();
-
-try {
-  const b = JSON.parse(fs.readFileSync(path.join(root, "BUILD.json"), "utf8"));
-console.log("Build " + b.build + " — " + b.date);
-} catch (e) {
-  console.log("Build unknown — BUILD.json missing");
-}
-
-console.log("Repository complete — " + REQUIRED.length + " required files, all folders above their floor.");
+  console.log("Repository complete — " + REQUIRED.length + " required files, all folders above their floor.");
   process.exit(0);
 }
 

@@ -67,7 +67,7 @@ def check():
                 r'(?:final )?(struct|class|enum|actor|protocol|typealias)\s+(\w+)', code, re.M):
             definitions.setdefault(m.group(2), []).append(filename)
 
-    # 3. doublons de type
+    # 3. a type declared twice
     for name, places in sorted(definitions.items()):
         if len(places) > 1:
             problems.append(f"type “{name}” declared {len(places)} times: {', '.join(places)}")
@@ -77,17 +77,17 @@ def check():
     for path_, (_, code) in sources.items():
         filename = os.path.basename(path_)
         candidates = set()
-        # annotation de type explicite  ": Type" ou "-> Type"
+        # explicit type annotation  ": Type" or "-> Type"
         for m in re.finditer(r'(?::\s*|->\s*)\[?([A-Z]\w+)', code):
             candidates.add(m.group(1))
-        # appel de constructeur  Type(
+        # initializer call  Type(
         for m in re.finditer(r'\b([A-Z]\w+)\s*\(', code):
             candidates.add(m.group(1))
         for c in sorted(candidates):
             if c not in defined and not c.startswith(("NS", "UI", "CG", "CA", "AV", "SK", "JS")):
                 warnings.append(f"{filename}: “{c}” used but not defined in the project")
 
-    # 5. couleurs d'assets
+    # 5. asset colours
     assets = os.path.join(ROOT, "Assets.xcassets")
     existing = set()
     if os.path.isdir(assets):
@@ -111,9 +111,8 @@ def check():
             problems.append(f"StoreKit identifiers diverge — .storekit {sorted(ids_sk)} "
                           f"vs Swift {sorted(ids_swift)}")
 
-    # 7. ambiguous trigonometry — CoreGraphics and the standard library each
-    #    expose cos/sin/tan. Mixed with CGPoint they break the build. This is
-    #    the mistake that cost a full build.
+    # 7. Ambiguous trigonometry: CoreGraphics and the standard library each
+    #    expose cos/sin/tan, and mixed with CGPoint they break the build.
     for path_, (_, code) in sources.items():
         filename = os.path.basename(path_)
         for m in re.finditer(r'(?<![\w.])(cos|sin|tan|atan2)\s*\(', code):
@@ -121,15 +120,13 @@ def check():
             problems.append(f"{filename}:{line}: bare “{m.group(1)}(” — ambiguous between "
                           f"CoreGraphics and the standard library; use a typed wrapper")
 
-    # 7b. an optional property called without unwrapping it: not a general
-    # type check — the checker has no compiler — but this exact shape cost a
-    # build.
+    # 7b. An optional property called without unwrapping it. Not a general
+    # type check: only this one shape.
     for path_, (_, code) in sources.items():
         filename = os.path.basename(path_)
         src_lines = code.split("\n")
-        # Only optionals declared at the top of a type, and only names that
-        # are never re-declared as a non-optional elsewhere in the file — a
-        # `let x: T` parameter in another struct shadows the property and.
+        # Only names never re-declared as a non-optional elsewhere in the file:
+        # a `let x: T` in another struct shadows the property.
         optionals = set(re.findall(r"(?:private\s+)?var\s+(\w+)\s*:\s*\w+\?", code))
         redeclared = set(re.findall(r"\blet\s+(\w+)\s*:\s*\w+(?!\?)", code))
         optionals -= redeclared
@@ -190,8 +187,8 @@ def check():
                 continue
             if re.search(r"^\s*return\b", text, re.M):
                 continue
-            premier = next((x for x in body_lines if x.strip()), "")
-            if re.match(r"\s*(if|switch)\b", premier):
+            first_line = next((x for x in body_lines if x.strip()), "")
+            if re.match(r"\s*(if|switch)\b", first_line):
                 problems.append(f"{filename}:{i + 1}: '-> some View' with an if/switch body and "
                                 f"no return — it needs @ViewBuilder directly above the func")
 
@@ -217,10 +214,8 @@ def check():
             defaults = set(re.findall(
                 r"^\s*(?:@\w+(?:\([^)]*\))?\s+)*(?:private\s+)?var\s+(\w+)\s*(?::[^=\n]+)?=",
                 body_lines, re.M))
-            # A property wrapper supplies its own value too.
-            # A wrapped property is out of the memberwise init only when it is
-            # private. A public `@State var profile` takes `profile:` as its
-            # initial value — ProfileEditor(profile:) is legal Swift.
+            # A wrapped property leaves the memberwise init only when private:
+            # a public `@State var profile` takes `profile:` as initial value.
             wrappers = set(re.findall(
                 r"^\s*@(?:State|Environment|FocusState|AppStorage)\b[^\n]*\bprivate\s+(?:var)\s+(\w+)",
                 body_lines, re.M)) | set(re.findall(
@@ -261,34 +256,31 @@ def check():
                     problems.append(f"{filename}:{i}: {ident}({unknown[0]}:) — that struct "
                                     f"declares no '{unknown[0]}'  (it has: {expected})")
 
-
-                # What stays is the half that works: a label the struct does
-                # not declare, which the compiler reports without saying where
-                # the wrong call lives. 7f. a call whose argument.
+    # 7f. A call on the app state whose argument label differs from the
+    # function's: the compiler reports it without saying where the call is.
     signatures = {}
     for path_, (_, code) in sources.items():
         for m in re.finditer(r"func (\w+)\(([^)]*)\)", code):
             ident, params = m.group(1), m.group(2)
             if not params.strip():
                 continue
-            etiquettes = []
+            labels = []
             ok = True
             for p_ in [x.strip() for x in params.split(",") if x.strip()]:
                 mm = re.match(r"(\w+|_)\s+\w+\s*:", p_) or re.match(r"(\w+)\s*:", p_)
                 if not mm:
                     ok = False
                     break
-                etiquettes.append(mm.group(1))
+                labels.append(mm.group(1))
             if ok and ident not in signatures:
-                signatures[ident] = etiquettes
+                signatures[ident] = labels
 
     for path_, (_, code) in sources.items():
         filename = os.path.basename(path_)
         for i, l in enumerate(code.split("\n"), 1):
-            # Only calls on `etat` — the app's own state object: without that
-            # anchor the rule matches JSONEncoder().encode(x) against a same-
-            # named project function and cries wolf.
-            for m in re.finditer(r"\betat\.(\w+)\(([^()]*)\)", l):
+            # Only calls on `app`, the state object: without that anchor the
+            # rule would match JSONEncoder().encode(x) against a project function.
+            for m in re.finditer(r"\bapp\.(\w+)\(([^()]*)\)", l):
                 ident, args = m.group(1), m.group(2)
                 if ident not in signatures or not args.strip():
                     continue
@@ -320,9 +312,8 @@ def check():
                                     f"an error in Swift 6")
                     break
 
-    # Only enums used as namespaces (Tone, Layout, Type) are checked, and only
-    # static members, so an instance property on a struct is left alone. 7h. a
-    # member called on a project enum that the enum does not declare.
+    # 7h. A member called on a project enum that the enum does not declare.
+    # Only namespace enums (Tone, Layout, Type) and their static members.
     namespaces = {}
     for path_, (_, code) in sources.items():
         for m in re.finditer(r"enum (\w+) \{((?:.|\n)*?)\n\}", code):
@@ -431,20 +422,14 @@ def check():
                         f"vibrant tone")
                     break
 
-    # 7m: everything that goes INTO the code is written in English.
+    # 7m. Everything written in the code is English, apart from the words
+    # English borrowed.
     ACCENTS = "àâäçèéêëîïôùûœ"
-    # Words English borrowed, and French quoted AS DATA — a label example is
-    # the thing being described, not prose.
-    ALLOWED = ("purée", "sauté", "café", "crêpe", "Arôme", "François")
-    # French quoted AS DATA is the exception, and it is marked rather than
-    # guessed: a line ending in `// label text` holds words printed on a
-    # Quebec package, which cannot be translated without breaking the match.
+    ALLOWED = ("purée", "sauté", "café", "crêpe")
     for path_, (raw, _) in sources.items():
         filename = os.path.basename(path_)
         for i, l in enumerate(raw.split("\n"), 1):
             if not any(c in l for c in ACCENTS):
-                continue
-            if l.rstrip().endswith("// label text"):
                 continue
             rest = l
             for word in ALLOWED:
@@ -475,9 +460,8 @@ def check():
                                 f"NavigationStack — it keeps its hit region over every "
                                 f"pushed screen; move it outside the stack")
 
-    # 7o. a GeometryReader whose own frame is fed by what it measures. The
-    # layout never converged, the main thread spun, and from the outside it
-    # looked like the camera had stopped reading barcodes.
+    # 7o. A GeometryReader whose own frame is fed by what it measures: the
+    # layout never converges and the main thread spins.
     for path_, (_, code) in sources.items():
         filename = os.path.basename(path_)
         if "GeometryReader" not in code:
@@ -505,8 +489,8 @@ def check():
                                 f"content that already has a safeAreaInset(.bottom) — "
                                 f"two reservations for one bar")
 
-    # Shadowing is fine. Using the shadowed name as a conformance without
-    # qualifying it is not.
+    # A project type named like a SwiftUI one: conforming to that name
+    # without `SwiftUI.` picks the local type.
     SWIFTUI_NAMES = {"Layout", "View", "Shape", "Animation", "Alignment", "Color",
                      "Font", "Image", "Text", "Group", "Section", "List", "Label",
                      "Gesture", "Edge", "Axis", "Material", "Visibility"}
@@ -530,9 +514,8 @@ def check():
                                         f"project also defines — write SwiftUI.{conf} or the "
                                         f"compiler picks the local one")
 
-    # Extending past the bar switches it off — which is what left the clock
-    # unreadable over a scrolling list. So the modifier is allowed on a file
-    # that draws a hero photo, and nowhere else.
+    # ignoresSafeArea(.top) switches off the scroll edge effect under the
+    # status bar: allowed only on a screen with a full-bleed photo.
     for path_, (_, code) in sources.items():
         filename = os.path.basename(path_)
         if "ignoresSafeArea(.container, edges: .top)" not in code:
@@ -545,9 +528,8 @@ def check():
                             f"full-bleed image — it switches off the scroll edge "
                             f"effect and the status bar stops being legible")
 
-    # Calling `TopBar(bar: bar())` therefore hands a value where a closure is
-    # expected — and the error talks about the generic parameter, not about
-    # the attribute that caused it.
+    # A @ViewBuilder stored property takes a closure: `TopBar(bar: bar())`
+    # hands it a value, and the error names the generic parameter instead.
     for path_, (_, code) in sources.items():
         filename = os.path.basename(path_)
         # types that declare a @ViewBuilder stored property, and its name
@@ -590,9 +572,8 @@ def check():
                         " — a stack resets the safe area, so the tab bar inset "
                         "stops reaching the content; keep one at the root")
 
-    # Every other file then failed with "cannot find type Route in scope" —
-    # and the real cause, one level of nesting, was never named. 7u. a type
-    # used across files but declared inside another type.
+    # 7u. A type used unqualified in other files but declared inside another
+    # type: every other file fails with "cannot find type in scope".
     for path_, (_, code) in sources.items():
         filename = os.path.basename(path_)
         src_lines = code.split("\n")
@@ -647,9 +628,8 @@ def check():
                             f"that ignores the safe area — that is a guessed status bar "
                             f"height; let the safe area supply it")
 
-    # 7x. a fading gradient with horizontal margins: the moment it has side
-    # padding its edges become a visible box — which is what put an outline
-    # under "Start cooking" and above the tab bar.
+    # 7x. A fading gradient with horizontal padding: its edges draw a visible
+    # box.
     for path_, (_, code) in sources.items():
         filename = os.path.basename(path_)
         src_lines = code.split("\n")
@@ -663,9 +643,8 @@ def check():
                 problems.append(f"{filename}:{i}: a canvas fade with horizontal padding — "
                                 f"its edges draw a box; a fade must span the screen")
 
-    # 7y. a .sheet attached to the Button that triggers it: so the first tap
-    # set the flag, the view was recreated, the fresh @State came back false,
-    # and the sheet never opened.
+    # 7y. A .sheet attached to the Button that opens it: if the button is
+    # rebuilt, the flag is lost and the first tap does nothing.
     for path_, (_, code) in sources.items():
         filename = os.path.basename(path_)
         src_lines = code.split("\n")
@@ -700,30 +679,28 @@ def check():
                             f"if that button gets rebuilt the flag is lost and the "
                             f"first tap does nothing; move it to a stable ancestor")
 
-    # 7z. a property read off a model that does not declare it: it did NOT
-    # catch `product.image` and `product.traceTags` — reads, not calls — so
-    # four invented members reached the compiler.
-    modeles = {}
+    # 7z. A property read off a model that does not declare it.
+    models = {}
     for path_, (_, code) in sources.items():
         for m in re.finditer(r"\nstruct (\w+): [^\n]*(?:Codable|Sendable)[^\n]*\{"
                              r"((?:\n    (?:let|var) [^\n]*)+)", code):
             fields = set(re.findall(r"(?:let|var) (\w+)", m.group(2)))
-            modeles[m.group(1)] = fields
+            models[m.group(1)] = fields
 
     # Computed properties live in extensions and in the rest of the body, so
     # the stored-property list alone is not the type's surface. Everything
     # declared anywhere for that type counts.
     for path_, (_, code) in sources.items():
-        for ident in list(modeles):
+        for ident in list(models):
             for m in re.finditer(r"extension " + ident + r"\b[^\n]*\{"
                                  r"((?:.|\n)*?)\n\}", code):
-                modeles[ident] |= set(re.findall(r"(?:let|var|func) (\w+)", m.group(1)))
+                models[ident] |= set(re.findall(r"(?:let|var|func) (\w+)", m.group(1)))
             for m in re.finditer(r"\nstruct " + ident + r":[^\n]*\{((?:.|\n)*?)\n\}", code):
-                modeles[ident] |= set(re.findall(r"(?:let|var|func) (\w+)", m.group(1)))
+                models[ident] |= set(re.findall(r"(?:let|var|func) (\w+)", m.group(1)))
 
     for path_, (_, code) in sources.items():
         filename = os.path.basename(path_)
-        for ident, fields in modeles.items():
+        for ident, fields in models.items():
             # find locals typed as this model, then check what is read off them
             for var in set(re.findall(r"(?:let|var) (\w+): " + ident + r"\??\b", code)):
                 for m in re.finditer(r"\b" + var + r"\??\.(\w+)", code):
@@ -739,9 +716,8 @@ def check():
                                     f"declares no '{member}'  (it has: "
                                     f"{', '.join(sorted(fields))})")
 
-    # 7aa. glass INSIDE a Button's label: inside a label it sits between the
-    # finger and the button, so the control needs two taps — measured four
-    # times on the detail screen, then again on the pill and on search.
+    # 7aa. Glass inside a Button's label sits between the finger and the
+    # button, so the control needs two taps.
     for path_, (_, code) in sources.items():
         filename = os.path.basename(path_)
         for m in re.finditer(r"\blabel:\s*\{", code):
@@ -776,9 +752,8 @@ def check():
                     brace_depth -= 1
                     if brace_depth == 0:
                         body_lines = code[i:j]
-                        # a state-driven reveal, not a static decoration A
-                        # badge inside a FIXED-HEIGHT container reserves
-                        # nothing because nothing needs reserving — the frame.
+                        # A state-driven reveal, not a static decoration
+                        # inside a fixed-height frame.
                         revealed = re.search(r"\bif\s+(?:show|expand|open|reveal)\w*\b",
                                            body_lines, re.I)
                         if revealed and len(body_lines) > 120:
@@ -790,9 +765,8 @@ def check():
                                 f"it in the layout")
                         break
 
-    # Deleting `chips(...)` left one call behind in a branch nothing had
-    # exercised, and the checker reported clean — it verified struct members
-    # and initialisers, never free calls inside a file.
+    # A call to a helper declared nowhere in the file: a deleted helper whose
+    # call survived.
     for path_, (_, code) in sources.items():
         filename = os.path.basename(path_)
         for m in re.finditer(r"(?<![.\w])(\w+)\s*\(", code):
@@ -841,8 +815,8 @@ def check():
                             f"nowhere in this file — a helper that was deleted "
                             f"while a call survived")
 
-    # Only the authorised branch held a camera preview, which is greedy by
-    # nature; the other two sized themselves to their text.
+    # A switch over an authorisation state: every branch must fill the
+    # screen, not only the one holding the camera preview.
     for path_, (_, code) in sources.items():
         filename = os.path.basename(path_)
         for m in re.finditer(r"switch\s+(\w*[Aa]uthoriz\w*|\w*[Pp]ermission\w*)\s*\{",
@@ -1192,12 +1166,12 @@ def comments_off_rule():
     out = []
     for path in swift_files():
         src = open(path, encoding="utf-8").read()
-        blocs = []
+        blocks = []
         for m in re.finditer(r"/\*(?:.|\n)*?\*/", src):
-            blocs.append((src[:m.start()].count("\n") + 1, m.group(0).count("\n") + 1, m.group(0)))
+            blocks.append((src[:m.start()].count("\n") + 1, m.group(0).count("\n") + 1, m.group(0)))
         for m in re.finditer(r"(?:^[ \t]*///?[^\n]*\n)+", src, re.M):
-            blocs.append((src[:m.start()].count("\n") + 1, m.group(0).count("\n"), m.group(0)))
-        for line_no, n, text in blocs:
+            blocks.append((src[:m.start()].count("\n") + 1, m.group(0).count("\n"), m.group(0)))
+        for line_no, n, text in blocks:
             ident = os.path.basename(path)
             if n > 3:
                 out.append(f"{ident}:{line_no}: a comment of {n} lines — three at most, "
@@ -1264,20 +1238,18 @@ def non_exhaustive_switches():
             if re.search(r"^\s*default\s*:", block_text, re.M):
                 continue
             # A clause can carry several: "case .uncertain, .caution:".
-            # Reading only the first is how this rule missed three switches
-            # the first time it ran.
             seen = set()
             for clause in re.findall(r"^\s*case\s+([^:\n]+):", block_text, re.M):
                 seen.update(re.findall(r"\.(\w+)", clause))
             if not seen:
                 continue
-            candidats = [n for n, c in enums.items() if seen and seen <= c]
-            if len(candidats) != 1:
+            candidates = [n for n, c in enums.items() if seen and seen <= c]
+            if len(candidates) != 1:
                 continue
-            missing = enums[candidats[0]] - seen
+            missing = enums[candidates[0]] - seen
             if missing:
                 out.append(
-                    f"{os.path.basename(path)}:{i + 1}: a switch over {candidats[0]} never "
+                    f"{os.path.basename(path)}:{i + 1}: a switch over {candidates[0]} never "
                     f"mentions {', '.join(sorted(missing))} and has no "
                     f"default — adding a case to an enum breaks every switch "
                     f"on it, and only a build says so")

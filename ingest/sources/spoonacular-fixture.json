@@ -1,13 +1,13 @@
 {
   "source": "spoonacular-demo",
-  "licence": "gabarit conforme au schéma spoonacular — données de démonstration rédigées par l'équipe (les vraies réponses de l'API ne peuvent pas être stockées, voir LICENCES.md)",
+  "licence": "template in spoonacular's format — demonstration data written by the team (real API responses may not be stored, see ingest/LICENSES.md)",
   "recipes": [
     {
       "id": 101,
       "title": "Creamy Salmon Pasta",
       "servings": 4,
       "readyInMinutes": 25,
-      "sourceUrl": "https://exemple.test/creamy-salmon-pasta",
+      "sourceUrl": "https://example.test/creamy-salmon-pasta",
       "extendedIngredients": [
         {
           "original": "8 oz spaghetti"
@@ -49,7 +49,7 @@
       "title": "Banana Oat Pancakes",
       "servings": 8,
       "readyInMinutes": 20,
-      "sourceUrl": "https://exemple.test/banana-oat-pancakes",
+      "sourceUrl": "https://example.test/banana-oat-pancakes",
       "extendedIngredients": [
         {
           "original": "2 ripe bananas, mashed"
@@ -91,7 +91,7 @@
       "title": "Veggie Fried Rice",
       "servings": 4,
       "readyInMinutes": 20,
-      "sourceUrl": "https://exemple.test/veggie-fried-rice",
+      "sourceUrl": "https://example.test/veggie-fried-rice",
       "extendedIngredients": [
         {
           "original": "3 cups cooked rice"
@@ -133,7 +133,7 @@
       "title": "Apple Cinnamon Baked Oatmeal",
       "servings": 6,
       "readyInMinutes": 45,
-      "sourceUrl": "https://exemple.test/apple-cinnamon-baked-oatmeal",
+      "sourceUrl": "https://example.test/apple-cinnamon-baked-oatmeal",
       "extendedIngredients": [
         {
           "original": "2 cups rolled oats"

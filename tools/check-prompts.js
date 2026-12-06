@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-/* A written rule nobody checks drifts again — this reads every recipe in the
- * corpus and verifies the shape. The check that earns its place is the last
- * one: the positive and the negative asking for opposite things. */
+/* Checks every photo prompt of the corpus against docs/PROMPT-CONVENTION.md,
+ * above all a positive and a negative asking for opposite things. */
 "use strict";
 
 const fs = require("fs");
@@ -18,9 +17,7 @@ const data = {
   base: read("data/base.json")
 };
 
-/* The whole corpus. The imported recipes were never checked here, so their
- * prompts went to the image engine unread — ten of them, on a run of a
- * hundred and fifty. */
+/* The whole corpus, imported and generated recipes included. */
 let corpus = read("data/recipes.json");
 ["data/imported/imported-recipes.json", "data/generated/generated-recipes.json"].forEach(function (f) {
   try {
@@ -32,7 +29,7 @@ let corpus = read("data/recipes.json");
 const problems = [];
 const LIMIT = 500;
 
-/* Pairs that must never appear together. Each one has been observed. */
+/* Pairs that must never appear together. */
 const CONTRADICTIONS = [
   [/\bcool\b|overcast|morning light|daylight|blue hour|north light/i,
    /\bwarm\b/i,
@@ -71,9 +68,8 @@ corpus.forEach(function (recipe) {
       "batch, each item too small to see");
   }
 
-  /* 4. The framing states a distance. It is the fourth part, by
-   * construction; finding it by keyword took "flatbread tri-ANGLE-s", the
-   * dish itself, for the framing, and stopped a whole run of photos. */
+  /* 4. The framing states a distance. It is read as the fourth part, not
+   * found by keyword: a dish name can contain "angle". */
   const framing = parts[3] || "";
   if (!/\b(close|30 cm|tight|very close)\b/i.test(framing)) {
     problems.push(name + ": the framing states no distance (\"" +
@@ -81,9 +77,8 @@ corpus.forEach(function (recipe) {
       "prompt names, and the prompt names a surface");
   }
 
-  /* 4b. The framing also states WHERE the dish sits. The hero shows the
-   * square under a title covering its lower third; a dish placed low is
-   * swallowed by it, and eight photos were lost that way. */
+  /* 4b. The framing also states where the dish sits: the hero's title covers
+   * the lower third. */
   if (!/\b(high in frame|upper two thirds|upper third)\b/i.test(framing)) {
     problems.push(name + ": the framing does not say where the dish sits (\"" +
       framing.slice(0, 44) + "\") — the hero's title covers the lower third");
@@ -110,7 +105,7 @@ corpus.forEach(function (recipe) {
     }
   });
 
-  /* 8. THE ONE THAT MATTERS: the prompt contradicting itself. */
+  /* 8. The prompt must not contradict itself. */
   CONTRADICTIONS.forEach(function (pair) {
     if (pair[0].test(p.positive) && pair[1].test(p.positive)) {
       problems.push(name + ": " + pair[2]);
@@ -134,8 +129,7 @@ if (problems.length) {
   console.error("PROMPTS OUTSIDE THE CONVENTION (" + problems.length + ")");
   const seen = {};
   problems.forEach(function (p) {
-    /* One line per distinct fault, with a count — 38 identical lines say
-     * nothing that one line and a number do not. */
+    /* One line per distinct fault, with a count. */
     const key = p.replace(/^[a-z0-9-]+: /, "");
     seen[key] = (seen[key] || 0) + 1;
   });
@@ -147,7 +141,7 @@ if (problems.length) {
   console.error("because something drifted.");
   console.error("");
   /* The offending ids, for the cycle: it skips those recipes and still
-   * photographs the rest, instead of stopping a hundred photos for one. */
+   * photographs the rest. */
   const offending = Array.from(new Set(problems.map(function (p) { return p.split(": ")[0]; })));
   fs.writeFileSync(path.join(__dirname, "prompts-outside-convention.json"), JSON.stringify(offending) + "\n");
   process.exit(1);

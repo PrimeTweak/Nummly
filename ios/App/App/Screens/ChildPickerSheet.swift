@@ -9,8 +9,8 @@ struct ChildPickerSheet: View {
     @Environment(AppState.self) private var app
     @Environment(\.dismiss) private var dismiss
 
-    /// One row per child, plus family mode when there are two. No heading:
-    /// the pill just tapped already asks the question.
+    /// Sized to the rows: one per child, plus family mode when there are two.
+    /// No heading: the pill just tapped already asks the question.
     private var sheetHeight: CGFloat {
         let rows = CGFloat(app.profiles.count) * 92
         let family: CGFloat = app.profiles.count > 1 ? 138 : 0
@@ -60,8 +60,7 @@ struct ChildPickerSheet: View {
             .padding(.bottom, 40)
         }
         .background(Tone.canvas)
-        /* .medium froze the sheet at half the screen even with one child in
-         * it. A height-based detent fits the content. */
+        /* A detent sized to the rows, not half the screen. */
         .presentationDetents([.height(sheetHeight), .large])
         .presentationDragIndicator(.visible)
     }

@@ -17,7 +17,7 @@ Keep one replica and attach a volume mounted at `/data`. Variables:
     DATA_DIR                  /data — accounts, ratings and the product cache
     CLIENT_IP_HEADER          x-real-ip — the client's address, set by Railway
     NUMMLY_CONTACT            your real e-mail address (the legal pages show it)
-    NUMMLY_PRIVACY_OFFICER    your name, e.g. "François Lévesque, founder"
+    NUMMLY_PRIVACY_OFFICER    your name and role, e.g. "Jane Doe, founder"
     ADMIN_TOKEN               the same phrase as in secrets.txt
 
 Never set `ALLOW_INSECURE_LOGIN`. In production the server refuses to start

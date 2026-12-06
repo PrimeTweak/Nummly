@@ -3,16 +3,13 @@
  * steps: [text], url?, license } */
 "use strict";
 
-/* Accepts TWO shapes, because the monthly prompt asks the model for a bare
- * array and wrapping it by hand afterwards would be absurd: [ {...}, {...} ]
- * or { source, license, recipes: [...] }. */
+/* Two shapes: a bare array [ {...}, {...} ], as the monthly prompt asks
+ * for, or { source, license, recipes: [...] }. */
 function generic(doc) {
   var wrapper = Array.isArray(doc)
     ? { source: "in-house", license: "original content, written for Nummly", recipes: doc }
     : doc;
-  /* Partner feeds arrive in whatever language the partner works in. A Quebec
-   * feed uses French keys; ours uses English. Accept both rather than forcing
-   * every partner to rewrite their export. */
+  /* A partner feed may use French keys (recettes, nom, etapes). */
   var list = wrapper.recipes || wrapper.recettes || [];
   return list.map(function (r) {
     return {
@@ -34,8 +31,8 @@ function generic(doc) {
 function spoonacular(doc) {
   return (doc.recipes || []).map(function (r) {
     const steps = [];
-    (r.analyzedInstructions || []).forEach(function (bloc) {
-      (bloc.steps || []).forEach(function (s) { steps.push(s.step); });
+    (r.analyzedInstructions || []).forEach(function (block) {
+      (block.steps || []).forEach(function (s) { steps.push(s.step); });
     });
     return {
       source: doc.source || "spoonacular",

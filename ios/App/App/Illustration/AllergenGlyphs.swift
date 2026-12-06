@@ -1,4 +1,5 @@
-// A glyph is recognised at a glance in a grid; a word has to be read.
+// AllergenGlyphs.swift One small drawing per allergen family: a glyph is
+// recognised at a glance in a grid, a word has to be read.
 
 import SwiftUI
 
@@ -24,12 +25,10 @@ struct AllergenGlyph: View {
 
         func point(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x * e, y: y * e) }
 
-        /* The ids are english: these cases were "lait", "oeuf", "arachide",
-         * "ble" — and the allergen ids in data/base.json are milk, egg,
-         * peanut, wheat. */
+        /* One case per allergen id in data/base.json. */
         switch id {
         case "milk":
-            // Berlingot
+            // Milk carton
             p.move(to: point(7, 3)); p.addLine(to: point(13, 3))
             p.addLine(to: point(13, 6)); p.addLine(to: point(15, 9))
             p.addLine(to: point(15, 17)); p.addLine(to: point(5, 17))
@@ -45,7 +44,7 @@ struct AllergenGlyph: View {
             p.addCurve(to: point(10, 3), control1: point(5, 7.5), control2: point(7, 3))
 
         case "peanut":
-            // Gousse en huit
+            // Peanut shell, a figure eight
             p.move(to: point(10, 3))
             p.addCurve(to: point(10, 10), control1: point(14.5, 3.5), control2: point(14, 8))
             p.addCurve(to: point(10, 17), control1: point(14.5, 12), control2: point(14, 17))
@@ -114,7 +113,7 @@ struct AllergenGlyph: View {
             p.addEllipse(in: CGRect(x: 13.6 * e, y: 6.8 * e, width: 1.6 * e, height: 1.6 * e))
 
         case "mustard":
-            // Pot
+            // Mustard jar
             p.move(to: point(8, 3)); p.addLine(to: point(12, 3))
             p.addLine(to: point(12, 5.2)); p.addLine(to: point(13.6, 7.5))
             p.addLine(to: point(13.6, 17)); p.addLine(to: point(6.4, 17))
@@ -123,7 +122,7 @@ struct AllergenGlyph: View {
             p.move(to: point(6.4, 10)); p.addLine(to: point(13.6, 10))
 
         case "sulphites":
-            // Fiole
+            // Vial
             p.move(to: point(8, 3)); p.addLine(to: point(12, 3))
             p.addLine(to: point(12, 7.4)); p.addLine(to: point(15.3, 14.5))
             p.addCurve(to: point(13.8, 17), control1: point(15.8, 15.6), control2: point(15.1, 17))

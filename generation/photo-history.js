@@ -12,8 +12,7 @@ const DIR = path.join(os.homedir(), "Documents", "Nummly photo history");
 const LEDGER = path.join(DIR, "history.json");
 const ENGINE_FILE = path.join(root, "generation", "photo-engine.json");
 
-/* Every photo made before engines were named came from Draw Things:
- * measured on all 210 entries of the manifest. */
+/* The engine of every photo made before engines were named. */
 const FIRST_LABEL = "Draw Things";
 
 function load() {

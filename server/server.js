@@ -32,8 +32,7 @@ function writeAccounts(db) {
   fs.renameSync(tmp, ACCOUNTS_FILE);
 }
 
-/* Thirty days. A token used to live forever: a phone lost in 2026 could still
- * rate recipes in 2030. */
+/* A session token expires after thirty days. */
 const TOKEN_TTL_MS = 30 * 24 * 3600 * 1000;
 /* 254 characters is the most an address can be; anything longer is not
  * an address, it is a payload. */
@@ -85,8 +84,7 @@ const ProductCache = (function () {
       fs.renameSync(tmp, CACHE_FILE);
     } catch (e) { /* the cache is a convenience; losing it costs a lookup */ }
   }
-  /* Written within five seconds of a change, never on every scan: the old
-   * rule wrote every twenty, and a server that saw nineteen never wrote. */
+  /* Written within five seconds of a change, never on every scan. */
   function schedulePersist() { if (!timer) timer = setTimeout(persist, 5000).unref(); }
   return {
     get: function (code) {
@@ -106,9 +104,8 @@ const ProductCache = (function () {
       if (Object.keys(table).length > MAX) table = {};
       schedulePersist();
     },
-    /* Cancels the deferred write. A closed server must not write its table
-     * five seconds later into a file another instance has since taken over
-     * — which is how one test's miss reached the next test. */
+    /* Cancels the deferred write: a closed server never writes into a file
+     * another instance has taken over. */
     close: function () { if (timer) { clearTimeout(timer); timer = null; } },
     /* Every product found since the seed, for the cycle to fold in. */
     _hits: function () {
@@ -117,9 +114,7 @@ const ProductCache = (function () {
       return out;
     },
     /* For the tests, and for a rebuild after a change to the shape. */
-    _reset: function () { table = {}; },
-    _size: function () { return Object.keys(table).length; },
-    _flush: persist
+    _reset: function () { table = {}; }
   };
 })();
 
@@ -293,8 +288,8 @@ function accountFromReceipt(jws, apple) {
            appleSubscription: { status: state.status, periodEnd: state.periodEnd } };
 }
 
-/* One lookup in flight per code: twenty parents scanning the same Cheerios
- * at once share one request instead of spending twenty. */
+/* One lookup in flight per code: simultaneous scans of one product share a
+ * single request. */
 const inFlight = {};
 function lookupProduct(ctx) {
   const key = Barcode.digits(ctx.url.searchParams.get("code")) || "";
@@ -305,9 +300,8 @@ function lookupProduct(ctx) {
 }
 
 async function lookupProductOnce(ctx) {
-  /* GS1-aware: a QR or a Data Matrix hands over a URL or an element string,
-   * and keeping only their digits gave a seventeen-digit key that nothing
-   * indexes. `digits` finds the GTIN inside, or says there is none. */
+  /* GS1-aware: `digits` finds the GTIN inside a QR or Data Matrix payload,
+   * or says there is none. */
   const raw = Barcode.digits(ctx.url.searchParams.get("code"));
   if (!raw) {
     return { status: 400, body: { error: "no barcode in this code",
@@ -317,8 +311,8 @@ async function lookupProductOnce(ctx) {
   const forms = Barcode.forms(raw);
   if (!forms.length) return { status: 400, body: { error: "invalid barcode" } };
 
-  /* The cache answers first, for everyone: Open Food Facts counts product
-   * reads PER ADDRESS, and this server is one address for every parent. */
+  /* The cache answers first, for everyone: Open Food Facts counts reads per
+   * address, and this server is one address for every parent. */
   /* Keyed on the canonical form — the longest, which is the thirteen-digit
    * one — so a UPC-A and its EAN-13 twin share one entry. */
   const key = forms.reduce(function (a, b) { return b.length > a.length ? b : a; }, forms[0]);
@@ -334,9 +328,8 @@ async function lookupProductOnce(ctx) {
     return { status: 429, body: { error: "too many requests", scanned: raw } };
   }
 
-  /* The budget stops us before the ban does: twelve a minute, under their
-   * fifteen: when it is spent, the answer is "try again shortly", not eight
-   * requests that will all be refused. */
+  /* The budget stays under Open Food Facts' limit: once it is spent, the
+   * answer is "try again shortly". */
   if (!OffBudget.available()) {
     return { status: 503, body: {
     error: "product database unavailable",
@@ -348,13 +341,12 @@ async function lookupProductOnce(ctx) {
   const fields = "product_name,product_name_fr,brands,ingredients_text_fr," +
                "ingredients_text,allergens_tags,traces_tags,image_small_url";
   const headers = {
-    /* The fallback names a domain that resolves. The old one, ".example",
-     * gave Open Food Facts no one to contact before blocking an address. */
+    /* The fallback names a domain that resolves, so Open Food Facts has
+     * someone to contact. */
     "User-Agent": process.env.OFF_USER_AGENT || "Nummly/1.0 (https://nummly-production.up.railway.app)"
   };
 
-  /* Food only: the sibling databases hold nothing edible and each miss
-   * cost a call. */
+  /* Open Food Facts only, every form of the code, longest first. */
   const steps = forms.slice().sort(function (a, b) { return b.length - a.length; })
     .map(function (form) { return { host: "world.openfoodfacts.org", kind: "food", form: form }; });
 
@@ -363,16 +355,16 @@ async function lookupProductOnce(ctx) {
     if (!OffBudget.take()) { unavailable = true; break; }
     let r;
     try {
-    r = await fetch("https://" + step.host + "/api/v2/product/" + step.form +
-                    "?fields=" + fields, { headers: headers });
+      r = await fetch("https://" + step.host + "/api/v2/product/" + step.form +
+                      "?fields=" + fields, { headers: headers });
     } catch (e) { unavailable = true; continue; }
 
-  /* "limited" is not "not found": a refused request comes back as a 429,
+    /* "Limited" is not "not found": a refused request comes back as a 429,
      * a 503, or an HTML page. */
     const type = (r.headers.get("content-type") || "").toLowerCase();
     if (r.status === 429 || r.status >= 500 || type.indexOf("json") < 0) {
-    unavailable = true;
-    continue;
+      unavailable = true;
+      continue;
     }
     let d;
     try { d = await r.json(); } catch (e) { unavailable = true; continue; }
@@ -380,26 +372,25 @@ async function lookupProductOnce(ctx) {
 
     const p = d.product;
     const payload = {
-    code: step.form,
-    scanned: raw,
-    source: step.kind,
-    name: p.product_name_fr || p.product_name || null,
-    brand: p.brands || null,
-    ingredientsText: p.ingredients_text_fr || p.ingredients_text || null,
-    allergenTags: p.allergens_tags || [],
-    traceTags: p.traces_tags || [],
-    image: p.image_small_url || null,
-    attribution: OFF_ATTRIBUTION,
-    notice: "The database's own allergen tags are indicative — Nummly " +
-            "re-derives everything from the ingredient list."
+      code: step.form,
+      scanned: raw,
+      source: step.kind,
+      name: p.product_name_fr || p.product_name || null,
+      brand: p.brands || null,
+      ingredientsText: p.ingredients_text_fr || p.ingredients_text || null,
+      allergenTags: p.allergens_tags || [],
+      traceTags: p.traces_tags || [],
+      image: p.image_small_url || null,
+      attribution: OFF_ATTRIBUTION,
+      notice: "The database's own allergen tags are indicative — Nummly " +
+              "re-derives everything from the ingredient list."
     };
     ProductCache.set(key, { hit: true, payload: payload });
     return { status: 200, body: payload };
   }
 
-  /* A miss is only a miss when every database actually answered. If one
-   * was refusing, say so rather than remember a "not found" that is not
-   * known to be true. */
+  /* A miss is remembered only when Open Food Facts answered; a refusal is
+   * reported as such. */
   if (unavailable) {
     return { status: 503, body: {
     error: "product database unavailable",
@@ -425,11 +416,8 @@ const routes = {
   "GET /api/manifest": function (req, res, ctx) {
     const m = loadManifest();
     json(res, 200, {
-      version: m.version,
       subscribed: subscriptionActive(ctx.account),
-      rotationWeeks: m.rotationWeeks || 16,
-      counts: m.counts || null,
-      catalogueChecksum: m.catalogueChecksum || null
+      rotationWeeks: m.rotationWeeks || 16
     });
   },
 
@@ -500,9 +488,8 @@ const routes = {
     json(res, 200, Ratings.aggregates(ids, ctx.account && ctx.account.email ? hashEmail(ctx.account.email) : null));
   },
 
-  /* The Top rated tab. This is how a recipe that left the window comes back:
-   * on merit, and for good. Full content is returned even outside the window —
-   * otherwise the ranking would show titles nobody can open. */
+  /* The Top rated shelf: recipes come back on merit, even outside the
+   * window, with their content so they can be opened. */
   "GET /api/top-rated": function (req, res, ctx) {
     const asked = Number(ctx.url.searchParams.get("limit"));
     const limit = asked > 0 ? Math.min(asked, Ratings.TOP) : Ratings.TOP;
@@ -675,7 +662,7 @@ function serveStatic(res, pathname) {
   let rel = pathname;
   if (rel === "/" || rel === "") rel = "/index.html";
 
-    /* Recipe photos: the file name carries the ingredient fingerprint, so an
+  /* Recipe photos: the file name carries the ingredient fingerprint, so an
    * image never changes under the same name and the cache is immutable. */
   if (rel.indexOf("/images/") === 0) {
     const ext = path.extname(rel).toLowerCase();

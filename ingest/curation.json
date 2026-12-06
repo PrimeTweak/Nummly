@@ -1,6 +1,6 @@
 {
   "_doc": "Curation register — the human gate of the pipeline. An external recipe is imported ONLY if it has an entry here: canonical id, minimum age, functional roles, and steps rewritten in our own words. No entry, no import.",
-  "partenaire-qc:creamy-shrimp-and-pea-risotto": {
+  "partner-qc:creamy-shrimp-and-pea-risotto": {
     "id": "creamy-shrimp-and-pea-risotto",
     "name": "Creamy shrimp and pea risotto",
     "category": "Meal",
@@ -16,7 +16,7 @@
       "Remove from the heat and stir in the parmesan."
     ]
   },
-  "partenaire-qc:soft-apricot-granola": {
+  "partner-qc:soft-apricot-granola": {
     "id": "soft-apricot-granola",
     "name": "Soft apricot granola",
     "category": "Snack",
@@ -31,7 +31,7 @@
       "Fold in the apricots once cooled."
     ]
   },
-  "partenaire-qc:mild-chicken-quesadillas": {
+  "partner-qc:mild-chicken-quesadillas": {
     "id": "mild-chicken-quesadillas",
     "name": "Mild chicken quesadillas",
     "category": "Meal",
@@ -46,7 +46,7 @@
       "Let cool slightly, then cut into narrow wedges."
     ]
   },
-  "partenaire-qc:tomato-alphabet-soup": {
+  "partner-qc:tomato-alphabet-soup": {
     "id": "tomato-alphabet-soup",
     "name": "Tomato alphabet soup",
     "category": "Meal",
@@ -61,7 +61,7 @@
       "Mash a few vegetables with a fork to thicken."
     ]
   },
-  "partenaire-qc:crispy-tofu-with-sweet-maple-sauce": {
+  "partner-qc:crispy-tofu-with-sweet-maple-sauce": {
     "id": "crispy-tofu-with-sweet-maple-sauce",
     "name": "Crispy tofu with sweet maple sauce",
     "category": "Meal",
@@ -76,7 +76,7 @@
       "Mix the soy sauce, syrup, garlic and ginger, pour over and let it coat for 1 minute."
     ]
   },
-  "partenaire-qc:carrot-and-maple-muffins": {
+  "partner-qc:carrot-and-maple-muffins": {
     "id": "carrot-and-maple-muffins",
     "name": "Carrot and maple muffins",
     "category": "Snack",

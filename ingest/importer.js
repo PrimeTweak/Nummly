@@ -40,8 +40,7 @@ function importAll(options) {
         });
         return;
       }
-      /* No licence, no import: a recipe whose right to be stored is not
-       * stated is quarantined, exactly like one without curation. */
+      /* No licence, no import: the recipe is quarantined. */
       if (!raw.license) {
         quarantine.push({ key: key, name: raw.originalName, reason: "licence missing",
                           detail: ["The source document states no licence for storing this recipe."] });

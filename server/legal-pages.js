@@ -1,11 +1,12 @@
-/* Legal pages served by the server. When the app's behaviour changes, these
- * pages change the same day: a policy that lies is worse than none. */
+/* The terms and privacy pages, in English and French. They change whenever
+ * the app's behaviour does. */
 "use strict";
 
 /* The contact address is configuration, not text: NUMMLY_CONTACT on the
  * server, or the fallback below. */
 const CONTACT = process.env.NUMMLY_CONTACT || "contact@nummly.example";
-const OFFICER = process.env.NUMMLY_PRIVACY_OFFICER || "le fondateur de Nummly";
+const OFFICER_EN = process.env.NUMMLY_PRIVACY_OFFICER || "the founder of Nummly";
+const OFFICER_FR = process.env.NUMMLY_PRIVACY_OFFICER || "le fondateur de Nummly";
 
 const TEMPLATE = (title, body, lang) => `<!DOCTYPE html>
 <html lang="${lang || "en"}">
@@ -183,7 +184,7 @@ same licence on request.</p>
 <h2>Person in charge of personal information</h2>
 <p>Under Québec's Act respecting the protection of personal information in the
 private sector (Law 25), the person in charge of personal information is
-${OFFICER}, reachable at <a href="mailto:${CONTACT}">${CONTACT}</a>. The
+${OFFICER_EN}, reachable at <a href="mailto:${CONTACT}">${CONTACT}</a>. The
 French version of this policy is available at <a href="/fr/privacy">/fr/privacy</a>.</p>
 
 <h2>Your rights</h2>
@@ -342,7 +343,7 @@ disponible sous la même licence sur demande.</p>
 <h2>Responsable de la protection des renseignements personnels</h2>
 <p>En vertu de la Loi sur la protection des renseignements personnels dans le
 secteur privé (Loi 25), la personne responsable de la protection des
-renseignements personnels est ${OFFICER}, joignable à
+renseignements personnels est ${OFFICER_FR}, joignable à
 <a href="mailto:${CONTACT}">${CONTACT}</a>.</p>
 
 <h2>Vos droits</h2>

@@ -1,6 +1,5 @@
-// The engine now rewrites the steps, and this screen is where that fix pays
-// off — because here the step is the only thing on the screen.
-// CookingMode.swift
+// CookingMode.swift One step at a time, with its drawing, the swaps it
+// uses, a timer, and the rating at the end.
 
 import SwiftUI
 import UIKit
@@ -41,9 +40,8 @@ struct CookingMode: View {
         .padding(.top, 12)
         .background(Tone.canvas.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
-        /* Tasty does this and it is one line: the screen must not dim while
-         * someone is following a step with their hands full. Scoped to this
-         * screen only — an app that never sleeps drains a battery. */
+        /* The screen stays awake while a step is followed, on this screen
+         * only. */
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .onReceive(tick) { _ in advanceTimer() }
@@ -90,8 +88,7 @@ struct CookingMode: View {
             .id(step)
     }
 
-    /// The verb's drawing, in place of the photo that repeated on every
-    /// step. A step whose verb is in no family shows the photo instead.
+    /// The drawing of the step's verb; a verb in no family shows the photo.
     @ViewBuilder
     private var stepPhoto: some View {
         if StepVerbs.family(for: steps[step]) != nil {
@@ -111,9 +108,8 @@ struct CookingMode: View {
         }
     }
 
-    /// The swaps that matter for THIS step, with their ratios. Without the
-    /// ratio the swap is not executable: "flax instead of egg" is useless
-    /// without "15 ml plus 45 ml of water".
+    /// The swaps this step uses, with their ratios: "flax instead of egg"
+    /// needs "15 ml plus 45 ml of water".
     @ViewBuilder
     private var swapReminder: some View {
         let relevant = swapsForCurrentStep
@@ -216,8 +212,7 @@ struct CookingMode: View {
         .padding(.bottom, 30)
     }
 
-    /// The list, in a sheet, without leaving the step: "how much milk was
-    /// that" is asked with both hands busy.
+    /// The ingredient list in a sheet, without leaving the step.
     private var ingredientsButton: some View {
         Button { showIngredients = true } label: {
             HStack(spacing: 5) {
@@ -235,8 +230,7 @@ struct CookingMode: View {
 
     // MARK: - Logic
 
-    /// Only the swaps whose replacement is actually named in this step. A list
-    /// of every swap on every screen is noise; the one on screen is not.
+    /// Only the swaps whose replacement is named in this step.
     private var swapsForCurrentStep: [AdaptedIngredient] {
         guard steps.indices.contains(step) else { return [] }
         let t = steps[step].lowercased()
@@ -245,8 +239,8 @@ struct CookingMode: View {
         }
     }
 
-    /// A duration written into the step, so the timer offers what the recipe
-    /// actually asks for rather than a guess.
+    /// The duration written in the step, so the timer offers what the recipe
+    /// asks for.
     private func minutesInStep(_ i: Int) -> Int? {
         guard steps.indices.contains(i) else { return nil }
         let t = steps[i]
@@ -279,8 +273,8 @@ struct CookingMode: View {
             secondsLeft = nil
             running = false
         } else {
-            /* The moment to ask: the "cooked" mark is set here whatever they
-             * answer, so the week keeps a trace without asking for one. */
+            /* After the last step: marked cooked whatever the rating, then
+             * the rating is asked. */
             app.markCooked(recipe.id)
             askingForRating = true
         }
@@ -297,8 +291,8 @@ struct CookingMode: View {
     }
 }
 
-/// One second, three stars, a skip: nothing else: the parent has just finished
-/// cooking and is about to eat. Miette's face follows the stars.
+/// After the last step: five stars and a skip. Miette's face follows the
+/// stars.
 private struct HowWasIt: View {
     let recipe: Recipe
     let firstName: String

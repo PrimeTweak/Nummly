@@ -1,6 +1,5 @@
-// The verdict comes from the ENGINE, never from the product database's own
-// allergen tags — those are indicative and incomplete on many items.
-// ScannerScreen.swift
+// ScannerScreen.swift The barcode scanner. The verdict comes from the engine,
+// never from the product database's own allergen tags.
 
 import SwiftUI
 import AVFoundation
@@ -50,9 +49,8 @@ final class BarcodeSession: NSObject, ObservableObject,
         }
         session.addInput(input)
 
-        /* Near focus: a barcode is read at arm's length or closer; with the
-         * default range the lens hunts between the jar and the shelf behind
-         * it, and a small code on a yogurt cup never gets a sharp frame. */
+        /* Near focus: a barcode is read at arm's length or closer, and the
+         * default range hunts between the package and the shelf behind it. */
         if (try? camera.lockForConfiguration()) != nil {
             if camera.isAutoFocusRangeRestrictionSupported {
                 camera.autoFocusRangeRestriction = .near
@@ -70,15 +68,9 @@ final class BarcodeSession: NSObject, ObservableObject,
         }
         session.addOutput(out)
         out.setMetadataObjectsDelegate(self, queue: .main)
-                /* Everything a grocery item can carry: iTF-14 is on cartons and
-         * multipacks, Data Matrix and QR on newer packaging, Code 39 on some
-         * store labels. */
-        /* No `.upca`: AVFoundation has no such type. iOS reads a UPC-A as an
-         * EAN-13 with a leading zero, which is exactly the form Open Food
-         * Facts indexes — so the twelve-digit case is already covered by. */
-        /* GS1 DataBar was missing, and it is the code on produce, meat,
-         * bakery and coupons — the aisle where a "did not read" complaint
-         * most often comes from. iOS reads it since 15.4; the target is 17. */
+        /* Every code a grocery item can carry. A UPC-A is read as an EAN-13
+         * with a leading zero, the form Open Food Facts indexes; GS1 DataBar
+         * covers produce, meat and bakery labels. */
         out.metadataObjectTypes = [.ean8, .ean13, .upce, .code128,
                                    .code39, .itf14, .dataMatrix, .qr,
                                    .gs1DataBar, .gs1DataBarExpanded, .gs1DataBarLimited]
@@ -126,8 +118,7 @@ struct CameraPreview: UIViewRepresentable {
 
     final class PreviewView: UIView {
         override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
-        /// Not named `layer`: UIView already owns that property, and shadowing
-        /// it makes the accessor call itself.
+        /// Not named `layer`: UIView already owns that name.
         var previewLayer: AVCaptureVideoPreviewLayer { layer as! AVCaptureVideoPreviewLayer }
     }
 }
@@ -135,9 +126,6 @@ struct CameraPreview: UIViewRepresentable {
 // MARK: - Screen
 
 struct ScannerScreen: View {
-    /// Bound to the tab bar so a refusal can hand the parent back to Cook with
-    /// something they CAN make.
-    var tab: Binding<Int>? = nil
     @Environment(AppState.self) private var app
     @StateObject private var scanner = BarcodeSession()
 
@@ -150,7 +138,7 @@ struct ScannerScreen: View {
 
     /// The product sheet, when the parent asks for the reasoning.
     @State private var showDetails = false
-    /* Once. The one screen where a parent has to know what is NOT checked. */
+    /* The first-run note, shown once: what the scanner does not check. */
     @AppStorage("scanner.firstRunSeen") private var firstRunSeen = false
 
     var body: some View {
@@ -161,17 +149,15 @@ struct ScannerScreen: View {
             default: prompt
             }
         }
-        /* All three states fill the screen: only `content` did — it holds a
-         * camera preview, which is greedy by nature. */
+        /* All three states fill the screen. */
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        /* No navigation bar, like Recipes and Shopping: the title said what
-         * the tab already says, and the bar pushed the child pill down. */
+        /* No navigation bar, like Recipes and Shopping. */
         .toolbar(.hidden, for: .navigationBar)
         .onDisappear { scanner.stop() }
     }
 
-    /// What the scanner reads, and what it cannot see. Said once, over the
-    /// camera, before the first scan: "may contain" is shown, not decided.
+    /// Shown once over the camera before the first scan: what the scanner
+    /// reads, and what it cannot see.
     private var firstLaunch: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("What the scanner reads")
@@ -203,8 +189,8 @@ struct ScannerScreen: View {
     }
 
     private var content: some View {
-        /* Not a bottom-aligned ZStack: it aligns to its container, not to the
-         * safe area, so the verdict sat under the tab bar. */
+        /* The verdict is a bottom safe-area inset, not a ZStack layer, so it
+         * stays above the tab bar. */
         ZStack {
             CameraPreview(session: scanner.session)
                 .ignoresSafeArea()
@@ -214,7 +200,7 @@ struct ScannerScreen: View {
 
             if !firstRunSeen { firstLaunch }
         }
-        /* The child pill, on the one screen where the wrong child hurts. */
+        /* The child pill: the verdict depends on the child. */
         .softTopBar { ScannerTopBar() }
         .sheet(isPresented: $showDetails) {
             if let p = product, let v = verdict {
@@ -231,7 +217,6 @@ struct ScannerScreen: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        /* The verdict is a bottom inset: the tab bar cannot sit on its button. */
         .animation(.soft(0.22), value: product?.code)
         .onAppear { scanner.start() }
         .onChange(of: scanner.code) { _, newCode in
@@ -243,9 +228,8 @@ struct ScannerScreen: View {
     private var prompt: some View {
         EmptyState(symbol: "barcode.viewfinder",
                  title: "Scan a product",
-                 /* What it does, and what it does NOT do. A parent asked for
-                  * camera access on behalf of their child deserves the second
-                  * half before saying yes. */
+                 /* What the scanner does, and what it does not do, before
+                  * camera access is asked. */
                  message: "Point at a barcode: Nummly reads the ingredient list and runs it through the same engine as your recipes. Nothing is recorded or sent.",
                  actionTitle: "Allow camera access") {
             AVCaptureDevice.requestAccess(for: .video) { granted in
@@ -288,21 +272,19 @@ struct ScannerScreen: View {
             }
             verdict = try app.evaluateLabel(ingredients)
         } catch RepositoryError.network(404) {
-            /* The cascade tried every form of the code against four
-             * databases. If nothing came back the product really is absent —
-             * so give the parent the next step rather than a verdict. */
+            /* Every form of the code was tried on Open Food Facts: the
+             * product is absent, so the message gives the next step. */
             errorMessage = String(localized:
                 "Not in any open database yet. Read the label — and you can add this product so the next parent finds it.")
             canContribute = true
         } catch RepositoryError.network(400) {
-            /* The code was read, and there was no product number in it — a
-             * QR that points at a website, a serial, a coupon. Not a network
-             * problem, and not a missing product. */
+            /* The code holds no product number: a website QR, a serial or a
+             * coupon. */
             errorMessage = String(localized:
                 "That code is not a product barcode. Look for the striped one on the package.")
         } catch RepositoryError.network(503) {
-            /* Not the same as 404: the server is out of lookups for this
-             * minute, or the database is refusing it. */
+            /* Rate-limited: the server is out of lookups for this minute, or
+             * the database refuses it. */
             errorMessage = String(localized:
                 "The product database is busy. Try again in a moment — and when in doubt, read the label.")
         } catch {
@@ -310,8 +292,6 @@ struct ScannerScreen: View {
                 "Lookup failed. Check your connection — and when in doubt, read the label.")
         }
     }
-
-
 
     private func reset() {
         product = nil
@@ -326,8 +306,7 @@ struct ViewfinderFrame: View {
     /// A label needs a taller window than a barcode strip.
     var wide: Bool = false
 
-    /// Four corner brackets rather than a full rectangle. It reads as a target
-    /// without boxing in the product, and it survives any camera background.
+    /// Four corner brackets: a target that does not box in the product.
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width * (wide ? 0.84 : 0.72)
@@ -360,9 +339,7 @@ private struct Corner: Shape {
     }
 }
 
-/// Full colour, at arm's length: the rest of the app is calm because fear
-/// needs calm — this card is the one exception, and it is the one place glass
-/// gives way to solid colour.
+/// The verdict card over the camera: solid colour, readable at arm's length.
 struct ProductSheet: View {
     let product: GroceryProduct?
     let verdict: ProductVerdict?
@@ -429,8 +406,7 @@ struct ProductSheet: View {
                 }
             }
 
-            /* Two actions, side by side: in an aisle with a stroller there
-             * are exactly two things to do: understand why, or move on. */
+            /* Two actions side by side: why, or scan the next one. */
             HStack(spacing: 8) {
                 if product != nil && verdict != nil {
                     Button { onDetails() } label: {
@@ -479,7 +455,6 @@ struct ProductSheet: View {
         }
         .shadow(color: .black.opacity(0.35), radius: 24, y: 12)
         .padding(.horizontal, 14)
-        /* A bottom inset, not a fixed offset: the tab bar's height varies. */
         .padding(.bottom, 10)
     }
 
@@ -493,15 +468,13 @@ struct ProductSheet: View {
             .filter { $0.count > 1 && $0.count < 30 }
     }
 
-    /// Solid colour, not a tinted banner. The verdict occupies the field of
-    /// view and is read without reading.
+    /// The card's solid colour, from the verdict.
     private var background: Color {
         switch verdict?.status {
         case .safe: return Tone.yesFill
         case .avoid: return Tone.noFill
-        /* Caution shares the swap amber with uncertain, and is separated by
-         * its words rather than its colour. Both mean "stop and read"; a
-         * fourth colour in a viewfinder is a fourth thing to learn. */
+        /* Caution shares the amber of uncertain; the words tell them apart.
+         * Both mean "stop and read". */
         case .uncertain, .caution, .unreadable: return Tone.swapFill
         case nil: return Tone.brandFill
         }
@@ -531,8 +504,8 @@ struct ProductSheet: View {
         case .unreadable:
             return String(localized: "No ingredient list came back for this product. Read the label on the package.")
         case .caution:
-            /* The distinction this state exists for: the list is clean, the
-             * factory is not. A parent decides this one, not the app. */
+            /* The list is clean but the label warns of the factory: the
+             * parent decides. */
             let allergenNames = v.mayContain.joined(separator: ", ")
             let label = p.name ?? String(localized: "This product")
             return label + " — " + String(format: String(localized: "may contain %@"), allergenNames)
@@ -575,12 +548,9 @@ private struct FlowTags: View {
     }
 }
 
-/// Lays subviews out left to right, wrapping when the line is full. No
-/// GeometryReader, no @State, no round-trip — which is what makes it
-/// impossible to loop.
-/* The project has its own `enum Layout` holding the spacing constants, and it
- * wins the name lookup — so `: Layout` meant "inherit from the local enum", which
- * gave four cascading errors none of which named the collision. */
+/// Lays subviews out left to right, wrapping when the line is full, with no
+/// GeometryReader or state, so it cannot loop. `SwiftUI.Layout` in full: the
+/// project's own `enum Layout` would win the name lookup.
 struct WrappingRow: SwiftUI.Layout {
     var spacing: CGFloat = 6
     var lineSpacing: CGFloat = 6
@@ -634,9 +604,8 @@ struct WrappingRow: SwiftUI.Layout {
 
 // MARK: - Product details
 
-/// Why the verdict says what it says: a single number folds nutrition,
-/// additives and allergens into one value — and for an allergic child only the
-/// last one matters.
+/// Why the verdict says what it says: the allergens found, what is fine, the
+/// marked ingredient list and a recipe to make instead.
 struct ProductDetailSheet: View {
     let product: GroceryProduct
     let verdict: ProductVerdict
@@ -661,8 +630,7 @@ struct ProductDetailSheet: View {
 
     var body: some View {
         ScrollView {
-            /* 22 between blocks rather than each block carrying its own top
-             * padding of 12 to 15. One rhythm instead of six. */
+            /* One spacing between all blocks. */
             VStack(alignment: .leading, spacing: 22) {
                 head
                 reason
@@ -681,14 +649,11 @@ struct ProductDetailSheet: View {
             }
         }
         .background(Tone.canvas.ignoresSafeArea())
-        /* No detent was declared at all, so iOS opened it full height: a
-         * short ingredient list sat in the top third of the screen with two
-         * thirds of empty canvas under it. */
+        /* The sheet stops where its content ends. */
         .presentationDetents(measuredHeight > 0
             ? [.height(min(max(measuredHeight, 260), UIScreen.main.bounds.height * 0.75)), .large]
-            /* Before the first measurement: medium, which is close to what a
-             * typical product needs, instead of a 260pt stub that visibly
-             * grows on the next frame. */
+            /* Before the first measurement: medium, close to a typical
+             * product. */
             : [.medium, .large])
         .presentationDragIndicator(.visible)
     }
@@ -720,11 +685,9 @@ struct ProductDetailSheet: View {
             }
         }
         .padding(.horizontal, Layout.gutter)
-    /* The stack spaces the blocks now; a top padding here would add to it. */
     }
 
-    /// One card for the reason: proportion carries the verdict now: what
-    /// blocks takes space, what is fine takes a line.
+    /// The reason: what blocks takes a card, what is fine takes a line.
     @ViewBuilder
     private var reason: some View {
         if !blocking.isEmpty {
@@ -789,7 +752,7 @@ struct ProductDetailSheet: View {
         }
     }
 
-    /// The full list, with the offending word marked: tHE EXPANSION PUSHES.
+    /// The full ingredient list, folded, with the offending words marked.
     private var ingredientCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
@@ -835,9 +798,8 @@ struct ProductDetailSheet: View {
         .padding(.top, 11)
     }
 
-    /// The word that produced the verdict, highlighted in the list.
-    ///
-    /// A parent should be able to check the app rather than take its word.
+    /// The words that produced the verdict, highlighted in the list, so the
+    /// parent can check the answer.
     private func marked(_ ingredients: String) -> Text {
         let targets = app.allergenNames(blocking).map { $0.lowercased() }
         var out = Text("")
@@ -862,7 +824,7 @@ struct ProductDetailSheet: View {
             .count
     }
 
-    /// A recipe, not another product.
+    /// On an avoid verdict: recipes of the week the child can have instead.
     @ViewBuilder
     private var alternatives: some View {
         if verdict.status == .avoid {
@@ -890,8 +852,7 @@ struct ProductDetailSheet: View {
 
     private var attribution: some View {
         VStack(alignment: .leading, spacing: 8) {
-            /* The disclaimer where the risk is: a parent reading a green
-             * verdict in an aisle never sees Settings. */
+            /* The medical disclaimer, where the verdict is read. */
             Text(Settings.medicalDisclaimer)
                 .scaledFont(Type.note)
                 .foregroundStyle(Tone.text3)
@@ -921,7 +882,7 @@ private struct PackageThumb: View {
                     .fill(Tone.text.opacity(0.1))
                     .frame(height: 20)
 
-                /* Bars, not an icon. It is what the camera just read. */
+                /* Barcode bars: what the camera just read. */
                 HStack(spacing: 1.5) {
                     ForEach(0..<11, id: \.self) { i in
                         Rectangle()
@@ -945,8 +906,7 @@ private struct PackageThumb: View {
 private struct ScannerTopBar: View {
     @Environment(AppState.self) private var app
 
-    /// The child pill and, with two profiles, the one-tap "Everyone" beside it —
-    /// in the pill's own glass, at the pill's own height.
+    /// The "Everyone" button matches the pill's glass and height.
     var body: some View {
         HStack(spacing: 8) {
             Spacer(minLength: 0)

@@ -1,6 +1,5 @@
-// What matters here: the drawing is derived from the ingredients AFTER
-// adaptation. An image can therefore never contradict the recipe card, which
-// is the fatal flaw of a stock photo in an allergy app.
+// DishArtwork.swift The drawn dish: a bowl filled from the adapted
+// ingredients, so the drawing never shows what was swapped out.
 
 import SwiftUI
 
@@ -30,12 +29,6 @@ struct IngredientVisual: Sendable {
 }
 
 enum Palette {
-
-    static func c(_ hex: UInt32) -> Color {
-        Color(red: Double((hex >> 16) & 0xFF) / 255,
-              green: Double((hex >> 8) & 0xFF) / 255,
-              blue: Double(hex & 0xFF) / 255)
-    }
 
     /// Keyed by ingredient identifier. Anything missing falls back to the role.
     static let byIngredient: [String: IngredientVisual] = [
@@ -160,16 +153,6 @@ enum Palette {
     static func visual(_ id: String, role: String) -> IngredientVisual {
         byIngredient[id] ?? byRole[role] ?? byRole["seasoning"]!
     }
-
-    /// Background tints per category — the cloth under the bowl.
-    static func background(_ category: String) -> (Color, Color) {
-        switch category {
-        case "Breakfast":  return (c(0xF7F1E4), c(0xEFE4CE))
-        case "Snack": return (c(0xF8EFF3), c(0xF0E1E9))
-        case "Dessert":   return (c(0xF4EFF6), c(0xE8E0EF))
-        default:          return (c(0xEDF2EA), c(0xDFEAD9))   // Meal
-        }
-    }
 }
 
 // MARK: - Unambiguous trigonometry
@@ -196,8 +179,8 @@ private func radians(_ degrees: Double) -> Double { degrees * Double.pi / 180 }
 
 // MARK: - Deterministic randomness
 
-/// The same recipe and the same profile always give the same image. A drawing
-/// that changed on every scroll would make the app look like it improvises.
+/// Seeded randomness: the same recipe and profile always give the same
+/// drawing.
 struct SeededRandom {
     private var state: UInt32
 
@@ -228,13 +211,11 @@ struct SeededRandom {
 // MARK: - The view
 
 struct DishArtwork: View {
-    /* The drawing carries its own tinted backdrop, which is right in a
-     * thumbnail and wrong anywhere it sits on something else — in the hero it
-     * rendered as a pale rectangle floating on the warm field. */
+    /* The drawing's own backdrop: on in a thumbnail, off where it sits on
+     * another field. */
     var showsBackground = true
 
     let result: AdaptedRecipe
-    let category: String
 
     var body: some View {
         Canvas { context, size in
@@ -244,16 +225,11 @@ struct DishArtwork: View {
         .accessibilityHidden(true)   // decorative: the verdict is read elsewhere
     }
 
-    /* Typed as LinearGradient, not `some View`: a gradient IS a ShapeStyle,
-     * but `some View` erases that: the opaque type only promises View, so
-     * AnyShapeStyle cannot take it. */
+    /* Typed as LinearGradient, not `some View`, so AnyShapeStyle can take
+     * it. One neutral field for every category. */
     private var backgroundGradient: LinearGradient {
-        /* One neutral field for every category. Tinting the backdrop pink for
-         * snacks and green for meals made the grid look like a colour-coded
-         * chart, and once real photos land the tint has nothing to say. */
-        _ = category
-        return LinearGradient(colors: [Tone.cardTop, Tone.cardBottom],
-                              startPoint: .topLeading, endPoint: .bottomTrailing)
+        LinearGradient(colors: [Tone.cardTop, Tone.cardBottom],
+                       startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 
     /// Visible ingredients = those left after adaptation.
@@ -332,7 +308,8 @@ struct DishArtwork: View {
                         style: StrokeStyle(lineWidth: side * 0.014, lineCap: .round))
     }
 
-    /// The base follows the dish: a soup fills the bowl, a baked one sits on
+    /// The base follows its shape: a liquid fills the bowl, chunks scatter
+    /// over a wash, anything else forms a dome. Toppings go on top.
     private func drawContents(_ context: inout GraphicsContext, center: CGPoint, radius: CGFloat,
                                  base: IngredientVisual, accents: [IngredientVisual],
                                  rng: inout SeededRandom) {
@@ -523,10 +500,9 @@ struct DishArtwork: View {
 }
 
 extension Color {
-    /// Simple shuffle, without depending on recent API.
+    /// Blends towards another colour: 0 keeps this one, 1 gives the other.
     func mix(with other: Color, amount: Double) -> Color {
         let q = max(0, min(1, amount))
-        #if canImport(UIKit)
         let a = UIColor(self), b = UIColor(other)
         var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, a1: CGFloat = 0
         var r2: CGFloat = 0, g2: CGFloat = 0, b2: CGFloat = 0, a2: CGFloat = 0
@@ -535,8 +511,5 @@ extension Color {
         return Color(red: Double(r1 + (r2 - r1) * q),
                      green: Double(g1 + (g2 - g1) * q),
                      blue: Double(b1 + (b2 - b1) * q))
-        #else
-        return self
-        #endif
     }
 }

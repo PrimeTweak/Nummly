@@ -14,8 +14,7 @@ if [ ! -f secrets.txt ]; then
   read -n 1 -p "  Press any key to close."
   exit 1
 fi
-# Both key files, whichever exists. read-keys.py parses them as data — a
-# UTF-8 BOM used to abort the whole file when the shell sourced it. A value
+# Both key files, whichever exists, read as data by read-keys.py. A value
 # already set is never overwritten by a later file.
 load_keys() {
   [ -f "$1" ] || return 0

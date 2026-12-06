@@ -1,6 +1,6 @@
-// If they lose it, they are right to be angry — and the rolling window turns
-// against the product. So saving a recipe keeps a COMPLETE COPY on the
-// device.
+// SavedAndTopRated.swift Saved recipes, the Top rated shelf and the rating
+// block. Saving keeps a complete copy on the device, readable after the week
+// rotates.
 
 import SwiftUI
 import UIKit
@@ -40,8 +40,8 @@ final class SavedRecipes {
 
     func contains(_ id: String) -> Bool { recipes.contains { $0.id == id } }
 
-    /// The whole recipe is kept, not only its identifier. That is the entire
-    /// point: it has to stay readable once the server stops serving it.
+    /// The whole recipe is kept, not only its id: it stays readable once the
+    /// server stops serving it.
     func toggle(_ recipe: Recipe) {
         if let i = recipes.firstIndex(where: { $0.id == recipe.id }) {
             recipes.remove(at: i)
@@ -233,9 +233,7 @@ struct RatingBlock: View {
 
 // MARK: - Saved recipes
 
-/// The screen that was never reachable: `SavedRecipes` has persisted to disk
-/// since the first build, and the bookmark on the detail page has always
-/// written to it.
+/// The saved recipes, complete copies kept on the device.
 struct SavedScreen: View {
     @Environment(AppState.self) private var app
     @Environment(\.navigate) private var navigate

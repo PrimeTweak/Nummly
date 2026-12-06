@@ -6,8 +6,8 @@ const assert = require("assert");
 const path = require("path");
 const fs = require("fs");
 
-/* Ratings must go to a throwaway folder, set BEFORE anything loads
- * ratings.js: it reads DATA_DIR once, on first load. */
+/* Ratings go to a throwaway folder, set before anything loads ratings.js:
+ * it reads DATA_DIR once, on first load. */
 process.env.DATA_DIR = fs.mkdtempSync(path.join(require("os").tmpdir(), "nummly-tests-"));
 
 const Engine = require(path.join(__dirname, "..", "engine", "engine.js"));
@@ -23,9 +23,8 @@ const seedRecipes = read("recipes.json");
 const byId = Object.fromEntries(seedRecipes.map((r) => [r.id, r]));
 
 let n = 0;
-/* Async tests run one after another, not all at once. Two server tests
- * that each replace global.fetch used to overlap: one test's stub answered
- * the other's calls, which passed on a fast machine and failed on CI. */
+/* Async tests run one after another: two server tests that each replace
+ * global.fetch must never overlap. */
 let chain = Promise.resolve();
 const pending = [];
 function test(name, fn) {
@@ -140,8 +139,7 @@ test("meatballs without mustard: the mustard is dropped, the recipe still works"
 
 /* ---------- steps carry the swapped names ---------- */
 
-/* Step 2 of the banana muffins used to read "Mix the banana, egg, milk
- * and oil" while the engine had just replaced the egg and the milk. */
+/* The steps must name the substitutes, not the ingredients they replaced. */
 
 test("steps: the replacement name appears in the step text", () => {
   const res = Engine.adaptRecipe(byId["banana-oat-muffins"],
@@ -193,8 +191,8 @@ test("steps: a recipe with no swap keeps its steps identical", () => {
 
 /* ---------- units are English ---------- */
 
-/* "1 unite rapee" and "1 gousse" (a clove) reached the screen because nothing checked
- * the data. The engine was clean; the corpus was not. */
+/* Units are checked in the data itself: a French unit would reach the screen
+ * untranslated. */
 
 test("units: no accented character in any unit", () => {
   const offending = [];
@@ -207,8 +205,8 @@ test("units: no accented character in any unit", () => {
 });
 
 test("units: the unit is a measure, not a preparation", () => {
-  /* "ml haches" packed two things into one field. A unit is ml, g, unit,
-   * clove — the preparation belongs in its own key. */
+  /* A unit is a measure — ml, g, unit, clove; a preparation such as
+   * "chopped" belongs in its own key. */
   const known = ["ml", "g", "kg", "l", "unit", "clove", "pinch", "slice", "tsp", "tbsp", "cup"];
   const unknown = new Set();
   seedRecipes.forEach((r) => {
@@ -243,8 +241,8 @@ test("shopping: a swap says what it replaces", () => {
 test("shopping: quantities add only within the same unit", () => {
   const list = Engine.shoppingList(seedRecipes, { allergens: [], ageMonths: 36 }, data);
   list.forEach((l) => {
-    const unites = l.quantities.map((q) => q.unit);
-    assert.strictEqual(new Set(unites).size, unites.length,
+    const units = l.quantities.map((q) => q.unit);
+    assert.strictEqual(new Set(units).size, units.length,
       l.name + ": one entry per unit, never a total across units");
   });
 });
@@ -269,17 +267,13 @@ test("shopping: an ingredient shared by several recipes appears once", () => {
 
 
 
-test("shopping: a free batch never produces an empty list", () => {
-  const fs = require("fs");
-  const manifestEntry = path.join(__dirname, "..", "dist", "manifest.json");
-  if (!fs.existsSync(manifestEntry)) return;
-  const m = JSON.parse(fs.readFileSync(manifestEntry, "utf8"));
-  (m.free || []).forEach((id) => {
-    const f = path.join(__dirname, "..", "dist", "batches", id + ".json");
-    if (!fs.existsSync(f)) return;
-    const lot = JSON.parse(fs.readFileSync(f, "utf8"));
-    const arr = Array.isArray(lot) ? lot : (lot.recipes || []);
-    const list = Engine.shoppingList(arr, { allergens: ["milk", "egg"], ageMonths: 24 }, data);
+test("shopping: a free recipe never produces an empty list", () => {
+  const pool = seedRecipes.concat(readRoot("data/imported/imported-recipes.json"),
+                                  readRoot("data/generated/generated-recipes.json"));
+  read("../dist/manifest.json").free.forEach((id) => {
+    const recipe = pool.find((r) => r.id === id);
+    assert.ok(recipe, id + " is free but in no recipe file");
+    const list = Engine.shoppingList([recipe], { allergens: ["milk", "egg"], ageMonths: 24 }, data);
     assert.ok(list.length > 0, id + " produced an empty shopping list");
   });
 });
@@ -314,9 +308,6 @@ test("bridge: every exported function runs in a bare context", () => {
 
   const adapted = JSON.parse(vm.runInContext("BRIDGE.adaptBatch(r, p);", ctx));
   assert.ok(Array.isArray(adapted) && adapted.length === 5, "adaptBatch works");
-
-  const stage = JSON.parse(vm.runInContext("BRIDGE.stage(24);", ctx));
-  assert.ok(stage, "stage works");
 });
 
 test("bridge: shoppingList carries quantities and replacements", () => {
@@ -348,9 +339,7 @@ test("bridge: shoppingList carries quantities and replacements", () => {
 
 /* ---------- colour contrast ---------- */
 
-/* The amber that shipped read at 1.9:1 against the cream canvas: the dark
- * value, used in light mode. Nothing checked it, so it looked fine in the
- * code and vanished on the screen. */
+/* Every text colour must reach 4.5:1 against the canvas it sits on. */
 
 function luminance(hex) {
   const c = [16, 8, 0].map((s) => {
@@ -366,8 +355,8 @@ function ratio(a, b) {
 }
 
 test("contrast: every semantic colour clears 4.5:1 on its canvas", () => {
-  const clair = 0xFBF9F6, dark = 0x0B0A09;
-  const paires = [
+  const light = 0xFBF9F6, dark = 0x0B0A09;
+  const pairs = [
     ["text",  0x17140F, 0xF4F1EC],
     ["text2", 0x6B635A, 0x948C83],
     ["yes",   0x1E8347, 0x5FD08A],
@@ -375,16 +364,16 @@ test("contrast: every semantic colour clears 4.5:1 on its canvas", () => {
     ["no",    0xC4291C, 0xFF5B4F],
     ["brand", 0xC03A20, 0xFF7A5C]
   ];
-  paires.forEach(([nom, l, d]) => {
-    const rl = ratio(l, clair), rd = ratio(d, dark);
-    assert.ok(rl >= 4.5, nom + " light is " + rl.toFixed(1) + ":1, needs 4.5");
-    assert.ok(rd >= 4.5, nom + " dark is " + rd.toFixed(1) + ":1, needs 4.5");
+  pairs.forEach(([name, l, d]) => {
+    const rl = ratio(l, light), rd = ratio(d, dark);
+    assert.ok(rl >= 4.5, name + " light is " + rl.toFixed(1) + ":1, needs 4.5");
+    assert.ok(rd >= 4.5, name + " dark is " + rd.toFixed(1) + ":1, needs 4.5");
   });
 });
 
-test("contrast: the old amber would have failed", () => {
-  /* 0xFFB84D on cream — what shipped. Kept as a regression marker. */
-  assert.ok(ratio(0xFFB84D, 0xFBF9F6) < 4.5, "the old value was indeed too pale");
+test("contrast: a known-too-pale amber fails the check", () => {
+  /* A known-bad value: the ratio function must reject it. */
+  assert.ok(ratio(0xFFB84D, 0xFBF9F6) < 4.5, "a too-pale amber passed");
 });
 
 /* ---------- barcode forms ---------- */
@@ -472,8 +461,8 @@ test("swap: a rate scales, a share applies, and grams against millilitres say so
 
 /* ---------- the label lexicon ---------- */
 
-/* Real labels François scanned came back "not sure" on words a person
- * reads without hesitating. */
+/* Real scanned labels: words a person reads without hesitating must not
+ * come back "not sure". */
 
 function readLabel(text, avoided) {
   const vm = require("vm");
@@ -796,20 +785,20 @@ test("an age swap still respects allergens", () => {
 /* ---------- not adaptable: the honest way out ---------- */
 
 test("no valid substitute → status non_adaptable with a blocking alert (gated by ageMin)", () => {
-  const donneesTest = {
+  const testData = {
     catalogue: data.catalogue,
     base: data.base,
     substitutions: [{ target: "egg", role: "binder", options: [{ id: "aquafaba", ratio: "45 ml", minAgeMonths: 12 }] }]
   };
-  const r = Engine.adaptRecipe(byId["fluffy-pancakes"], { allergens: ["egg"], ageMonths: 8 }, donneesTest);
+  const r = Engine.adaptRecipe(byId["fluffy-pancakes"], { allergens: ["egg"], ageMonths: 8 }, testData);
   assert.equal(r.status, "not_adaptable");
   assert(r.alerts.some((a) => a.level === "blocking"));
   assert.equal(ing(r, "egg").status, "blocked");
 });
 
 test("an avoided ingredient with no rule at all blocks the recipe", () => {
-  const donneesTest = { catalogue: data.catalogue, base: data.base, substitutions: [] };
-  const r = Engine.adaptRecipe(byId["silky-hummus"], { allergens: ["sesame"], ageMonths: 12 }, donneesTest);
+  const testData = { catalogue: data.catalogue, base: data.base, substitutions: [] };
+  const r = Engine.adaptRecipe(byId["silky-hummus"], { allergens: ["sesame"], ageMonths: 12 }, testData);
   assert.equal(r.status, "not_adaptable");
 });
 
@@ -852,7 +841,7 @@ test("INVARIANT: no adapted recipe holds an avoided allergen, none under its min
   console.log("      " + verifies + " combinations checked (20 recipes x " + combos.length + " profiles x " + ages.length + " ages)");
 });
 
-/* ---------- batch 3 : normaliseur ---------- */
+/* ---------- the ingredient normaliser ---------- */
 
 const { normalizeLine } = require(path.join(__dirname, "..", "ingest", "normalizer.js"));
 const lexiconData = readRoot("ingest/lexicon.json");
@@ -888,7 +877,7 @@ test("normaliser: an unknown ingredient stays unknown, never guessed", () => {
   assert.equal(norm("1 tbsp galangal, sliced").status, "unknown");
 });
 
-/* ---------- batch 3 : portes de l'importeur ---------- */
+/* ---------- the importer's gates ---------- */
 
 const { importAll } = require(path.join(__dirname, "..", "ingest", "importer.js"));
 const importation = importAll();
@@ -963,7 +952,7 @@ test("INVARIANT across the whole corpus: no leak, nothing under age", () => {
 });
 
 
-/* ---------- blocs A/B/C/D/F (v0.4) ---------- */
+/* ---------- gaps, publishing, generation and photos ---------- */
 
 const Gaps = require(path.join(__dirname, "..", "tools", "gaps.js"));
 const Publisher = require(path.join(__dirname, "..", "tools", "publish.js"));
@@ -991,8 +980,8 @@ test("gaps: the ranking puts the emptiest combinations first", () => {
 
 test("gaps: the brief merges identical gaps instead of repeating them", () => {
   const cmd = Gaps.brief(Gaps.classify(Gaps.analyse(fullCorpus)));
-  const cles = cmd.map((c) => c.categories[0] + "|" + c.avoids.join(","));
-  assert.equal(new Set(cles).size, cles.length, "the commission holds duplicates");
+  const keys = cmd.map((c) => c.categories[0] + "|" + c.avoids.join(","));
+  assert.equal(new Set(keys).size, keys.length, "the commission holds duplicates");
 });
 
 test("gaps: a truncated corpus opens a visible gap", () => {
@@ -1144,13 +1133,13 @@ test("images: an unreviewed photo is never published", () => {
   const res = Engine.adaptRecipe(r, { allergens: [], ageMonths: 24 }, data);
   const withoutReview = { [r.id]: { file: "images/x.webp", fingerprint: emp } };
   assert.equal(Images.visualFor(r, res, withoutReview, false).type, "illustration");
-  const withReview = { [r.id]: { file: "images/x.webp", fingerprint: emp, reviewedBy: "François", width: 1664 } };
+  const withReview = { [r.id]: { file: "images/x.webp", fingerprint: emp, reviewedBy: "a reviewer", width: 1664 } };
   assert.equal(Images.visualFor(r, res, withReview, false).type, "photo");
 });
 
 test("images: once a swap happens the photo gives way to the drawing", () => {
   const r = byId["fluffy-pancakes"];
-  const manifest = { [r.id]: { file: "images/x.webp", fingerprint: Images.fingerprint(r), reviewedBy: "François", width: 1664 } };
+  const manifest = { [r.id]: { file: "images/x.webp", fingerprint: Images.fingerprint(r), reviewedBy: "a reviewer", width: 1664 } };
   const adaptedRecipe = Engine.adaptRecipe(r, { allergens: ["milk"], ageMonths: 24 }, data);
   const v = Images.visualFor(r, adaptedRecipe, manifest, false);
   assert.equal(v.type, "illustration");
@@ -1159,7 +1148,7 @@ test("images: once a swap happens the photo gives way to the drawing", () => {
 
 test("images: a stale fingerprint invalidates the photo", () => {
   const r = byId["fluffy-pancakes"];
-  const v = Images.validateEntry({ file: "x.webp", fingerprint: "000000000000", reviewedBy: "François", width: 1664 }, r, false);
+  const v = Images.validateEntry({ file: "x.webp", fingerprint: "000000000000", reviewedBy: "a reviewer", width: 1664 }, r, false);
   assert.equal(v.ok, false);
   assert(v.errors.some((x) => /stale fingerprint/.test(x)));
 });
@@ -1169,7 +1158,7 @@ test("images: a photo below the display width is refused", () => {
    * before it fills. */
   const r = byId["fluffy-pancakes"];
   const base = { file: "images/x.png", fingerprint: Images.fingerprint(r),
-                 reviewedBy: "François" };
+                 reviewedBy: "a reviewer" };
   const petite = Images.validateEntry(Object.assign({}, base, { width: 1216 }), r, false);
   assert.equal(petite.ok, false, "1216 px must be refused");
   assert(petite.errors.some((e) => /too small/.test(e)));
@@ -1205,15 +1194,15 @@ test("entitlement: a late payment keeps access briefly, then loses it", () => {
 });
 
 
-/* ---------- automatic cycle (v0.5) ---------- */
+/* ---------- the automatic cycle: vision and engines ---------- */
 
 const Vision = require(path.join(__dirname, "..", "generation", "vision.js"));
 const Coherence = require(path.join(__dirname, "..", "generation", "coherence.js"));
 const ImageEngines = require(path.join(__dirname, "..", "generation", "image-engines.js"));
 const TextEngines = require(path.join(__dirname, "..", "generation", "text-engines.js"));
 
-const visionThatSees = (aliments) => ({ name: "test", available: () => true,
-  describe: async () => JSON.stringify({ foods: aliments, readable: true, uncertainties: [] }) });
+const visionThatSees = (foods) => ({ name: "test", available: () => true,
+  describe: async () => JSON.stringify({ foods: foods, readable: true, uncertainties: [] }) });
 
 test("vision: plant false friends do not trigger their family", () => {
   const f = (t) => Vision.familiesOf(Vision.normalize(t));
@@ -1331,7 +1320,7 @@ test("engines: the model JSON is extracted even when buried in prose", () => {
   assert.equal(TextEngines.extractJSON(sale).length, 2);
 });
 
-/* ---------- iOS: StoreKit and the native bridge (v0.6) ---------- */
+/* ---------- Apple receipts and notifications ---------- */
 
 const Apple = require(path.join(__dirname, "..", "server", "apple.js"));
 /* Receipts signed under a throwaway root by tools/apple-fixtures.js. */
@@ -1395,7 +1384,7 @@ test("apple: a notification is read through both signatures, and its type outran
 });
 
 
-/* ---------- weeks glissantes, notes, classement (v1.0) ---------- */
+/* ---------- ratings, ranking, vision and barcodes ---------- */
 
 const Ratings = require(path.join(__dirname, "..", "server", "ratings.js"));
 
@@ -1442,8 +1431,8 @@ test("ranking: sorted, and another person rating is never exposed", () => {
 
 test("vision: a cooked dish need not show its raw ingredients", async () => {
   const crepes = byId["fluffy-pancakes"];
-  const sees = (aliments, plat) => ({ name: "test", available: () => true,
-    describe: async () => JSON.stringify({ foods: aliments, dish: plat, readable: true, uncertainties: [] }) });
+  const sees = (foods, dish) => ({ name: "test", available: () => true,
+    describe: async () => JSON.stringify({ foods: foods, dish: dish, readable: true, uncertainties: [] }) });
 
   const cooked = await Vision.verify(Buffer.from("x"), crepes, data,
     { engine: sees(["pancakes", "plate", "butter"], "a stack of pancakes") });
@@ -1467,9 +1456,9 @@ test("images: the prompt stays short and names the cooked state", () => {
 
 test("vision: the DISH must match, not only the ingredients", async () => {
   const muffins = byId["banana-oat-muffins"];
-  const sees = (plat) => ({ name: "test", available: () => true,
+  const sees = (dish) => ({ name: "test", available: () => true,
     describe: async () => JSON.stringify({
-      foods: ["banana", "oats", "egg"], dish: plat, readable: true, uncertainties: [] }) });
+      foods: ["banana", "oats", "egg"], dish: dish, readable: true, uncertainties: [] }) });
 
   const oatmeal = await Vision.verify(Buffer.from("x"), muffins, data,
     { engine: sees("a bowl of oats with a raw egg") });
@@ -1483,9 +1472,9 @@ test("vision: the DISH must match, not only the ingredients", async () => {
 
 test("vision: the shape comes from the servings field too", async () => {
   const loafRecipe = byId["banana-bread"];
-  const sees = (plat) => ({ name: "test", available: () => true,
+  const sees = (dish) => ({ name: "test", available: () => true,
     describe: async () => JSON.stringify({
-      foods: ["banana", "wheat flour", "egg"], dish: plat, readable: true, uncertainties: [] }) });
+      foods: ["banana", "wheat flour", "egg"], dish: dish, readable: true, uncertainties: [] }) });
 
   const bowl = await Vision.verify(Buffer.from("x"), loafRecipe, data,
     { engine: sees("a bowl of porridge") });
@@ -1569,7 +1558,7 @@ test("barcode: a GTIN-14 carton code reaches the retail EAN-13 with its own chec
   assert(Barcode2.forms("10012345678902").indexOf("0012345678905") !== -1);
 });
 
-/* ---------- server: the fixes from the QA report (build 119) ---------- */
+/* ---------- the server: sign-in, limits, budget and product cache ---------- */
 
 /* A real instance on a free port, so what is tested is the wire, not the
  * functions behind it. Accounts and the product cache go to a folder the
@@ -1629,8 +1618,8 @@ test("server: a token older than the TTL no longer authenticates, a fresh one do
     tokens: {
       [h("old")]: { email: "x@y.z", issuedAt: Date.now() - S0._TOKEN_TTL_MS - 1000 },
       [h("fresh")]: { email: "x@y.z", issuedAt: Date.now() },
-      /* A token written in clear, from before hashing, must NOT authenticate:
-       * a copy of the file is no longer a copy of every session. */
+      /* A token stored in clear must not authenticate: only hashes are
+       * stored. */
       clear: { email: "x@y.z", issuedAt: Date.now() }
     }
   });
@@ -1952,9 +1941,8 @@ test("label: nothing to read is never safe", () => {
 });
 
 test("label: a may-contain warning is surfaced as caution, never hidden", () => {
-  /* A trace warning is information the parent decides on — it must not be
-   * swallowed by the unknown-ingredient branch, which is what the heading
-   * word "Ingredients:" used to trigger. */
+  /* A trace warning is for the parent to weigh: the heading "Ingredients:"
+   * must not send it to the unknown-ingredient branch. */
   const labels = ["ingredients: sucre, sel. Peut contenir des traces de lait.",
                "ingredients: sugar, salt. May contain traces of milk.",
                "sucre, sel. Peut contenir des traces de lait."];
@@ -2013,14 +2001,13 @@ test("standard: a duration alone satisfies rule 5, and taking off the heat is no
 });
 
 test("commission: no line repeats in a run, and every line has a hero ingredient", () => {
-  /* Eleven of fourteen rejections in one run were the same dish written
-   * again: the commission repeated its lines, and the model was never told
-   * what existed. */
+  /* The model is told what exists, and the commission never repeats a
+   * line, so the same dish is not written twice. */
   const r = Gaps.report(fullCorpus, data, { perRun: 20 });
-  const cles = r.brief.map((l) => l.categories[0] + "|" + l.ageMonths + "|" + l.avoids.join(",") + "|" + (l.hero || ""));
-  assert.equal(new Set(cles).size, cles.length, "a commission line repeats: " + cles.join(" ; "));
-  const sansVedette = r.brief.filter((l) => !l.universal && l.reason.startsWith("pool:") && !l.hero);
-  assert.equal(sansVedette.length, 0, "a pool line has no hero ingredient");
+  const keys = r.brief.map((l) => l.categories[0] + "|" + l.ageMonths + "|" + l.avoids.join(",") + "|" + (l.hero || ""));
+  assert.equal(new Set(keys).size, keys.length, "a commission line repeats: " + keys.join(" ; "));
+  const withoutHero = r.brief.filter((l) => !l.universal && l.reason.startsWith("pool:") && !l.hero);
+  assert.equal(withoutHero.length, 0, "a pool line has no hero ingredient");
 });
 
 test("prompt: the model is told what already exists and what this run wrote", () => {
@@ -2046,8 +2033,7 @@ test("bundle: the demo recipe ships with a body, a photo, and three allergens to
 });
 
 test("photos: every published card ships with a thumbnail, and both files answer", () => {
-  /* A client with no thumbnail downloaded two megabytes per row; the
-   * repository shipped none, because only a Mac script made them. */
+  /* Without a thumbnail, every row downloads the full photo. */
   const cat = read("../dist/catalogue.json");
   const withIt = cat.filter((c) => c.image);
   const missing = withIt.filter((c) => !c.thumb);
@@ -2069,9 +2055,8 @@ test("photos: a thumbnail is a valid PNG under 500 px on its long side", () => {
 });
 
 test("scanner: one lookup per form of the code, food only — no sibling databases", () => {
-  /* An unknown product cost five or six calls against a budget of twelve a
-   * minute shared by every parent; the three sibling databases hold nothing
-   * a child eats. */
+  /* The lookup budget is shared by every parent, and the sibling databases
+   * hold nothing a child eats. */
   const src = fs.readFileSync(path.join(__dirname, "..", "server", "server.js"), "utf8");
   assert(!/openbeautyfacts|openpetfoodfacts|openproductsfacts/.test(src), "a sibling database is still queried");
   const B = require(path.join(__dirname, "..", "engine", "barcode.js"));
@@ -2090,8 +2075,8 @@ test("scanner: the product seed ships in the repository and the cache answers fr
 });
 
 test("scanner: a single-ingredient label is a verdict, not unreadable", () => {
-  /* Quaker oats, "100% rolled oats", came back "Nothing to read"; the rule
-   * demanded two fragments. Peanuts alone is the verdict that matters. */
+  /* A single-ingredient label ("100% rolled oats", "peanuts") is read, not
+   * reported as empty. */
   const oats = readLabel("100% rolled oats", ["milk", "egg", "peanut"]);
   assert.equal(oats.status, "safe", "oats alone: " + oats.status + " — " + oats.message);
   const peanuts = readLabel("Peanuts", ["peanut"]);
@@ -2143,9 +2128,8 @@ test("server: a product carries the Open Food Facts attribution, cached or fresh
 });
 
 test("importer: a document with no licence field is quarantined, never imported", () => {
-  /* The adapters used to default to "see the provider's terms", which
-   * labelled team-written templates as third-party data and nearly cost
-   * four recipes at the legal audit. */
+  /* No default licence: a document without one is never labelled as
+   * third-party data. */
   const doc = readRoot("ingest/sources/mealdb-fixture.json");
   const unlicensed = Object.assign({}, doc); delete unlicensed.license;
   const tmp = path.join(require("os").tmpdir(), "nummly-nolicence-" + process.pid);
@@ -2169,8 +2153,8 @@ test("prompts: a dish named triangles is not mistaken for the framing", () => {
 });
 
 test("free window: fourteen meals and fourteen snacks, so two weeks never repeat", () => {
-  /* Seven free meals for a fourteen-day window meant every dish came back
-   * exactly seven days later — last week read as a copy of this one. */
+  /* Enough free meals that a dish never comes back exactly seven days
+   * later. */
   const pub = read("publishing.json");
   const cat = read("../dist/catalogue.json");
   const free = cat.filter((c) => pub.free.indexOf(c.id) !== -1);
@@ -2203,8 +2187,7 @@ test("keys: a BOM, CRLF, export or spaces never hide a key", () => {
 });
 
 test("preflight: its image count matches the cycle's, on the same corpus", () => {
-  /* The pre-flight read data/recipes.json alone and announced "3 images on
-   * 25 recipes" while the cycle went on to make 56 of 149. */
+  /* The pre-flight counts the corpus the way the cycle does. */
   const Images = require(path.join(__dirname, "..", "generation", "images.js"));
   const manifest = read("../generation/images/manifest.json");
   const expected = Images.toGenerate(fullCorpus, data, manifest).length;
@@ -2213,8 +2196,7 @@ test("preflight: its image count matches the cycle's, on the same corpus", () =>
 });
 
 test("prompts: the checker reads the same corpus the cycle photographs", () => {
-  /* It read data/recipes.json and the generated ones, never the imported:
-   * ten prompts went to the image engine unread. */
+  /* Imported recipes are checked too. */
   const { execFileSync } = require("child_process");
   const out = execFileSync(process.execPath,
     [path.join(__dirname, "..", "tools", "check-prompts.js")], { encoding: "utf8" });
@@ -2257,8 +2239,8 @@ test("vision: a hedge never rejects; a look-alike passes clean, the rest goes to
 
 test("vision: a look-alike the recipe holds is not an intruder, a real one still is", async () => {
   /* Coconut milk photographs as milk, sunflower seed butter as peanut
-   * butter, chickpea flour as breadcrumb: 46 of 56 photos were thrown out
-   * for describing the right ingredient with the commonest word. */
+   * butter, chickpea flour as breadcrumb: a look-alike the recipe holds
+   * warns, it does not reject. */
   const soup = byId["squash-and-coconut-soup"];
   const ok = await Vision.verify(Buffer.from("x"), soup, data,
     { engine: visionThatSees(["squash", "milk"]) });
@@ -2328,9 +2310,7 @@ test("age: the servable pool grows with the child, and a recipe's own content fo
 });
 
 test("ratings: the ranking is per age band and capped at fifteen", () => {
-  /* A parent of a nine-month-old wants what other parents of nine-month-olds
-   * cooked. Entries from before the band was recorded carry none and stay
-   * out — they cannot be attributed to an age. */
+  /* The ranking groups by age band; an entry with no band stays out. */
   const R = require(path.join(__dirname, "..", "server", "ratings.js"));
   assert.equal(R.TOP, 15, "the cap is not fifteen");
   assert.equal(R.ageBand(9), 9);
@@ -2341,9 +2321,8 @@ test("ratings: the ranking is per age band and capped at fifteen", () => {
 });
 
 test("weeks: the app fetches every day a locked week shows, never one less", () => {
-  /* The rail previews three days of a locked week; the fetch asked for two,
-   * and the third had no body — which reads as a padlock on a day the
-   * parent was told he could see. One constant now drives both. */
+  /* One constant drives both the days a locked week previews and the days
+   * the app fetches. */
   const fs2 = require("fs");
   const p = (f) => path.join(__dirname, "..", "ios", "App", "App", f);
   const models = fs2.readFileSync(p("Models/Models.swift"), "utf8");
@@ -2373,8 +2352,8 @@ test("vision: a smooth dish with no thing to name passes when the dish itself is
    * textures, the vision names nothing — and that must not reject it. */
   const r = fullCorpus.find((x) => /pur[ée]e|soup/i.test(x.name));
   if (!r) return;
-  const stub = (aliments, plat) => ({ name: "t", available: () => true,
-    describe: async () => JSON.stringify({ foods: aliments, readable: true, uncertainties: [], dish: plat }) });
+  const stub = (foods, dish) => ({ name: "t", available: () => true,
+    describe: async () => JSON.stringify({ foods: foods, readable: true, uncertainties: [], dish: dish }) });
   const ok = await Vision.verify(Buffer.from("x"), r, data, { engine: stub([], "a bowl of " + r.name.toLowerCase()) });
   assert.equal(ok.ok, true, "an empty list with the dish recognised was rejected: " + ok.errors.join(" / "));
   const nothing = await Vision.verify(Buffer.from("x"), r, data, { engine: stub([], null) });

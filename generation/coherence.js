@@ -32,19 +32,14 @@ function totalForRoles(recipe, catalogue, roles) {
   }, 0);
 }
 
-/* Word boundaries are mandatory: “fourchette” contains “four”. A checker
- * that cries wolf gets ignored, so it has to be exact. */
-/* Recipe steps are English now, but partner feeds and older content may still
- * be French. Both vocabularies are kept: a checker that only understands one
- * language would silently stop catching anything in the other. */
+/* English and French vocabularies: a partner feed may be in French. Word
+ * boundaries matter: "fourchette" contains "four". */
 const OVEN_WORDS = ["oven", "bake~", "baking sheet", "roast~", "broil~",
                     "four", "fours", "enfourn~", "gratin~", "plaque", "plaques", "moule", "moules"];
 const SIMMER_WORDS = ["simmer~", "boil~", "reduce~", "poach~",
                       "mijot~", "frémi~", "fremi~", "bouill~", "réduir~", "reduir~", "ébullition"];
 const REST_WORDS = ["refrigerat~", "chill~", "rest~", "set~", "overnight", "in the fridge",
                     "réfrigér~", "refriger~", "repos~", "fig~", "au froid", "toute la nuit", "au frais"];
-const COOK_WORDS = ["cook~", "sear~", "brown~", "sauté~", "saute~", "fry~", "steam~", "grill~", "stir-fry",
-                    "cuire", "cuis~", "saisir", "dorer", "rissol~", "sauter", "poêl~", "poel~", "vapeur"];
 
 function contains(txt, words) {
   return words.some(function (m) {
@@ -70,9 +65,7 @@ function verify(recipe, data) {
   const txt = stepsText(recipe);
   const txtNorm = normalise(txt);
 
-  /* 1. Every ingredient has to appear somewhere in the steps. An ingredient
-   *    listed but never used is the number one flaw in generated recipes —
-   *    and it only shows up while cooking, never before. */
+  /* 1. Every ingredient has to appear somewhere in the steps. */
   /* "the dry ingredients", "the rest": a legitimate catch-all. When it is
    * present, each ingredient no longer has to be named individually. */
   const collective = /(les |tous les |le reste des )?(ingr[ée]dients|secs|humides)\b|le reste\b|tout le reste/.test(txt);
@@ -85,10 +78,8 @@ function verify(recipe, data) {
       const words = name.split(/[\s,]+/).filter(function (w) { return w.length > 3; });
       /* Short names (egg, garlic, salt, rice) have no long word: match the
        * whole name with boundaries, plural tolerated. */
-      /* A cook writes "add the vegetables", not "add the zucchini, the
-       * spinach and the cheddar". A family term covers its role. */
-      /* The family terms cover both languages: a French partner feed must
-       * still be understood. */
+      /* A family term ("the vegetables") covers its role, in English or
+       * French. */
       const families = {
         vegetable: ["vegetable", "veggie", "legume"],
         fruit: ["fruit"],
@@ -112,9 +103,8 @@ function verify(recipe, data) {
       if (coveredByFamily) return;
       const targets = words.length ? words : [name];
       const named = targets.some(function (w) {
-        /* Stem plus tolerated suffix. The suffix was calibrated on French
-         * (chapelure = chapel + ure); English compounds are longer
-         * (breadcrumbs = breadc + rumbs) and were slipping past. */
+        /* A six-letter stem plus up to eight more letters, long enough for
+         * English compounds such as breadcrumbs. */
         const stem = w.length > 6 ? w.slice(0, 6) : w;
         return new RegExp("(^|[^a-z])" + stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[a-z]{0,8}([^a-z]|$)")
           .test(txtNorm);
@@ -127,8 +117,8 @@ function verify(recipe, data) {
   else if (neverNamed.length)
     warnings.push("ingredient unclear in the steps: " + neverNamed.join(", "));
 
-  /* 2. Liquid to absorbent ratio. A batter with three times more liquid than
-   *    flour does not hold — you can see that without turning on the oven. */
+  /* 2. Liquid to absorbent ratio: a batter with three times more liquid than
+   *    flour does not hold. */
   const liquid = totalForRoles(recipe, catalogue, ["liquid", "dairy"]);
   const absorbent = totalForRoles(recipe, catalogue, ["flour", "binder"]);
   const baked = contains(txt, OVEN_WORDS);
@@ -147,8 +137,7 @@ function verify(recipe, data) {
 
   /* 4. The stated time has to hold up against what the steps describe. */
   const minutes = [];
-  /* Bilingual on purpose: "20 à 25 minutes" and "20-25 minutes" both parse.
-   * The French words stay so a Quebec partner feed keeps being understood. */
+  /* "20-25 minutes", or the French "20 à 25 minutes", both parse. */
   const re = /(\d{1,3})\s*(?:à|-)?\s*(\d{1,3})?\s*minutes?/g;
   let m;
   while ((m = re.exec(txt))) minutes.push(Number(m[2] || m[1]));
@@ -166,13 +155,11 @@ function verify(recipe, data) {
   const total = recipe.ingredients.reduce(function (s, u) { return s + toMl(u, catalogue); }, 0);
   /* "500 ml" is not 500 servings: a number counts only when a serving
    * word follows it, never a volume unit. */
-  /* Yield words, both languages. A partner feed may say "10 galettes" where
-   * ours says "10 patties" — both have to be recognised as piece yields. */
+  /* Piece yields, in English or French ("10 patties", "10 galettes"). */
   const mp = /(\d+)\s*(servings?|portions?|muffins?|patties?|galettes?|nuggets?|croquettes?|meatballs?|boulettes?|bars?|barres?|cookies?|biscuits?|cr[eê]pes?|glasses?|verres?|loaf|loaves|pains?|slices?|parts?|bites?|boules?|mini)/i
     .exec(recipe.servings || "");
   const nPortions = mp ? Number(mp[1]) : null;
-  /* A meatball is not a serving: piece yields have their own scale, or the
-   * check cries wolf on every recipe. */
+  /* Piece yields have their own scale: a meatball is not a serving. */
   const inPieces = mp ? !/portions?|parts?/i.test(mp[2]) : false;
   if (nPortions && total > 0) {
     const perUnit = total / nPortions;
@@ -189,7 +176,7 @@ function verify(recipe, data) {
     return rolesOf(u, catalogue).indexOf("protein") !== -1 &&
       ["chicken", "ground_turkey", "white_fish", "salmon", "shrimp"].indexOf(u.id) !== -1;
   });
-  /* Bilingual on purpose: partner feeds still arrive in French. */
+  /* English and French, for partner feeds. */
   const COOKING = /cook|bak|roast|broil|sear|brown|saut|fry|steam|grill|simmer|boil|poach|stir-fry|heat|warm|oven|cui[ts]?|cuire|cuisson|dor[ei]|saisi|mijot|enfourn|au four|po[êe]l|r[ôo]tir|vapeur|revenir|revenu|rissol|chauff|bouill|fr[ée]mi|[ée]bullition|braiser|sauter/;
   if (rawProteins.length && !COOKING.test(txtNorm))
     errors.push("raw protein with no cooking step");

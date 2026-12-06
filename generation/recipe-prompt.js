@@ -22,9 +22,8 @@ function ingredientTable(catalogue, ids) {
 
 function build(brief, data, context) {
   context = context || {};
-  /* What already exists, and what this very run has just written: the model
-   * was never told, so it reinvented the same sweet-potato bites three times
-   * in one run and eleven times against the pool. */
+  /* What exists already, plus what this run has written, so the model does
+   * not reinvent the same recipe. */
   const taken = (context.existing || []).concat(context.writtenThisRound || []);
   const catalogue = data.catalogue;
   const base = data.base;

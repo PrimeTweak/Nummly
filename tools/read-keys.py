@@ -1,11 +1,8 @@
 #!/usr/bin/env python3
 """Prints NAME=value for each assignment in a key file, one per line.
 
-The shell used to `source` these files directly, which executes them: a
-UTF-8 BOM — three invisible bytes TextEdit adds — turned the first line
-into a command that failed and aborted the whole file, so a key sitting
-right there read as missing. Read here as data, decoded with utf-8-sig so
-the BOM is dropped by the decoder itself.
+The file is read as data, never sourced, and decoded with utf-8-sig so a
+BOM added by a text editor is dropped.
 """
 
 import re

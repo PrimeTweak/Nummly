@@ -23,8 +23,7 @@ const a = (n) => args.indexOf(n) !== -1;
 const val = (n, d) => { const x = args.find((v) => v.startsWith(n + "=")); return x ? x.split("=")[1] : d; };
 
 
-/* Batches are weekly since the rolling window: the cycle publishes into
- * the current week, not into a month. */
+/* Batches are weekly: the cycle publishes into the current week. */
 function title(t) { console.log("\n" + t + "\n" + "─".repeat(t.length)); }
 
 /* Products the live server found since the last cycle, folded into the
@@ -62,9 +61,8 @@ async function pullProductsSeen() {
   } catch (e) { console.log("  products seen: " + e.message + " — skipped"); }
 }
 
-/* Every rejected draft is kept with its reasons. A rejection that is only
- * printed cannot be audited, and the validator cannot be tuned without a
- * corpus of what it refused. Last two hundred, newest first. */
+/* Every rejected draft is kept with its reasons, the last two hundred,
+ * newest first, so the validator can be audited and tuned. */
 const REJECTED_FILE = path.join(__dirname, "..", "data", "generated", "rejected.json");
 function keepRejected(rec, brief, errors) {
   let entries = [];
@@ -125,8 +123,8 @@ async function recipeCycle(data, options) {
       if (outOfCredit) { console.log("skipped — no credit"); continue; }
       const output = await engine.draft(prompt);
       output.forEach(function (rec) {
-        /* Ids are keys: ASCII, lowercase, hyphens. An accent the model
-         * slipped in is normalised rather than refused. */
+        /* Ids are keys: ASCII, lowercase, hyphens. An accent is normalised
+         * rather than refused. */
         if (rec && typeof rec.id === "string") {
           rec.id = rec.id.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
             .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -136,8 +134,8 @@ async function recipeCycle(data, options) {
       console.log(output.length + " written");
     } catch (e) {
       console.log("failed: " + e.message);
-      /* An empty balance refuses every call the same way: stop after the
-       * first rather than hammer thirty more, and say what to do. */
+      /* An empty balance refuses every call: stop after the first and say
+       * what to do. */
       if (/credit balance|insufficient|billing/i.test(e.message)) {
         outOfCredit = true;
         console.log("");
@@ -206,10 +204,9 @@ async function recipeCycle(data, options) {
  * and PHOTOS-REDO. */
 async function photograph(p, recipe, data, mImage, mVision) {
   let img;
-  /* SQUARE, and that is the whole point: FLUX schnell is trained square,
-   * and forcing a 3:2 frame through the API degrades the render. */
-  /* Draw Things renders one image at a time: a socket dropping between two
-   * of nineteen requests says nothing about the prompt, so it gets a retry. */
+  /* Square: FLUX schnell is trained square, and a 3:2 frame degrades the
+   * render. */
+  /* A dropped socket says nothing about the prompt, so it gets a retry. */
   const imageSpec = {
     prompt: p.prompt, negative: p.negative,
     width: Number(process.env.DRAWTHINGS_WIDTH || 1408),
@@ -229,16 +226,13 @@ async function photograph(p, recipe, data, mImage, mVision) {
   }
   if (!img) return { error: networkError ? networkError.message : "unknown" };
 
-  /* Draw Things has one renderer; firing the next call the instant the last
-   * byte arrives gives it no room, and that is one of the three
-   * explanations for a socket dropping mid-batch. */
+  /* Draw Things has one renderer: a pause between calls gives it room. */
   await new Promise(function (r) { setTimeout(r, 3000); });
 
   let verdict = await Vision.verify(img.bytes, recipe, data, { engine: mVision, mimeType: "image/png" });
 
-  /* Framing: a dish that starts past START_MAX sits inside the hero's
-   * title. Draw Things ignores the prompt on this, so a second draw is
-   * the real fix — it lands elsewhere two times in three. */
+  /* Framing: a dish that starts past START_MAX sits under the hero's
+   * title. The prompt cannot fix it; a second draw usually does. */
   function startsTooLow(bytes) {
     const tmp = path.join(require("os").tmpdir(), "nummly-framing-" + process.pid + ".png");
     fs.writeFileSync(tmp, bytes);
@@ -313,7 +307,7 @@ async function cycleImages(data, options) {
   /* The convention, before any image is paid for: reading the prompts takes
    * milliseconds. */
   /* A prompt outside the convention sets its recipe aside, by name; the
-   * rest are photographed. One drifted prompt used to stop a hundred. */
+   * rest are photographed. */
   let setAside = [];
   try {
     require("child_process").execFileSync(process.execPath,
@@ -329,9 +323,7 @@ async function cycleImages(data, options) {
 
   console.log("  image engine: " + mImage.name + (mImage.name === "simulated" ? "  (no engine — placeholder files)" : ""));
 
-  /* A simulated run is not a run: the fallback exists so the cycle can be
-   * tested offline, and it wrote 37 files of coloured rectangles on a real
-   * run. */
+  /* The simulated engine is for offline tests only: a real run refuses it. */
   if (mImage.name === "simulated" && !process.env.ACCEPT_SIMULATED) {
     console.log("");
     console.log("  STOPPED — NO IMAGE ENGINE");
@@ -349,9 +341,8 @@ async function cycleImages(data, options) {
   console.log("  vision check: " + mVision.name + (mVision.name === "absent" ? "  (no vision — everything will be rejected)" : ""));
 
   const limit = Number(val("--max", steps.length));
-  /* Images live at the root, in images/: that is what the client's /images/
-   * URL resolves to on the server. Written anywhere else, they gave a silent
-   * 404 and the drawing for good. */
+  /* Images live at the root, in images/: the app's /images/ URL resolves
+   * there on the server. */
   const folder = path.join(root, "images");
   fs.mkdirSync(folder, { recursive: true });
 
@@ -365,8 +356,8 @@ async function cycleImages(data, options) {
   const toMake = steps.filter(function (p) {
     return setAside.indexOf(p.id) < 0 && settled.indexOf(p.id) < 0;
   });
-  /* Past ten attempts, a rejection rate above two thirds stops the run:
-   * a prompt or a threshold has drifted, and a night of that is waste. */
+  /* Past ten attempts, a rejection rate above two thirds stops the run: a
+   * prompt or a threshold has drifted. */
   let attempts = 0, rejections = 0;
   for (const p of toMake.slice(0, limit)) {
     if (attempts >= 10 && rejections / attempts > 0.66) {
@@ -386,9 +377,8 @@ async function cycleImages(data, options) {
     const img = made.img, verdict = made.verdict;
 
     if (!verdict.ok) {
-      /* Otherwise a rejection is a sentence with nothing behind it: "no
-       * ingredient recognisable" reads the same whether the model drew the
-       * wrong dish or the API returned a broken render. */
+      /* The rejected image is kept in images/rejected, so a rejection can be
+       * checked: the wrong dish, or a broken render. */
       const rejectedFolder = path.join(root, "images", "rejected");
       fs.mkdirSync(rejectedFolder, { recursive: true });
       const filePath = path.join(rejectedFolder, p.id + ".png");
@@ -441,17 +431,16 @@ async function cycleImages(data, options) {
     const entry = manifest[p.id];
     History.update(function (ledger) { History.recordLive(ledger, p.id, entry, img.bytes); });
 
-    /* The manifest is written AFTER EACH image, not at the end: an image left
-     * out of it is invisible to publishing, and the next run remakes it. Read
-     * again first, so a choice made on the review page meanwhile stays. */
+    /* The manifest is written after each image, read again first so a
+     * choice made on the review page meanwhile stays. */
     fs.mkdirSync(path.join(root, "generation", "images"), { recursive: true });
     try { manifest = read("generation/images/manifest.json"); } catch (e) { manifest = {}; }
     manifest[p.id] = entry;
     write("generation/images/manifest.json", manifest);
   }
 
-  /* Files on disk the manifest does not know about: leftovers from an
-   * interrupted run. Said out loud rather than left to guesswork. */
+  /* Files on disk the manifest does not know: leftovers of an interrupted
+   * run, listed. */
   const declared = new Set(Object.values(manifest).map(function (e) { return e.file; }));
   let orphans = [];
   try {
@@ -516,8 +505,8 @@ async function run() {
     console.log("     double-click PHOTOS-REVIEW.command");
   }
   if (imageLog && imageLog.photosToReview) {
-    console.log("  " + imageLog.photosToReview + " published but flagged — five minutes of your eyes:");
-    console.log("     node tools/photos-to-review.js");
+    console.log("  " + imageLog.photosToReview + " published but flagged by the check:");
+    console.log("     PHOTOS-REVIEW.command lists them first, with Redo");
   }
   const flagged = (recipeLog && recipeLog.toReview.length) || 0;
   if (flagged) console.log("  flagged: " + flagged + " recipe(s) carry a warning");
@@ -535,8 +524,7 @@ async function run() {
       : 0;
 
     let entries = 0;
-    /* Named, not just counted: a number that does not match tells you
-     * nothing about which recipe to look at. */
+    /* Each mismatch is named, not just counted. */
     const orphans = [];      /* manifest says done, file is not there */
     const unpublished = [];    /* manifest says done, catalogue has no image */
     try {

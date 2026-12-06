@@ -1,4 +1,5 @@
-/* The JSON does not carry it, or carries it under another name. */
+/* Checks that the Swift models decode the published JSON: every required
+ * field present, every enum value declared, the bridge names in agreement. */
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -11,8 +12,8 @@ const swift = fs.readFileSync(path.join(root, "ios/App/App/Models/Models.swift")
  * nested enum or a CodingKeys block are skipped — they are not stored
  * properties. */
 function fieldsOf(structName) {
-  /* Match to the FIRST closing brace at column 0, and stop at the next
-   * top-level declaration — otherwise two adjacent structs bleed into one. */
+  /* Up to the first closing brace at column 0, so two adjacent structs never
+   * read as one. */
   const start = swift.search(new RegExp("^struct\\s+" + structName + "\\b", "m"));
   if (start === -1) return null;
   const after = swift.slice(start);
@@ -21,8 +22,8 @@ function fieldsOf(structName) {
   let body = after.slice(after.indexOf("{") + 1, end);
   body = body.replace(/enum\s+CodingKeys(?:.|\n)*?\n\s*\}/g, "");
   const out = [];
-  /* Only STORED properties are decoded. A computed one is followed by "{" on
-   * the same line or the next, and carries no value from the JSON. */
+  /* Only stored properties are decoded; a computed one is followed by "{" on
+   * the same line or the next. */
   const lines = body.split("\n");
   lines.forEach(function (line, idx) {
     const f = line.match(/^\s*(?:let|var)\s+(\w+)\s*:\s*(.+)$/);
@@ -50,8 +51,7 @@ function catalogueCard() {
   catch (e) { const c = Object.assign({}, corpus[0]); delete c.ingredients; delete c.steps; return c; }
 }
 
-/* Every distinct shape a `source` object takes across the corpus: one bad
- * key in one of them once emptied the whole catalogue on the phone. */
+/* Every distinct shape a `source` object takes across the corpus. */
 function sourceShapes() {
   const seen = {}; const out = [];
   let all = corpus.slice();
@@ -68,8 +68,6 @@ function sourceShapes() {
 const CASES = [
   { struct: "ReferenceTables", sample: base, label: "base.json" },
   { struct: "Allergen", sample: base.allergens[0], label: "allergen" },
-  { struct: "TextureStage", sample: base.stages[0], label: "stage, with note" },
-  { struct: "TextureStage", sample: base.stages[base.stages.length - 1], label: "stage, no note" },
   { struct: "IngredientDefinition", sample: catalogue[firstIngredientKey], label: "ingredient" },
   { struct: "Recipe", sample: corpus[0], label: "recipe" },
   { struct: "Recipe", sample: catalogueCard(), label: "catalogue card", defaulted: ["ingredients", "steps"] },
@@ -92,9 +90,8 @@ CASES.forEach(function (c) {
   });
 });
 
-/* Enum raw values: this is the case a field-by-field check cannot see: the
- * property is present, the type is right, and an unrecognised value falls
- * back to `unknown`. */
+/* Enum raw values: an unrecognised value would decode, silently, as
+ * `unknown`. */
 function enumValues(enumName) {
   const m = swift.match(new RegExp("enum\\s+" + enumName + "[^{]*\\{((?:.|\\n)*?)\\n\\}"));
   if (!m) return null;
@@ -198,16 +195,14 @@ if (!statusBlock) {
   });
 }
 
-/* A swift field that matches nothing in the data: `Recipe.lot` decoded to nil
- * on every recipe because the published field is called `batch`. */
+/* An optional Swift field that matches nothing in the data: a rename that
+ * reached one side only decodes to nil everywhere. */
 (function orphanFields() {
   var swiftPath = path.join(__dirname, "..", "ios/App/App/Models/Models.swift");
   if (!fs.existsSync(swiftPath)) return;
 
   var swift = fs.readFileSync(swiftPath, "utf8");
-  /* `struct Recipe[^{]*` also matched RecipeIngredient, so a field that is
-   * perfectly valid there was reported as orphaned. The word boundary keeps
-   * it to the type we mean. */
+  /* The boundary keeps the match on Recipe, not RecipeIngredient. */
   var block = swift.match(/struct Recipe(?![A-Za-z])[^{]*\{([\s\S]*?)\n\}/);
   if (!block) return;
 
@@ -217,10 +212,9 @@ if (!statusBlock) {
     if (m[2].slice(-1) === "?") fields.push(m[1]);
   }
 
-  /* Filled by the app, the ratings endpoint or an optional pipeline step —
-   * `thumb` appears once PHOTOS-SHRINK.command has run — never by the corpus. */
-  var localOnly = ["source", "image", "imageReviewed", "stepsOriginal",
-                "votes", "average", "myRating", "thumb"];
+  /* Filled by publishing, the ratings endpoint or PHOTOS-SHRINK.command, never
+   * by the corpus. */
+  var localOnly = ["source", "image", "votes", "average", "myRating", "thumb"];
   var seen = {};
 
   function scan(f) {

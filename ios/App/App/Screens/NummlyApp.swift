@@ -13,17 +13,13 @@ struct NummlyApp: App {
         WindowGroup {
             RootView()
                 .environment(app)
-                /* nil hands the decision back to iOS, which is the default:
-                 * the parent already chose light or dark once, at the system
-                 * level, and an app that ignores that is an app that. */
-                /* Not preferredColorScheme: it cannot return to Auto once
-                 * set, and sheets do not inherit it. See ThemeWindow.swift. */
+                /* Applied per window, not with preferredColorScheme: that one
+                 * cannot return to Auto and sheets do not inherit it. */
                 .appTheme(app.theme)
                 .tint(Tone.brand)
                 .task { await app.start() }
-                /* Midnight and the return from background: the day marker and
-                 * the hero were the ones from the last launch until the app
-                 * was killed. A meal app has to follow the calendar. */
+                /* Back from the background or past midnight, the day marker
+                 * and the hero follow the calendar. */
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { app.refreshPlan() }
                 }
@@ -39,9 +35,7 @@ struct NummlyApp: App {
 struct RootView: View {
     @Environment(AppState.self) private var app
     @State private var tab = 0
-    /* No path and no sheet here: a sheet at the root never appeared at all —
-     * a TabView on iOS 26 owns the system bar, and a sheet it presents
-     * competes with it. */
+    /* No path and no sheet at the root: each tab owns its own (TabStack). */
 
     /// True until the launch animation has had time to play.
     @State private var launchPlayed = false
@@ -66,8 +60,7 @@ struct RootView: View {
         .animation(.soft(0.32), value: showLaunch)
         .task {
             /* Long enough for the bite, Miette's landing and her first wave,
-             * short enough that nobody waits on it. Measured against the
-             * timings in Mark.swift, not guessed. */
+             * as timed in Mark.swift. */
             try? await Task.sleep(for: .milliseconds(1500))
             launchPlayed = true
         }
@@ -77,13 +70,13 @@ struct RootView: View {
     private var tabs: some View {
         TabView(selection: $tab) {
             Tab("Recipes", systemImage: "fork.knife", value: 0) {
-                TabStack { RecipesScreen(tab: $tab) }
+                TabStack { RecipesScreen() }
             }
             Tab("Shopping", systemImage: "cart", value: 1) {
                 TabStack { ShoppingScreen() }
             }
             Tab("Scan", systemImage: "barcode.viewfinder", value: 2) {
-                TabStack { ScannerScreen(tab: $tab) }
+                TabStack { ScannerScreen() }
             }
             Tab("Family", systemImage: "person.2", value: 3) {
                 TabStack { SettingsScreen() }
@@ -91,9 +84,7 @@ struct RootView: View {
             /* The search role gives the separated island for free, and iOS
              * owns its transition into a field. */
             Tab(value: 4, role: .search) {
-                /* Its own path: `navigate` is injected on the TabView, above
-                 * every stack, so a route appended from the search tab landed
-                 * in the Recipes stack — which is not on screen. */
+                /* Its own stack, so a recipe opened from Search opens here. */
                 TabStack { SearchScreen() }
             }
         }
@@ -106,14 +97,11 @@ struct RootView: View {
 private struct TabStack<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
-    /// This tab's own stack: a single path at the root sent a search result
-    /// into the Recipes stack: nothing appeared, and the recipe was waiting in
-    /// another tab when the parent switched.
+    /// This tab's own stack, so a push lands in the tab on screen.
     @State private var path = NavigationPath()
 
-    /// This tab's own sheet: a sheet on a TabView is presented BY the TabView,
-    /// which on iOS 26 also owns the system bar — the two compete and neither
-    /// wins.
+    /// This tab's own sheet: one presented by the TabView competes with the
+    /// system bar.
     @State private var sheet: AppSheet?
 
     /// The recipe opened from its photo, which zooms out of it; nil for a
@@ -163,8 +151,8 @@ private struct RouteDestination: View {
                                    firstName: app.activeProfile.firstName)
                     .modifier(ZoomDestination(id: id))
             } else {
-                /* A saved or linked recipe can leave the catalogue between
-                 * two batches. Said, rather than a blank page. */
+                /* A saved or linked recipe can leave the catalogue: said, rather
+                 * than a blank page. */
                 EmptyState(symbol: "fork.knife",
                            title: "This recipe has moved on",
                            message: "It is no longer in this week's recipes. The ones planned for this week are on the Recipes tab.")
@@ -215,8 +203,6 @@ struct FatalErrorScreen: View {
         .background(Tone.canvas.ignoresSafeArea())
     }
 }
-
-// MARK: - Guided onboarding
 
 // MARK: - Age picker
 
@@ -303,8 +289,7 @@ struct AgePicker: View {
 
 // MARK: - Navigation
 
-/// Pushes a route onto the one stack: with a single stack it only has to say
-/// where it wants to go.
+/// Pushes a route onto the stack of the tab on screen.
 struct NavigateAction {
     let push: (Route) -> Void
     func callAsFunction(_ route: Route) { push(route) }

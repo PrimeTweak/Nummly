@@ -31,9 +31,8 @@ function normalise(code) {
 
 /* --------------------------------------------------------------- CSV reader */
 
-/* USDA ships CSV with quoted fields that contain commas and doubled quotes.
- * A split on "," loses half the ingredient statements, which are exactly the
- * field this pack exists for. */
+/* USDA's CSV has quoted fields holding commas and doubled quotes, so a
+ * plain split on "," would cut ingredient statements. */
 function parseCSVLine(line) {
   const out = [];
   let field = "";

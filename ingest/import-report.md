@@ -7,12 +7,12 @@ Imported: **10** · Quarantined: **3**
 | Recipe | Source | Min. age | Confidence |
 |---|---|---|---|
 | Chicken couscous | mealdb-demo | 9 months | exact |
-| Creamy shrimp and pea risotto | partenaire-qc | 12 months | to review (partial matches) |
-| Soft apricot granola | partenaire-qc | 12 months | exact |
-| Mild chicken quesadillas | partenaire-qc | 12 months | exact |
-| Tomato alphabet soup | partenaire-qc | 9 months | to review (partial matches) |
-| Crispy tofu with sweet maple sauce | partenaire-qc | 12 months | exact |
-| Carrot and maple muffins | partenaire-qc | 6 months | exact |
+| Creamy shrimp and pea risotto | partner-qc | 12 months | to review (partial matches) |
+| Soft apricot granola | partner-qc | 12 months | exact |
+| Mild chicken quesadillas | partner-qc | 12 months | exact |
+| Tomato alphabet soup | partner-qc | 9 months | to review (partial matches) |
+| Crispy tofu with sweet maple sauce | partner-qc | 12 months | exact |
+| Carrot and maple muffins | partner-qc | 6 months | exact |
 | Creamy salmon pasta | spoonacular-demo | 9 months | exact |
 | Banana oat pancakes | spoonacular-demo | 6 months | to review (partial matches) |
 | Vegetable fried rice | spoonacular-demo | 9 months | exact |

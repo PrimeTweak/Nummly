@@ -1,7 +1,6 @@
-/* Makes a new generation of the photos asked for: the ones marked Redo on
- * the review page, then every photo made with an older engine. Nothing
- * reaches the app here; each new photo waits for the review page. Stopped
- * at any point, the next run carries on where it was. */
+/* Makes new photos for the recipes marked Redo on the review page, then for
+ * photos from an older engine. Each waits for review; nothing reaches the app
+ * here, and a stopped run resumes where it was. */
 "use strict";
 const fs = require("fs");
 const path = require("path");

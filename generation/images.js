@@ -1,5 +1,5 @@
-/* Image models are trained overwhelmingly on English captions. Imperfection
- * is what makes a photo believable. */
+/* Builds the photo prompt for a recipe and checks the photo manifest. The
+ * prompt is in English, the language image models are trained on. */
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -7,15 +7,8 @@ const crypto = require("crypto");
 const root = path.join(__dirname, "..");
 const read = (p) => JSON.parse(fs.readFileSync(path.join(root, p), "utf8"));
 
-/* Short on purpose. A 700-character style buries the subject: FLUX weighs the
- * whole prompt, so twenty adjectives about lighting compete with the two words
- * that say what the dish is. The subject leads, the style supports. */
-/* A model gives you what you NAME, and nothing here named a single concrete
- * imperfection — so it produced a clean dish, centred, wiped, lit evenly. */
-/* No furniture named: "Worn wooden table" and "one corner of the table
- * visible" are what pulled the camera back far enough to include a room. */
-/* Where it sits, and what is behind it: named without a distance it became
- * the subject; named WITH one it is depth. */
+/* Where the dish sits and what blurs behind it. No furniture is named:
+ * furniture pulls the camera back into the room. */
 const SURFACES = [
   "on a honed marble counter, warm wood cabinetry blurred behind",
   "on a pale oak worktop, a softly lit kitchen falling away behind",
@@ -23,21 +16,15 @@ const SURFACES = [
   "on a light concrete counter, the warm blur of a kitchen behind"
 ];
 
-/* No light here: saying it twice cost 50 characters and pushed three prompts
- * over the 500 limit — where the clause that gets dropped is this one, the
- * style. */
+/* Short, and without light (MOMENTS carries it): the prompt stays under
+ * 500 characters, past which the style is what the model drops. */
 const STYLE = [
   "candid home photo, handheld",
   "shallow depth of field, 85mm macro"
 ].join(", ");
 
-/* Two of these are drawn per recipe. More than two and the picture starts to
- * look staged in a different way — deliberately messy, which reads as fake
- * just as fast. */
-/* ONE mark per recipe, and short: one concrete imperfection does the work. */
-/* "One piece broken open" earns its place twice: it is the imperfection that
- * says a person was here, AND it is the only way to show the crumb — which is
- * what tells a parent whether their own batch came out right. */
+/* One named imperfection per recipe, so the photo looks taken, not styled.
+ * A piece broken open also shows the crumb. */
 const IMPERFECTIONS = [
   "one broken open so the crumb shows",
   "one cut in half, the inside facing the camera",
@@ -48,10 +35,8 @@ const IMPERFECTIONS = [
   "the dish a little to one side"
 ];
 
-
-/* Close: every framing now states the distance, and every one is close. */
-/* Each framing states the distance and where the dish sits; the hero's
- * title covers the lower third. Checked by tools/framing.js. */
+/* Each framing is close, states the distance and keeps the dish high: the
+ * hero's title covers the lower third. Checked by tools/framing.js. */
 const FRAMINGS = [
   "close-up from 30 cm, the dish high in frame",
   "three-quarter from 40 degrees, very close, the dish high in frame",
@@ -59,8 +44,7 @@ const FRAMINGS = [
   "low eye-level, close to the crumb, the dish high in frame"
 ];
 
-/* Warm and directional, all three: the model got opposite instructions, and
- * the flat grey windowsill in the first muffin photo is what that looks like. */
+/* The light: warm and directional in all three. */
 const MOMENTS = [
   "warm light raking across from the left, deep soft shadows",
   "warm light from behind and to the side, the edges glowing",
@@ -72,11 +56,9 @@ const NEGATIVE = [
   "no watermark", "no people", "no hands", "no faces",
   "no polished silverware", "no black background", "no studio lighting",
   "no artificial steam", "no garnish that is not listed",
-  /* The catalogue tells: these are what made every render look bought
-   * rather than baked. */
+  /* What makes a render look bought rather than baked. */
   "not a cookbook photo", "no food styling", "no perfect symmetry",
-  /* The framing stops the room, not these: naming furniture pulled the camera
-   * back only because nothing said how close to stand. */
+  /* Keeps the camera close. */
   "not shot from across a room", "no wide shot", "no empty space around the dish",
   "no blown-out highlights", "no bare wall behind the dish",
   "no cluttered background", "no visible room corners",
@@ -86,8 +68,8 @@ const NEGATIVE = [
   "oversaturated", "plastic looking", "cgi", "illustration", "cartoon"
 ].join(", ");
 
-/* English ingredient names. This is presentation, not safety data — allergens
- * are still derived from the catalogue. */
+/* Ingredient names for the prompt. Presentation only: allergens always come
+ * from the catalogue. */
 const PHOTO_NAMES = {
   wheat_flour: "wheat flour", oat_flour: "oat flour", rice_flour: "rice flour",
   chickpea_flour: "chickpea flour", gf_flour_blend: "gluten-free flour blend",
@@ -133,22 +115,14 @@ const PHOTO_NAMES = {
   baking_soda: "baking soda", unsalted_broth: "chicken broth", water: "water"
 };
 
-/* The KIND of dish is described rather than the title translated: a title
- * rendered word for word produces awkward prompts. */
-/* The categories are English in the data now; the French keys were left over
- * from before the conversion and every recipe fell through to the generic
- * fallback. */
+/* The kind of dish, by category. */
 const DISH_TYPES = {
   "Breakfast": "breakfast", "Meal": "meal",
   "Snack": "snack", "Dessert": "dessert"
 };
 
-/* How the dish is PRESENTED, read off the servings field: the servings field
- * already carries the answer — "12 muffins", "10 patties", "1 loaf" — so the
- * shape and the vessel are derived from it. */
-/* How many, and how close: a count belongs in the presentation, because it is
- * the presentation: three muffins photographed close say more about the
- * recipe than twelve photographed from across a room. */
+/* How the dish is presented, read off the servings field ("12 muffins",
+ * "1 loaf"): a small count, photographed close. */
 const PRESENTATION = [
   [/muffins?/i,             "three muffins in paper liners, close together"],
   [/cr[e\u00ea]pes?|pancakes?/i, "a short stack of three pancakes"],
@@ -169,14 +143,12 @@ function presentationFor(recipe) {
   for (let i = 0; i < PRESENTATION.length; i++) {
     if (PRESENTATION[i][0].test(p)) return PRESENTATION[i][1];
   }
-  /* The fallback needs a count too: it also named a table, which is the word
-   * that pulled the camera back in the first place. */
+  /* The fallback names a count too, and no table. */
   return "one shallow bowl, filled to the rim";
 }
 
-/* Keyed on the catalogue's allergen ids. They were French — lait, ble — and
- * the catalogue says milk, wheat, so no exclusion ever matched: the model
- * breaded four wheat-free patties by reflex. */
+/* What the image must not show for each avoided allergen, by catalogue id:
+ * a model breads or glazes by reflex otherwise. */
 const EXCLUSIONS = {
   milk: "no cheese, cream or white sauce",
   egg: "no visible egg, no glossy glaze",
@@ -224,9 +196,8 @@ function promptFor(recipe, data) {
 
   const present = require(path.join(__dirname, "..", "engine", "engine.js"))
     .analyseAllergens(recipe, catalogue);
-  /* Only what the model actually confuses with THIS dish: a patty invites
-   * breadcrumbs, a fish dish invites shellfish. Naming all eleven absent
-   * allergens would double the prompt and dilute the subject. */
+  /* Only what the model confuses with this dish: a patty invites
+   * breadcrumbs, a fish dish invites shellfish. */
   const REFLEXES = {
     wheat: /pattie|cake|nugget|croquette|ball|bite|fritter/i,
     egg: /pattie|cake|muffin|bread|pancake|fritter/i,
@@ -238,9 +209,8 @@ function promptFor(recipe, data) {
     .filter(function (id) { return present.indexOf(id) === -1; })
     .filter(function (id) { return REFLEXES[id] && REFLEXES[id].test(recipe.name); })
     .map(function (id) { return EXCLUSIONS[id]; })
-    /* One only: past 500 characters the style clause at the end is what the
-     * model drops, and the photo stops looking like the others. The negative
-     * prompt still carries every absent allergen. */
+    /* One only, to stay under 500 characters. The negative prompt still
+     * carries every absent allergen. */
     .slice(0, 1);
 
   const g = seed(recipe.id);
@@ -250,41 +220,32 @@ function promptFor(recipe, data) {
   const moment = MOMENTS[Math.floor(g / FRAMINGS.length) % MOMENTS.length];
   const dishType = DISH_TYPES[recipe.category] || "home-cooked dish";
 
-  /* Two imperfections per recipe, keyed to the same seed as the framing so
-   * the corpus stays reproducible — a parent reopening a recipe sees the
-   * same picture. */
+  /* One imperfection, on the same seed, so a recipe always gets the same
+   * prompt. */
   const marks = IMPERFECTIONS[g % IMPERFECTIONS.length];
 
-  /* The exclusions are stated POSITIVELY, in the prompt itself: FLUX is
-   * distilled without negative guidance, so the negative is subtracted rather
-   * than steered away from. */
-  /* THE RECIPE NAME LEADS, then how it is presented, then what it is made of.
-   * Naming the dish is what stops FLUX from drawing a bowl of loose
-   * ingredients: it renders what you name, and it was never named. */
+  /* The recipe name leads, then how it is presented, then what it is made
+   * of: an unnamed dish comes out as a bowl of loose ingredients. */
   return {
     positive: [
-      /* The dish, cooked and finished. Saying "cooked and ready to eat" stops
-       * FLUX from laying out raw ingredients, which is what a list of them
-       * invites — it drew a bowl of loose oats for a muffin recipe. */
+      /* "Cooked and ready to eat" keeps raw ingredients out of the frame. */
       "Homemade " + recipe.name.toLowerCase() + ", cooked and ready to eat",
       presentationFor(recipe),
       "made with " + visible.slice(0, 4).join(", "),
       framing,
       surface,
       moment,
-      /* Named imperfections, before the style block. The subject still
-       * leads; these say the picture was taken, not assembled. */
+      /* The imperfection, before the style. */
       marks,
-      /* Stated positively too: FLUX is distilled without negative guidance,
-       * so a negative prompt alone is not subtracted. */
+      /* Exclusions stated in the prompt itself: FLUX is distilled without
+       * negative guidance, so a negative prompt alone is not enough. */
       exclusions.length ? exclusions.join(", ") : null,
       STYLE
     ].filter(Boolean).join(". "),
     negative: NEGATIVE + ", " + Object.keys(EXCLUSIONS)
       .filter(function (id) { return present.indexOf(id) === -1; })
       .map(function (id) { return EXCLUSIONS[id]; }).join(", "),
-    /* Passed to the vision check so it can be asked whether the image looks
-     * like THIS dish, not merely whether the ingredients are present. */
+    /* For the vision check: does the image look like this dish. */
     dish: recipe.name,
     dishType: dishType,
     /* The review list is for a human reader, not for the model. */
@@ -341,9 +302,8 @@ function validateEntry(entry, recipe, imagesFolder) {
     else if (!entry.verification.recognized) e.push("the vision recognised no ingredient of the recipe");
     else if (entry.verification.engine === "absent") e.push("no vision engine actually checked it");
   }
-  /* The display needs 1320 px on an iPhone Pro Max, 1640 on an iPad, and the
-   * view crops before it fills. Anything under 1320 is upscaled on screen —
-   * which is exactly how a set of soft photos got shipped once. */
+  /* The display needs 1320 px on an iPhone Pro Max and crops before it
+   * fills: anything narrower is upscaled on screen. */
   const MIN_WIDTH = 1320;
   if (entry.width && entry.width < MIN_WIDTH)
     e.push("image too small: " + entry.width + " px wide, " + MIN_WIDTH + " required");

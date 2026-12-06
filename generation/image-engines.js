@@ -55,8 +55,8 @@ const drawthings = {
       width: spec.width || Number(process.env.DRAWTHINGS_WIDTH || 1408),
       height: spec.height || Number(process.env.DRAWTHINGS_HEIGHT || 1408)
     },
-      /* NO negative_prompt on FLUX: with the negative prompt the response is
-       * an embossed relief; without it the photo is clean. */
+      /* No negative_prompt on FLUX: with one, the image comes back as an
+       * embossed relief. */
       process.env.DRAWTHINGS_NEGATIVE && spec.negative ? { negative_prompt: spec.negative } : {},
       process.env.DRAWTHINGS_STEPS ? { steps: Number(process.env.DRAWTHINGS_STEPS) } : {},
       process.env.DRAWTHINGS_CFG ? { cfg_scale: Number(process.env.DRAWTHINGS_CFG) } : {},
@@ -64,8 +64,7 @@ const drawthings = {
       spec.seed !== undefined ? { seed: spec.seed } : {}
     );
 
-    /* Only keys Draw Things is known to accept: this list is what has
-     * actually worked. */
+    /* Only the keys Draw Things is known to accept. */
     const ACCEPTED_KEYS = ["prompt", "negative_prompt", "width", "height",
                      "steps", "cfg_scale", "sampler_name", "seed"];
     const unknownKeys = Object.keys(body).filter(function (k) {
@@ -150,9 +149,8 @@ const drawthings = {
         (process.env.DRAWTHINGS_CFG ? ", cfg " + process.env.DRAWTHINGS_CFG : "") +
         (process.env.DRAWTHINGS_SAMPLER ? ", sampler " + process.env.DRAWTHINGS_SAMPLER : "") + ")");
     }
-    /* The image comes from the folder, not from the response: measured,
-     * watching the app while the cycle runs, Draw Things renders a clean
-     * photo on screen and returns an embossed relief over the API. */
+    /* The image is read from the app's output folder: over the API, Draw
+     * Things returns an embossed relief instead of the clean photo. */
     let bytes = Buffer.from(d.images[0], "base64");
 
     const appFolder = process.env.DRAWTHINGS_FOLDER;
@@ -200,8 +198,8 @@ const drawthings = {
       if (process.env.DRAWTHINGS_TRACE) console.log("      taken from " + recent.f);
     }
 
-    /* Read the size FROM THE PNG, never from what was asked for: Draw Things
-     * silently clamps to whatever the selected model and the machine allow. */
+    /* The size is read from the PNG, not from the request: Draw Things
+     * silently clamps to what the model and the machine allow. */
     const actual = imageSize(bytes);
     const requested = { width: spec.width || Number(process.env.DRAWTHINGS_WIDTH || 1408),
                        height: spec.height || Number(process.env.DRAWTHINGS_HEIGHT || 1408) };

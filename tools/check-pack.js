@@ -1,7 +1,6 @@
 "use strict";
-/* Check the offline product pack: this checker exists for the same reason
- * check-repo.js does: a rule that lives only in a person's head gets broken
- * by the next tired evening. */
+/* Checks the offline product pack: one source per file, the notices, no
+ * third products file, and a usable answer in every record. */
 
 const fs = require("fs");
 const path = require("path");
@@ -39,12 +38,12 @@ function main() {
     const n = (manifest.notices || {})[key];
     if (!n) problems.push("manifest.json carries no notice for the " + key + " half");
   }
-  const avisCA = (manifest.notices || {}).ca || "";
-  if (avisCA && avisCA.indexOf("Open Database License") < 0) {
+  const noticeCA = (manifest.notices || {}).ca || "";
+  if (noticeCA && noticeCA.indexOf("Open Database License") < 0) {
     problems.push("the Canadian notice does not name the Open Database License");
   }
-  const avisUS = (manifest.notices || {}).us || "";
-  if (avisUS && avisUS.indexOf("FoodData Central") < 0) {
+  const noticeUS = (manifest.notices || {}).us || "";
+  if (noticeUS && noticeUS.indexOf("FoodData Central") < 0) {
     problems.push("the American notice does not name FoodData Central");
   }
 

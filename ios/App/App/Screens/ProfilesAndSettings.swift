@@ -1,6 +1,5 @@
-// ProfilesAndSettings.swift
-// Children's profiles stay on the device, which is what the App Store
-// privacy labels declare; nothing here sends them anywhere.
+// ProfilesAndSettings.swift The Family tab, the child editor, settings, the
+// paywall and About. Children's profiles never leave the device.
 
 import SwiftUI
 import StoreKit
@@ -60,8 +59,7 @@ struct ProfileEditor: View {
 
                     VStack(alignment: .leading, spacing: 9) {
                         FieldLabel("Allergens avoided")
-                        /* The onboarding's pad, not a second grid: the same
-                         * cells, glyphs and brand selection on both screens. */
+                        /* The onboarding's pad, shared so both screens match. */
                         AllergenPad(selected: $profile.allergens, families: app.knownAllergens)
                     }
 
@@ -251,22 +249,18 @@ struct SettingsScreen: View {
     @State private var editing: ChildProfile?
     @State private var settingsHeight: CGFloat = 0
     @State private var reminderOn = WeeklyReminder.enabled
-    @State private var email = ""
 
-    /* A single body holding all five defeats the type checker — "unable to
-     * type-check in reasonable time" is what a 200-line ViewBuilder earns. */
+    /* Split into sections: one large body is too slow to type-check. */
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                /* Family, not settings: the core object of the app — who the
-                 * cooking is for — was filed as a technical preference. */
                 HStack(alignment: .center) {
                     Text("Family")
                         .scaledFont(Type.display)
                         .foregroundStyle(Tone.text)
                     Spacer(minLength: 8)
-                    /* Settings behind a gear: the tab is about the children,
-                     * and its first section used to be the phone's theme. */
+                    /* Settings open from the gear; the tab is about the
+                     * children. */
                     Button { showSettings = true } label: {
                         Image(systemName: "gearshape")
                             .scaledFont(Type.heading, weight: .semibold)
@@ -367,8 +361,7 @@ struct SettingsScreen: View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Your children").eyebrow().padding(.top, 26).padding(.bottom, 9)
             ForEach(Array(app.profiles.enumerated()), id: \.element.id) { i, p in
-                /* Straight to this child's editor: the list in between
-                 * repeated the children and offered "add" a second time. */
+                /* A tap opens this child's editor. */
                 Button { editing = p } label: {
                     ChildCard(profile: p, index: i, figures: app.figures(for: p),
                               allergens: p.allergens.map { (id: $0, name: app.allergenName($0)) })
@@ -376,8 +369,8 @@ struct SettingsScreen: View {
                 .buttonStyle(.plain)
                 .padding(.bottom, 12)
             }
-            /* A new profile, and a new id, on every tap: a shared one made the
-             * second child added replace the first. */
+            /* A new profile and a new id on every tap, so a second child
+             * never replaces the first. */
             Button { editing = ChildProfile(name: "", ageMonths: 9, allergens: []) } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "plus")
@@ -503,13 +496,11 @@ struct SettingsScreen: View {
         }
     }
 
-    /// One row instead of two paragraphs. The notices live in About, where
-    /// the App Store ones will go too.
+    /// One row into About, which holds the notices.
     private var footnotes: some View {
         VStack(alignment: .leading, spacing: 0) {
-            /* Pushed inside the settings sheet, not a second sheet on top:
-             * one sheet, two pages. The recipe page still opens About as a
-             * sheet, where it is the only one. */
+            /* Pushed inside the settings sheet rather than stacked as a
+             * second sheet. */
             NavigationLink { AboutScreen(pushed: true) } label: {
                 SettingRow(title: "About & notices", value: "")
             }
@@ -662,8 +653,8 @@ struct ComparisonBlock: View {
     let accent: Color
     let lines: [String]
 
-    /* The title in ink: a verdict green on its own wash is 4.1:1. The accent
-     * stays on the ticks and the border. */
+    /* The title in ink for contrast; the accent stays on the ticks and the
+     * border. */
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).eyebrow(Tone.text)
@@ -744,8 +735,8 @@ struct ProductButton: View {
 
 // MARK: - Settings pieces
 
-/// Three states in one control. A Picker with .segmented brings the system's
-/// own chrome, which does not match the rest of the app.
+/// The theme control: three states, drawn to match the app rather than a
+/// segmented Picker.
 struct ThemeSegments: View {
     @Binding var theme: AppTheme
 
@@ -791,16 +782,15 @@ private struct Segment: View {
 
 // MARK: - Family cards
 
-/// One child, kept short so a family of five still fits: what they avoid,
-/// this week's split, and what has been cooked.
+/// One child: what they avoid, this week's split and what has been cooked.
 private struct ChildCard: View {
     let profile: ChildProfile
     let index: Int
     let figures: AppState.ChildFigures
     let allergens: [(id: String, name: String)]
 
-    /* Brand, amber, green, in order of adding: told apart at a glance. Fills,
-     * so the white initial holds 5:1 in both appearances. */
+    /* Brand, amber, green, in order of adding. Fills, so the white initial
+     * keeps its contrast. */
     private var avatar: Color { [Tone.brandFill, Tone.swapFill, Tone.yesFill][index % 3] }
 
     /// Monday first, in the phone's language.

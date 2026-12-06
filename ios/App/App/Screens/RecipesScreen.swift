@@ -1,35 +1,28 @@
-// A child avoiding milk, egg, peanut, wheat and soy keeps every recipe.
-// RecipesScreen.swift
+// RecipesScreen.swift Today's meal, the shelves, the week and the offer.
 
 import SwiftUI
 import UIKit
 
 struct RecipesScreen: View {
-    var tab: Binding<Int>?
     @Environment(AppState.self) private var app
 
-    @State private var meal: String?
     /// The day a dragged recipe is hovering over, for the highlight.
     @State private var targetedDay: Int?
     @State private var targetedRecipe: String?
-    /* The stack lives at the root now; a screen pushes a Route rather than
-     * owning a destination. */
+    /* A screen pushes a Route; the stack lives at the root. */
     @Environment(\.navigate) private var navigate
     @State private var showPaywall = false
     @Environment(\.recipeZoom) private var zoom
-    /// The pinned bar's height: the hero runs beneath it, as it did under the
-    /// painted field.
+    /// The pinned bar's height: the hero runs beneath it.
     @State private var barHeight: CGFloat = 0
 
     private var profile: ChildProfile { app.activeProfile }
-    private var tally: AppState.ProfileTally { app.tally(for: profile) }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                /* The photo runs to the top of the screen, so the pill
-                 * floats over it. Everything after it is ordinary content
-                 * and must clear the status bar on its own. */
+                /* The photo runs under the pinned bar; everything below it
+                 * clears the bar on its own. */
                 hero
                     .padding(.top, -barHeight)
                 /* The shelves sit above the week. */
@@ -37,11 +30,8 @@ struct RecipesScreen: View {
                 weekHeader
                 weekStrip
                 list
-                /* After the value, not before it: the card sat between the
-                 * week heading and the rail: a title, then an offer, then
-                 * only what the title announced. */
-                /* The offer closes every tab: under a whole free week, or
-                 * under the two days a locked week shows. */
+                /* The offer closes the screen: under a free week, or under
+                 * the two days a locked week shows. */
                 upsell
                 disclaimer
             }
@@ -49,9 +39,8 @@ struct RecipesScreen: View {
         }
         .background(Tone.canvas.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
-        /* Cooking for the wrong child is the worst failure this app has, so
-         * the child stays pinned and the content passes under it, through the
-         * system's scroll edge effect. */
+        /* The child stays pinned so the parent always sees who the week is
+         * for; the content scrolls under it. */
         .scrollingTopBar(height: $barHeight) { ChildTopBar(backed: false) }
         .sheet(isPresented: $showPaywall) { PaywallScreen() }
         .refreshable { await app.sync() }
@@ -59,20 +48,14 @@ struct RecipesScreen: View {
 
     // MARK: - Hero
 
-    /* It is the essence of a recipe app, and it is also the one thing here
-     * nobody else can produce: the image is generated from the ADAPTED
-     * ingredient list, so a milk-free recipe shows a milk-free dish. */
+    /* Today's meal: its photo or drawing, its name and its verdict. */
     @ViewBuilder
     private var hero: some View {
         if let h = heroPair {
             Button { zoom.open(h.recipe.id) } label: {
                 ZStack(alignment: .bottomLeading) {
-                                        /* When there is no photo, do not pretend: blown up to 430
-                     * it reads as a flat beige polygon — worse than no
-                     * picture at all. */
-                    /* The hero is dark, whatever the theme: apple Music,
-                     * Spotify, Airbnb all do this: the image area never
-                     * switches to light. */
+                    /* A dark field in every theme. Without a photo, the
+                     * drawing stays small: enlarged, it reads as a flat shape. */
                     ZStack {
                         Tone.heroField
                         if app.hasPhoto(h.recipe) {
@@ -89,20 +72,14 @@ struct RecipesScreen: View {
                     }
                     .frame(height: Layout.heroPhoto)
                     .frame(maxWidth: .infinity)
-                    /* Without this the transparent drawing paints over the
-                     * whole page — the beige smears behind the list. */
+                    /* Keeps the drawing inside the hero. */
                     .clipped()
                     .zoomSource(h.recipe.id)
 
                     LinearGradient(
-                        /* Dark to the bottom of the photo. Fading to the
-                         * canvas meant fading to pale in light mode, which put
-                         * the title on beige. */
-                                                /* Three of these sit in the last quarter, which is
-                         * where the eye catches banding, and the final stop
-                         * is the CANVAS — cream in light, near-black in. */
-                        /* The TOP now lightens to the canvas instead of
-                         * darkening. */
+                        /* The top fades into the canvas under the bar; the
+                         * bottom darkens so the white title reads, then meets
+                         * the canvas. */
                         stops: [.init(color: Tone.canvas, location: 0),
                                 .init(color: Tone.canvas.opacity(0.9), location: 0.06),
                                 .init(color: Tone.canvas.opacity(0.5), location: 0.14),
@@ -117,8 +94,8 @@ struct RecipesScreen: View {
                         startPoint: .top, endPoint: .bottom)
 
                     VStack(alignment: .leading, spacing: 0) {
-                        /* Dated, now that the list below starts tomorrow: the
-                         * hero is the only place today's name appears. */
+                        /* Dated: the hero is the only place today's name
+                         * appears. */
                         Text(String(localized: "Tonight") + " \u{00B7} " + dayTitle(WeekDay.today, slot: app.currentSlot))
                             .eyebrow(Tone.heroAccent)
                             .shadow(color: .black.opacity(0.7), radius: 10)
@@ -151,8 +128,7 @@ struct RecipesScreen: View {
         }
     }
 
-    /* The week, not the verdict: a swap is the app working, not a
-     * lesser recipe. */
+    /* The week's title and how many recipes it holds. */
     private var weekHeader: some View {
         let slot = app.currentSlot
         return HStack(alignment: .firstTextBaseline) {
@@ -169,7 +145,7 @@ struct RecipesScreen: View {
         .padding(.top, 20)
     }
 
-    /* A bookmark on every row: the saved shelf is on the same screen. */
+    /* Two shortcuts: saved recipes and the Top rated shelf. */
     private var shelves: some View {
         let n = app.saved.recipes.count
         let votes = app.topRated.count
@@ -192,9 +168,8 @@ struct RecipesScreen: View {
         .padding(.top, 14)
     }
 
-    /// One tile: about 130pt of text width at half the screen, so both lines
-    /// are held to one line each and the subtitles are written at three words
-    /// or fewer.
+    /// One shortcut tile. About 130 pt of text width: each line stays on one
+    /// line, so subtitles stay at three words or fewer.
     private func shelf(icon: String,
                        title: LocalizedStringKey,
                        detail: String,
@@ -233,12 +208,10 @@ struct RecipesScreen: View {
         .buttonStyle(.plain)
     }
 
-
-
     // MARK: - List
 
-    /// Grouped by meal, in the order of a day: seven days, and what is planned
-    /// on each.
+    /// The rail of weeks. A locked week carries how many of its recipes stay
+    /// readable.
     @ViewBuilder
     private var weekStrip: some View {
         @Bindable var e = app
@@ -251,7 +224,6 @@ struct RecipesScreen: View {
             .padding(.top, 16)
     }
 
-    /// The seven days, always: the red rule marks today, not a truncation.
     /* The current week is whole; a past or future week shows two days and
      * lets the third fade into the offer. A subscriber sees all seven. */
     private var glimpseOnly: Bool { app.selectedWeek != 0 && !app.subscribed }
@@ -280,7 +252,7 @@ struct RecipesScreen: View {
         }
     }
 
-    /// Today is marked as a block, not as a word: the wash is INK, not brand.
+    /// One day: a header and its rows. Today is a tinted block.
     @ViewBuilder
     private func daySection(_ dayIndex: Int, slot: WeekSlot) -> some View {
         let isToday = slot.offset == 0 && dayIndex == WeekDay.today
@@ -290,9 +262,8 @@ struct RecipesScreen: View {
             .compactMap { r in app.resultFor(r).map { (recipe: r, result: $0) } }
 
         if isToday {
-            /* One mark for today: the word and the field that wraps the meal
-             * and the snack together. The red rule was a third, and the only
-             * brand colour in the list. */
+            /* Today: the word in the header and a field wrapping the meal
+             * and the snack. */
             VStack(alignment: .leading, spacing: 0) {
                 dayHeader(dayIndex, slot: slot, today: true)
                 dayBody(dayIndex, dishes: dishes, slot: slot)
@@ -300,14 +271,13 @@ struct RecipesScreen: View {
             .environment(\.rowCanvas, Tone.today)
             .background(Tone.today, in: RoundedRectangle(cornerRadius: Layout.mediumRadius, style: .continuous))
             .overlay { highlight(dayIndex) }
-            /* The zone is the block itself: taken after the top padding it
-             * reached ten points into the day above. */
+            /* The drop zone is the block itself, padding excluded. */
             .modifier(DropDayIf(active: slot.offset == 0, day: dayIndex,
                                 targeted: $targetedDay) { id in
                 if let r = app.recipeByID(id) { app.move(r, to: dayIndex) }
             })
-            /* Eight rather than the gutter's fifteen: the block reaches
-             * further out than the days around it. */
+            /* Narrower than the gutter: the block reaches further out than
+             * the days around it. */
             .padding(.horizontal, 8)
             .padding(.top, 10)
         } else {
@@ -320,9 +290,8 @@ struct RecipesScreen: View {
                                 targeted: $targetedDay) { id in
                 if let r = app.recipeByID(id) { app.move(r, to: dayIndex) }
             })
-            /* The gap between days sits OUTSIDE both zones. Inside the header
-             * it belonged to the day below while the eye read it as the end
-             * of the day above — the very band aimed at when dragging up. */
+            /* The gap between days sits outside both drop zones, so a drop
+             * there never lands on the wrong day. */
             .padding(.top, 13)
         }
     }
@@ -331,14 +300,11 @@ struct RecipesScreen: View {
     /// block supplies its own.
     private func dayHeader(_ dayIndex: Int, slot: WeekSlot, today: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
-            /* One string rather than two Texts: the eyebrow kerns what it is
-             * given, and a separator living outside the run it separates
-             * spaced unevenly against it. */
+            /* One string, so the eyebrow spaces the separator evenly. */
             Text(today
                  ? dayTitle(dayIndex, slot: slot) + " \u{00B7} " + String(localized: "today")
                  : dayTitle(dayIndex, slot: slot))
                 .eyebrow(today ? Tone.text : Tone.text3)
-            /* No count: it numbered the rows sitting right below it. */
             Spacer(minLength: 0)
         }
         .padding(.horizontal, today ? Layout.gutter - 8 : Layout.gutter)
@@ -346,8 +312,8 @@ struct RecipesScreen: View {
         .padding(.bottom, 2)
     }
 
-    /// Drawn OVER the day: every row paints an opaque canvas to hide its
-    /// swipe field, which masked a highlight sitting behind it.
+    /// The drop highlight, drawn over the day: the rows' opaque canvas would
+    /// hide it underneath.
     @ViewBuilder
     private func highlight(_ dayIndex: Int) -> some View {
         if targetedDay == dayIndex {
@@ -362,7 +328,7 @@ struct RecipesScreen: View {
                          dishes: [(recipe: Recipe, result: AdaptedRecipe)],
                          slot: WeekSlot) -> some View {
         if dishes.isEmpty {
-            EmptyDay(day: dayIndex)
+            EmptyDay()
                 .padding(.horizontal, Layout.gutter)
                 .padding(.top, 6)
         } else {
@@ -385,13 +351,10 @@ struct RecipesScreen: View {
                         open: { zoom.open(pair.recipe.id) }) {
                 RecipeRow(recipe: pair.recipe, result: pair.result,
                           cooked: app.cooked.contains(pair.recipe.id), zoomable: true)
-                    /* Only the current week can be rearranged. A parent does
-                     * not reorder a week they cannot open. */
+                    /* Only the current week can be rearranged. */
                     .modifier(DraggableIf(active: slot.offset == 0,
                                           recipe: pair.recipe, result: pair.result))
-                    /* A row is a target too: dropping one recipe on another
-                     * exchanges them. The nearest target is then half a row
-                     * away in either direction, and the week keeps its shape. */
+                    /* Dropping one recipe on another exchanges them. */
                     .modifier(ExchangeIf(active: slot.offset == 0,
                                          recipe: pair.recipe,
                                          targeted: $targetedRecipe))
@@ -419,22 +382,15 @@ struct RecipesScreen: View {
         let cal = Calendar.current
         let f = DateFormatter()
         f.locale = .current
-        /* The month appears on the first of a month and on the first day of
-         * the week — enough to place the week without repeating it seven
-         * times. */
+        /* The month shows on the 1st and on the week's first day. */
         let firstOfMonth = cal.component(.day, from: d) == 1
         f.setLocalizedDateFormatFromTemplate(firstOfMonth || dayIndex == 0 ? "dMMM" : "d")
         return name + " " + f.string(from: d)
     }
-
-// (EmptyDay follows the screen, at file scope)
 }
 
-/// What an unplanned day says: rather than spread them thin to look complete,
-/// the empty day says so and offers the only useful action.
+/// An unplanned day says so and offers the one useful action.
 private struct EmptyDay: View {
-    let day: Int
-
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Nothing planned")
@@ -473,25 +429,10 @@ extension RecipesScreen {
         return pool.first { $0.recipe.isMeal } ?? pool.first
     }
 
-    private var groups: [(meal: String, items: [(recipe: Recipe, result: AdaptedRecipe)])] {
-        let ids = Set(week.map(\.id))
-        var rows = pairs.filter { ids.contains($0.recipe.id) }
-        if rows.isEmpty { rows = pairs }
-        if let m = meal { rows = rows.filter { $0.recipe.category == m } }
-        if let h = heroPair { rows = rows.filter { $0.recipe.id != h.recipe.id } }
-
-        var order: [String] = []
-        for r in rows where !order.contains(r.recipe.category) { order.append(r.recipe.category) }
-        return order.map { m in (m, rows.filter { $0.recipe.category == m }) }
-    }
-
     // MARK: - Tail
 
-    /// The App Store's own price, in the user's currency. Falls back to the
-    /// trial wording alone when StoreKit has not answered — never to a
-    /// number the app invented.
-    /* The subscription is the point of the app: it now comes right under the
-     * week, as the only DARK block on a light page, so the eye lands on it. */
+    /// The offer, under the week while recipes stay locked. The price line is
+    /// the App Store's, shown once StoreKit answers.
     @ViewBuilder
     private var upsell: some View {
         let locked = app.recipes.filter { !$0.hasBody }.count
@@ -519,9 +460,7 @@ extension RecipesScreen {
                             .padding(.top, 2)
                     }
 
-                    /* Solid, in the action colour. On the dark card a light
-                     * button was right; on this one the reverse reads
-                     * better. */
+                    /* Solid, in the action colour. */
                     Text("Try 7 days free")
                         .scaledFont(Type.caption, weight: .semibold)
                         .foregroundStyle(.white)
@@ -533,9 +472,7 @@ extension RecipesScreen {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(17)
-                /* Warm peach, not black: a near-black card on a cream page
-                 * reads as a hole rather than an offer, and it crushed the
-                 * meal chips right below it. */
+                /* A warm peach field with a thin brand rim. */
                 .background {
                     RoundedRectangle(cornerRadius: Layout.cardRadius, style: .continuous)
                         .fill(Tone.upsellField)
@@ -573,9 +510,8 @@ struct VerdictPill: View {
             VerdictMark(status: result.status)
             Text(phrase)
                 .scaledFont(Type.secondary, weight: .semibold)
-                /* The system picks the vibrant tone. The verdict DOT keeps
-                 * its own colour just below — that one is semantic and must
-                 * not adapt. */
+                /* The system picks the vibrant tone; the verdict dot keeps
+                 * its own colour. */
                 .foregroundStyle(.primary)
         }
         .padding(.leading, 13)
@@ -588,8 +524,7 @@ struct VerdictPill: View {
         switch result.status {
         case .asIs: return String(localized: "Ready as is")
         case .adapted:
-            /* Past tense: the swap is already made, and it is named two lines
-             * below. "Yes" answered a question the screen never asked. */
+            /* Past tense: the swap is already made. */
             let n = result.swapCount
             return String(format: n > 1 ? String(localized: "%lld swaps made")
                                         : String(localized: "%lld swap made"), n)
@@ -624,16 +559,14 @@ private struct DropDayIf: ViewModifier {
     }
 }
 
-/// A horizontal pan that declines to begin on a vertical touch, so the scroll
-/// view is never contended. A SwiftUI DragGesture cannot decline: it can only
-/// lose a fight it already started, which is what froze the list.
+/// A horizontal pan that never starts on a vertical touch, so the list keeps
+/// scrolling. A SwiftUI DragGesture cannot decline a touch this way.
 private struct HorizontalPan: UIGestureRecognizerRepresentable {
     let onChange: (CGFloat) -> Void
     let onEnd: (CGFloat, CGFloat) -> Void
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
-        /* Declining here is the whole point: the recogniser never starts on a
-         * vertical touch, so the scroll view keeps every one of them. */
+        /* Vertical touches are left to the scroll view. */
         @objc func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
             guard let pan = g as? UIPanGestureRecognizer else { return false }
             let v = pan.velocity(in: pan.view)
@@ -721,14 +654,13 @@ private struct CookedSwipe<Content: View>: View {
             }
     }
 
-    /// The app's own language — glass, and a tint that fills — rather than a
-    /// flat colour block, which the app has nowhere else. Brand for marking:
-    /// "Start cooking" is brand, and this closes the same loop. Ink to undo.
+    /// A glass pill whose tint fills with the swipe: brand to mark cooked,
+    /// ink to undo.
     private var pill: some View {
         let tint = cooked ? Tone.text : Tone.brand
         let t = fill
-        /* The glyph is drawn last, over the tint: its colour blends from the
-         * tint to the canvas as the fill rises, one layer, no crossfade. */
+        /* The glyph is drawn over the tint and blends from the tint colour
+         * to the canvas as the fill rises. */
         return Circle()
             .fill(tint.opacity(t))
             .frame(width: 38, height: 38)
@@ -743,9 +675,8 @@ private struct CookedSwipe<Content: View>: View {
             .accessibilityLabel(Text(cooked ? "Not cooked" : "Cooked"))
     }
 
-    /// A dead zone before the row moves at all: a UIKit pan has no minimum
-    /// distance, so the row twitched on the two or three points of movement
-    /// that come with an ordinary tap.
+    /// A dead zone before the row moves: a UIKit pan has no minimum distance,
+    /// and an ordinary tap moves a few points.
     private let deadZone: CGFloat = 12
 
     /// The row follows the finger, and resists past the threshold rather than
@@ -756,8 +687,7 @@ private struct CookedSwipe<Content: View>: View {
         offset = d < -threshold ? -threshold + (d + threshold) / 3 : d
     }
 
-    /// Release commits only once the pill is full — a state the parent can
-    /// see, not a number they have to guess — or on a deliberate flick.
+    /// Release commits once the pill is full, or on a deliberate flick.
     private func release(_ x: CGFloat, _ velocity: CGFloat) {
         let commit = fill >= 1 || (fill > 0.7 && velocity < -1400)
         close()
@@ -766,8 +696,7 @@ private struct CookedSwipe<Content: View>: View {
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
     }
 
-    /// The same return everywhere, and silent under Reduce Motion like the
-    /// rest of the app.
+    /// Springs the row back; no animation under Reduce Motion.
     private func close() {
         withAnimation(.soft(0.3)) { offset = 0 }
     }
@@ -805,7 +734,7 @@ private struct ExchangeIf: ViewModifier {
     }
 }
 
-/// A row, not a card: draggable only on the week the parent can rearrange.
+/// A row is draggable only on the week that can be rearranged.
 private struct DraggableIf: ViewModifier {
     let active: Bool
     let recipe: Recipe
@@ -814,9 +743,8 @@ private struct DraggableIf: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         if active {
-            /* Behind a long press: `draggable` claims the touch on contact and
-             * wins against any DragGesture above it, which is what swallowed
-             * the swipe on the current week. */
+            /* `draggable` claims the touch on contact and beats any
+             * DragGesture: the cooked swipe uses a UIKit pan for that reason. */
             content
                 .draggable(recipe.id) {
                     RecipeRow(recipe: recipe, result: result)
@@ -835,9 +763,8 @@ struct RecipeRow: View {
     let recipe: Recipe
     let result: AdaptedRecipe
 
-    /// A week the parent has not paid for: the name, the time and the verdict
-    /// stay — they are what the row is FOR, and hiding them leaves nothing to
-    /// subscribe for.
+    /// A recipe of a locked week: the name, time and verdict stay visible
+    /// behind a lock.
     var locked: Bool = false
     var cooked: Bool = false
     /// The photo the recipe zooms out of when it opens.
@@ -864,8 +791,7 @@ struct RecipeRow: View {
                                                     style: .continuous))
                 }
             }
-            /* One size for every row: two sizes side by side read as a mistake,
-             * not as an intention. A snack is told apart by its warm field
+            /* One size for every row; a snack is told apart by its warm field
              * and its subtitle. */
             .frame(width: Layout.thumb, height: Layout.thumb)
             .zoomSource(recipe.id, enabled: zoomable && !locked)
@@ -880,9 +806,8 @@ struct RecipeRow: View {
                     .foregroundStyle(Tone.text)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
-                /* The verdict leads the line when there is something to know;
-                 * "Ready" is the quiet default. Ink on the word, colour on the
-                 * mark: amber on today's field is 4:1. */
+                /* The verdict mark leads the line when there is something to
+                 * know. The word stays in ink for contrast. */
                 HStack(spacing: 6) {
                     if result.status != .asIs {
                         VerdictMark(status: result.status, size: 8)
@@ -896,8 +821,8 @@ struct RecipeRow: View {
 
             Spacer(minLength: 8)
 
-            /* Set by "Done" in cooking mode. Ink, not verdict green: a green
-             * mark would read as the verdict. */
+            /* Set by "Done" in cooking mode. Ink, so it is not read as a
+             * verdict. */
             if cooked {
                 Image(systemName: "checkmark")
                     .scaledFont(Type.micro, weight: .semibold)

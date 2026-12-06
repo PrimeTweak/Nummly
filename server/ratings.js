@@ -1,5 +1,5 @@
-/* Ratings and ranking: the latest one wins: a parent who cooks the dish again
- * and changes their mind must be able to correct it. */
+/* Ratings and the Top rated ranking. A parent's latest rating replaces the
+ * earlier one. */
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -7,8 +7,8 @@ const path = require("path");
 const MIN_VOTES = 5;   /* below this, a recipe does not appear in the ranking */
 const WEIGHT = 8;            /* the anchor's weight, counted as imaginary votes */
 
-/* The anchor is fixed, and that is deliberate: the usual anchor is the
- * observed average of all ratings. */
+/* The prior every recipe starts from: fixed, not the observed average of all
+ * ratings. */
 const ANCHOR = 3.5;
 
 const FILE = path.join(process.env.DATA_DIR || __dirname, "ratings.json");
@@ -77,20 +77,8 @@ function aggregate(recipeId, db) {
   };
 }
 
-/* Overall average, kept for reporting only. The anchor is fixed; see
- * ANCHOR above. */
-function overallAverage(db) {
-  let sum = 0, n = 0;
-  Object.values(db.ratings).forEach(function (byAccount) {
-    Object.values(byAccount).forEach(function (x) { sum += x.rating; n++; });
-  });
-  return n ? sum / n : 3.5;
-}
-
-/* The ranking: identifiers and scores only. The caller fetches the
- * recipe content; the ranking knows votes, not recipes. */
-/* Ranked within one age band. An entry with no band stays out: it cannot
- * be attributed to an age. */
+/* The ranking: identifiers and scores only, within the child's age band
+ * when there is one. The caller fetches the recipes. */
 function ranking(limit, ageMonths) {
   const band = ageBand(ageMonths);
   if (band !== null) return rankingInBand(limit, band);
@@ -167,5 +155,5 @@ module.exports = {
   MIN_VOTES: MIN_VOTES, WEIGHT: WEIGHT, ANCHOR: ANCHOR,
   rate: rate, removeRating: removeRating, ratingBy: ratingBy,
   aggregate: aggregate, aggregates: aggregates, ranking: ranking,
-  overallAverage: overallAverage, progress: progress
+  progress: progress
 };

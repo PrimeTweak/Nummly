@@ -70,7 +70,7 @@ function familiesOf(food) {
   Object.keys(VOCABULARY).forEach(function (family) {
     const hit = VOCABULARY[family].some(function (word) {
       const m = normalize(word);
-      /* word boundaries on both sides, plural tolerated */
+      /* Word boundaries on both sides, plural tolerated. */
       return new RegExp("(^|[^a-z])" + m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "s?([^a-z]|$)")
         .test(food);
     });
@@ -79,7 +79,7 @@ function familiesOf(food) {
   return out;
 }
 
-/* The answer comes back in ENGLISH, because the catalogue is English. */
+/* The answer comes back in English, the catalogue's language. */
 const INSTRUCTIONS = [
   "You describe a photo of a dish. You judge nothing, you conclude nothing: you list.",
   "",
@@ -250,8 +250,7 @@ function compare(description, recipe, data) {
     return LOOK_ALIKES.some(function (p) { return p.named.test(m) && p.held.test(recipeIngredients); });
   }
 
-  /* 1. An allergen ABSENT from the recipe must not appear in the image.
-   *    This is the check that really matters. */
+  /* 1. An allergen absent from the recipe must not appear in the image. */
   seen.forEach(function (food, i) {
     familiesOf(food).forEach(function (family) {
       if (present.indexOf(family) !== -1) return;
@@ -292,8 +291,8 @@ function compare(description, recipe, data) {
     if (hits.length) errors.push("the image shows a choking hazard: " + hazard);
   });
 
-  /* 3: a bowl of oats topped with a raw egg was accepted for a muffin recipe:
-   * banana, oats and egg were all present, so the ingredient check passed. */
+  /* 3. The image must show the dish itself, not its ingredients laid out:
+   * the right ingredients in the wrong shape still fail. */
   if (description.dish) {
     const dishSeen = normalize(description.dish);
     const dishExpected = normalize(recipe.name);
@@ -303,8 +302,8 @@ function compare(description, recipe, data) {
       return dishSeen.indexOf(root) !== -1;
     });
 
-    /* Vessel words carry the shape. A dish described as a bowl when the recipe
-     * yields muffins is the exact failure this rule exists for. */
+    /* Vessel words carry the shape: a bowl for a recipe that yields muffins
+     * fails. */
     const SHAPES = [
       { words: ["muffin"], expected: /muffin/i },
       { words: ["pancake", "crepe", "crêpe"], expected: /pancake|cr[eê]pe/i },
@@ -337,8 +336,7 @@ function compare(description, recipe, data) {
     const words = p.split(/\s+/).filter(function (w) { return w.length > 3; });
     return seen.some(function (v) { return words.some(function (w) { return v.indexOf(w) !== -1 || w.indexOf(v) !== -1; }); });
   });
-  /* A cooked dish hides its ingredients: requiring a raw ingredient rejected
-   * every transformed dish, which is most of the corpus. */
+  /* A cooked dish hides its ingredients, so a recognised dish is enough. */
   const dishRecognized = description.dish &&
     normalize(recipe.name).split(/\s+/)
       .filter(function (w) { return w.length > 3; })
@@ -357,7 +355,7 @@ function compare(description, recipe, data) {
       "the dish itself was identified");
   } else if (recognized.length < 2 && mainIngredients.length >= 4 && !dishRecognized) {
     /* One ingredient is normal for a baked dish: a muffin shows its oats and
-     * hides the banana. What matters is whether the DISH was identified. */
+     * hides the banana. */
     warnings.push("to review — only one ingredient recognised out of " + mainIngredients.length +
       " and the dish was not identified as " + recipe.name);
   } else if (recognized.length < 2 && mainIngredients.length >= 4) {

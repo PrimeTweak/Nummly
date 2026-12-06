@@ -1,6 +1,5 @@
-//  StepAnimation.swift
-//  A small animated drawing per cooking verb. Twenty-one definitions as
-//  data, one renderer, and a table that maps a step's first verb to one.
+// StepAnimation.swift A small animated drawing per cooking verb: the
+// drawings as data, one renderer, and the verb table that picks one.
 
 import SwiftUI
 

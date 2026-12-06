@@ -1,12 +1,11 @@
-// The server is the only judge of access: a purchase is verified there, never
-// granted on the client's word.
+// Subscription.swift StoreKit products, purchase and restore. The server
+// verifies every purchase; the device only drives the display.
 
 import Foundation
 import StoreKit
 import Observation
 
 /// StoreKit and SwiftUI both define a type named Transaction.
-/// One alias, so the two names never drift apart.
 typealias PurchaseTransaction = StoreKit.Transaction
 
 @MainActor
@@ -16,13 +15,10 @@ final class Subscription {
     private(set) var products: [Product] = []
 
     /// The price as the App Store gives it, in the user's currency and store.
-    /// A hard-coded "$4.99" is wrong the moment a price differs by country,
-    /// a promotion runs, or the price changes — and Apple refuses that.
     var displayPrice: String? { products.first?.displayPrice }
 
-    /// "7 days free, then $4.99/month" — one sentence for the week card and
-    /// the onboarding; nil until StoreKit answers, so no screen repeats the
-    /// trial line the button already carries.
+    /// "7 days free, then $4.99/month", for the week card and the onboarding.
+    /// Nil until StoreKit answers.
     var priceLine: String? {
         guard let price = displayPrice else { return nil }
         let period = displayPeriod ?? String(localized: "month")
@@ -93,8 +89,7 @@ final class Subscription {
             products = try await Product.products(for: Self.productIDs)
                 .sorted { $0.price < $1.price }
         } catch {
-            // Sideloaded with a resigned certificate, StoreKit does not answer.
-            // That is not a bug: the screen says so to the user.
+            // StoreKit does not answer a sideloaded build; the screen says so.
             products = []
         }
         await refreshEntitlements()
@@ -160,8 +155,8 @@ final class Subscription {
             guard t.revocationDate == nil else { continue }
             if (t.expirationDate ?? .distantFuture) > Date() { isOn = true }
         }
-        // Local state drives the display. The server keeps the authority to
-        // deliver content: a device that lies receives nothing extra.
+        // Local state drives the display; the server decides what content
+        // is delivered.
         activeOnDevice = isOn
     }
 

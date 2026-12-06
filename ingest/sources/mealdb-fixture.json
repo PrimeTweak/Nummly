@@ -1,11 +1,11 @@
 {
   "source": "mealdb-demo",
-  "licence": "gabarit conforme au schéma TheMealDB — données de démonstration rédigées par l'équipe",
+  "licence": "template in TheMealDB's format — demonstration data written by the team",
   "meals": [
     {
       "idMeal": "52850",
       "strMeal": "Chicken Couscous",
-      "strSource": "https://exemple.test/chicken-couscous",
+      "strSource": "https://example.test/chicken-couscous",
       "strInstructions": "Cook the onion and garlic in oil.\nAdd the chicken and brown on all sides.\nPour in the stock, add the carrot, simmer 15 minutes.\nStir in the couscous, cover, rest 5 minutes.",
       "strIngredient1": "Couscous",
       "strMeasure1": "1 cup",
@@ -27,7 +27,7 @@
     {
       "idMeal": "52831",
       "strMeal": "Thai Green Curry",
-      "strSource": "https://exemple.test/thai-green-curry",
+      "strSource": "https://example.test/thai-green-curry",
       "strInstructions": "Fry the curry paste, add coconut milk.\nAdd chicken and aubergine, simmer.\nSeason with fish sauce and galangal.",
       "strIngredient1": "Green Curry Paste",
       "strMeasure1": "2 tbsp",
@@ -47,7 +47,7 @@
     {
       "idMeal": "52928",
       "strMeal": "Birthday Cake Pops",
-      "strSource": "https://exemple.test/cake-pops",
+      "strSource": "https://example.test/cake-pops",
       "strInstructions": "Crumble the sponge cake.\nMix with melted candy melts, shape into balls.",
       "strIngredient1": "Candy Melts",
       "strMeasure1": "200 g",

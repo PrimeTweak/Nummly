@@ -28,8 +28,6 @@ final class AppState {
     private(set) var adapted: [AdaptedRecipe] = [] { didSet { reindex() } }
 
     /// How many recipes come out as is, adapted, or blocked for a given child.
-    /// This is the question a parent actually has — "what can they eat" — and
-    /// the Children screen was showing an empty page instead of answering it.
     struct ProfileTally: Sendable {
         var asIs = 0
         var adapted = 0
@@ -37,9 +35,7 @@ final class AppState {
         var total: Int { asIs + adapted + blocked }
     }
 
-    /// Adapt one recipe for a profile that is not the active one — what the
-    /// onboarding demo runs on. The engine is local and takes under a
-    /// millisecond, so this is cheap enough to recompute on every tap.
+    /// One replacement the table offers for an ingredient, as the swap sheet lists it.
     struct SubstitutionOption: Sendable {
         let name: String
         let detail: String
@@ -134,9 +130,7 @@ final class AppState {
         plan.recipes(on: day).compactMap { recipeByID($0) }
     }
 
-    /// Indexed rather than scanned: this is called twice a day for seven days
-    /// on every frame, and a linear scan of the pool was tens of thousands of
-    /// comparisons a second while the week scrolled.
+    /// Indexed rather than scanned: the week calls it for every day on every frame.
     func recipeByID(_ id: String) -> Recipe? { indexRecipes[id] }
 
     private var indexRecipes: [String: Recipe] = [:]
@@ -153,21 +147,15 @@ final class AppState {
         recipes(on: WeekDay.today).first { $0.isMeal } ?? recipes(on: WeekDay.today).first
     }
 
-    /// Moves a recipe to another day and writes it down straight away.
-    /// Dropping one recipe on another exchanges them, in a day or across two.
+    /// Exchanges two recipes, in one day or across two, and saves the plan.
     func exchange(_ a: String, _ b: String) {
         plan.exchange(a, b)
         local.saveWeekPlan(plan, week: weekStart(0))
     }
 
+    /// Moves a recipe to another day and saves the plan.
     func move(_ recipe: Recipe, to day: Int) {
         plan.move(recipe.id, to: day)
-        local.saveWeekPlan(plan, week: weekStart(0))
-    }
-
-    /// Swaps two whole days.
-    func swapDays(_ a: Int, _ b: Int) {
-        plan.swap(a, b)
         local.saveWeekPlan(plan, week: weekStart(0))
     }
 
@@ -246,9 +234,8 @@ final class AppState {
         local.saveChecked(ids, week: "w\(weekStart(0))")
     }
 
-    /// Recipes cooked this week, by id. In memory and observed: as a computed
-    /// property it read UserDefaults twice per row per frame, and no write
-    /// told SwiftUI to redraw.
+    /// Recipes cooked this week, by id. Kept in memory and observed, so a mark
+    /// redraws the rows at once.
     private(set) var cooked: Set<String> = []
 
     func markCooked(_ id: String) {
@@ -262,7 +249,7 @@ final class AppState {
         local.unmarkCooked(id, week: "w\(weekStart(0))")
     }
 
-    /// Read once at launch, and whenever the week changes under us.
+    /// Read at launch, and again whenever the week changes.
     func loadCooked() {
         cooked = local.loadCooked(week: "w\(weekStart(0))")
     }
@@ -392,13 +379,12 @@ final class AppState {
                 ingredients: try Resources.data("ingredients", "json"),
                 substitutions: try Resources.data("substitutions", "json"),
                 base: try Resources.data("base", "json"),
-                /* Optional: an older bundle without it still runs, with the
-                 * narrower recognition it always had. */
+                /* Optional: without it the scanner reads labels with the
+                 * recipe catalogue alone. */
                 lexicon: try? Resources.data("label-lexicon", "json"))
             engine = m
-            /* The same bytes the engine just loaded, decoded a second time for
-             * display. Cheap, and it keeps the rule sheet honest: what it
-             * shows is what the engine used. */
+            /* The bytes the engine just loaded, decoded again for display: the
+             * swap sheet shows exactly the table the engine used. */
             if let d = try? Resources.data("substitutions", "json") {
                 substitutionTable = try? JSONDecoder().decode([SubstitutionEntry].self, from: d)
             }
@@ -416,12 +402,12 @@ final class AppState {
         await sync()
     }
 
-    /// Downloaded corpus if there is one, otherwise the batches shipped in the app.
+    /// The downloaded catalogue if there is one, otherwise the one shipped in the app.
     private func loadLocalCorpus() {
         sequence = RecipeSequence(seed: local.sequenceSeed(), epoch: local.sequenceEpoch(), rotationWeeks: 16)
         history = local.readHistory()
-        /* A cache from before the pool has no catalogue fields: it cannot
-         * feed the sequence and is dropped for the bundled catalogue. */
+        /* A cache without catalogue fields cannot feed the sequence: the
+         * bundled catalogue replaces it. */
         if let saved = local.readRecipes(), !saved.isEmpty,
            saved.contains(where: { $0.adaptability != nil }) {
             /* The saved catalogue is the server's: cards without bodies. The
@@ -548,14 +534,6 @@ final class AppState {
         }
     }
 
-    func result(for id: String) -> AdaptedRecipe? {
-        adapted.first { $0.id == id }
-    }
-
-    func recipe(for id: String) -> Recipe? {
-        recipes.first { $0.id == id }
-    }
-
     // MARK: - Profiles
 
     func save(_ profile: ChildProfile) {
@@ -604,9 +582,8 @@ final class AppState {
         }
     }
 
-    /// Without one, the note is the parent's own record and nothing asks them
-    /// to sign in. Rating requires an account: without one, nothing stops a
-    /// single person voting a hundred times.
+    /// Rates a recipe. Without an account the note stays on this phone: the
+    /// shared ranking needs one, or a single person could vote a hundred times.
     func rate(_ recipeID: String, note: Int?) async {
         local.writeLocalRating(recipeID, note: note)
         let mine = note
@@ -739,14 +716,12 @@ final class AppState {
     func liteResult(for card: Recipe) -> AdaptedRecipe? { liteResult(for: card, profile: activeProfile) }
 
     func liteResult(for card: Recipe, profile: ChildProfile) -> AdaptedRecipe? {
-        guard let matrix = card.adaptability, let engine = engine,
-              let stage = try? engine.stage(for: profile.ageMonths) else { return nil }
+        guard let matrix = card.adaptability, engine != nil else { return nil }
         let answers = profile.allergens.compactMap { matrix[$0] }
         let status: RecipeStatus = answers.contains("not_adaptable") ? .notAdaptable
             : answers.contains("adapted") ? .adapted : .asIs
         return AdaptedRecipe(id: card.id, name: card.name, status: status, swapCount: 0,
-                             ingredients: [], alerts: [], texture: stage, steps: [],
-                             stepsOriginal: nil, remainingAllergens: [])
+                             ingredients: [], alerts: [], steps: [])
     }
 
     func pairFor(for id: String) -> (recipe: Recipe, result: AdaptedRecipe)? {
@@ -763,8 +738,7 @@ final class AppState {
         var keep = Set<String>()
         for r in recipes + saved.recipes + topRated {
             if let f = r.image { keep.insert(f) }
-            /* The thumbnail too: it is a separate file, and pruning without
-             * it deleted every list thumbnail on each sync. */
+            /* The thumbnail is a separate file: it is kept too. */
             if let t = r.thumb { keep.insert(t) }
         }
         await PhotoCache.shared.prune(keeping: keep)
@@ -779,8 +753,6 @@ final class AppState {
     func allergenNames(_ ids: [String]) -> [String] { engine?.allergenNames(ids) ?? ids }
 
     func definition(_ id: String) -> IngredientDefinition? { engine?.catalogue[id] }
-
-    func stage(for ageMonths: Int) -> TextureStage? { try? engine?.stage(for: ageMonths) }
 
     // MARK: - Scanner
 

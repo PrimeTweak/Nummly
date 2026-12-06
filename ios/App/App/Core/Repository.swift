@@ -1,15 +1,13 @@
-// The real use case is a grocery aisle in a basement with no signal. That is
-// what the App Store privacy labels declare, and it has to stay true in the
-// code.
+// Bundled resources, local storage and the server API. Everything a parent
+// needs is kept on the phone, so the app works in an aisle with no signal.
 
 import Foundation
 
 // MARK: - Bundled resources
 
 enum Resources {
-    /// The files are copied into the bundle by the workflow, under
-    /// Try the subdirectory first, then the bundle root: how Xcode flattens a
-    /// folder reference varies with the configuration.
+    /// A bundled file: the subdirectory first, then the bundle root, since how
+    /// Xcode flattens a folder reference varies with the configuration.
     static func url(_ name: String, _ ext: String) -> URL? {
         Bundle.main.url(forResource: name, withExtension: ext, subdirectory: "Bundled")
             ?? Bundle.main.url(forResource: name, withExtension: ext)
@@ -70,8 +68,7 @@ enum Settings {
     static var terms: URL { serverBase.appendingPathComponent(legalLang).appendingPathComponent("terms") }
     static var privacy: URL { serverBase.appendingPathComponent(legalLang).appendingPathComponent("privacy") }
 
-    /// Localised: the French build must read as French, not as a half-translated
-    /// app. The key is the English text, as everywhere else.
+    /// Localised; the key is the English text, as everywhere else.
     static var medicalDisclaimer: String {
         String(localized: """
         Nummly is not medical advice. Ingredient swaps and age guidance come from \
@@ -86,11 +83,10 @@ enum Settings {
 @MainActor
 final class LocalStore {
 
-    /* Ticked items, keyed on the week: the list is walked over several
-     * days and a fresh one every open would be useless. */
+    /// The parent's moves for one week, one small file per week.
     func saveWeekPlan(_ plan: WeekPlan, week: Int) {
-        let paires = plan.days.map { ["day": $0.key, "ids": $0.value] as [String: Any] }
-        guard let d = try? JSONSerialization.data(withJSONObject: paires) else { return }
+        let pairs = plan.days.map { ["day": $0.key, "ids": $0.value] as [String: Any] }
+        guard let d = try? JSONSerialization.data(withJSONObject: pairs) else { return }
         try? d.write(to: folder.appendingPathComponent("plan-w\(week).json"), options: .atomic)
     }
 
@@ -107,6 +103,7 @@ final class LocalStore {
         return days.isEmpty ? nil : WeekPlan(days: days)
     }
 
+    /* Ticked items, keyed on the week: a list is shopped over several days. */
     func saveChecked(_ ids: Set<String>, week: String) {
         UserDefaults.standard.set(Array(ids), forKey: "checked.\(week)")
     }
@@ -115,9 +112,8 @@ final class LocalStore {
         Set(UserDefaults.standard.stringArray(forKey: "checked.\(week)") ?? [])
     }
 
-    /* WHAT GOT COOKED. Recorded when "Done" is tapped at the end of cooking
-     * mode, nothing asked. Same shape as the shopping checkmarks: one small
-     * list per week, in UserDefaults, and gone with the week. */
+    /* Cooked recipes, recorded when Done is tapped at the end of cooking mode:
+     * one small list per week, like the shopping ticks. */
     func markCooked(_ id: String, week: String) {
         var ids = loadCooked(week: week)
         ids.insert(id)
@@ -130,7 +126,7 @@ final class LocalStore {
         UserDefaults.standard.set(Array(ids), forKey: "cooked.\(week)")
     }
 
-    /// One note per recipe, on the device. Synced to the ranking later.
+    /// One note per recipe, kept on the device.
     func writeLocalRating(_ id: String, note: Int?) {
         var all = readLocalRatings()
         if let n = note { all[id] = n } else { all.removeValue(forKey: id) }
@@ -175,8 +171,8 @@ final class LocalStore {
     func readProfiles() -> [ChildProfile] {
         guard let d = try? Data(contentsOf: profilesFile),
               let p = try? JSONDecoder().decode([ChildProfile].self, from: d) else { return [] }
-        /* Clamped to the range the age rules cover: the counter bounds its
-         * own taps, but a file from an old build can carry anything. */
+        /* Clamped to the range the age rules cover: a stored file can carry
+         * any value. */
         return p.map { var c = $0; c.ageMonths = min(72, max(6, c.ageMonths)); return c }
     }
 
@@ -308,7 +304,7 @@ actor RemoteStore {
                     items: [URLQueryItem(name: "ids", value: ids.joined(separator: ","))]))
     }
 
-    struct RatingResponse: Decodable { let ok: Bool?; let summary: RawSummary? }
+    struct RatingResponse: Decodable { let summary: RawSummary? }
     struct RawSummary: Decodable { let votes: Int; let average: Double? }
 
     func rate(_ recipeID: String, note: Int?, ageMonths: Int, token: String) async throws -> RatingSummary {
@@ -332,16 +328,7 @@ actor RemoteStore {
                                                  items: [URLQueryItem(name: "code", value: code)]))
     }
 
-    struct LoginResponse: Decodable { let token: String; let email: String; let subscribed: Bool? }
-
-    func login(email: String) async throws -> LoginResponse {
-        var r = request("api/login", token: nil)
-        r.httpMethod = "POST"
-        r.httpBody = try JSONEncoder().encode(["email": email])
-        return try await execute(LoginResponse.self, r)
-    }
-
-    struct TransactionResponse: Decodable { let ok: Bool?; let subscribed: Bool?; let error: String? }
+    struct TransactionResponse: Decodable { let subscribed: Bool? }
 
     func linkTransaction(_ jws: String, token: String) async throws -> TransactionResponse {
         var r = request("api/apple/transaction", token: token)

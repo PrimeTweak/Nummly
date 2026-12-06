@@ -120,5 +120,5 @@ the address carries the release date, so it is not guessed — and downloads the
 Open Food Facts dump itself. It accepts the archive whether or not the browser
 has already expanded it.
 
-The pack is not committed. It is published as a GitHub Release asset and
-fetched by the app on first launch.
+The pack is not committed. Nothing in the app or the server reads it: the
+scanner asks the server, which asks Open Food Facts.

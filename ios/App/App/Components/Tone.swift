@@ -1,6 +1,5 @@
-// Every number here was measured off the HTML comp rather than guessed, so a
-// screen that reads "336pt of photo, faded over 290" in the design is 336 and
-// 290 here too.
+// Design tokens: colours, type sizes, layout and the shared modifiers. The
+// numbers are the design comp's.
 
 import SwiftUI
 import UIKit
@@ -52,8 +51,7 @@ enum Tone {
     // ---- verdicts ----
     // One meaning each. Nothing else touches them.
 
-    /* Contrast ratios, measured on the canvas: the amber that shipped was
-     * 1.9:1 — the DARK value used in light mode by mistake. */
+    /* Contrast ratios on the canvas, light / dark. */
     static let yes = dyn(light: 0x1E8347, dark: 0x5FD08A)      // 4.8:1 / 8.9:1
     static let swap = dyn(light: 0xA35F00, dark: 0xF0AC46)     // 4.8:1 / 9.4:1
     static let no = dyn(light: 0xC4291C, dark: 0xFF5B4F)       // 5.9:1 / 6.4:1
@@ -65,9 +63,8 @@ enum Tone {
     // Actions, selection, the active tab. NEVER a verdict.
 
     static let brand = dyn(light: 0xC03A20, dark: 0xFF7A5C)      // 4.6:1 / 7.7:1
-    /* The subscription card: warm peach rather than near-black: a dark card
-     * on a cream page reads as a hole, and it crushed the meal chips
-     * underneath. */
+    /* The subscription card: warm peach, since a near-black card on a cream
+     * page reads as a hole. */
     static var upsellField: LinearGradient {
         LinearGradient(colors: [dyn(light: 0xFFF2EC, dark: 0x2A1D14),
                                 dyn(light: 0xFFE6DC, dark: 0x171009)],
@@ -77,10 +74,8 @@ enum Tone {
     static let upsellText = dyn(light: 0x3A2118, dark: 0xFFFFFF)
     static let upsellText2 = dyn(light: 0x8A6152, dark: 0xA89890)
 
-    /// Behind a drawing in the hero, where a photograph would otherwise be.
-    /// Warm and deep enough that white text sits on it without a scrim doing
-    /// all the work.
-    /* Fixed, not themed: these are constants. */
+    /// Behind a drawing in the hero, where a photo would be: deep enough for
+    /// white text. Fixed, not themed.
     static var heroField: LinearGradient {
         LinearGradient(colors: [Color(red: 0.29, green: 0.22, blue: 0.15),
                                 Color(red: 0.10, green: 0.07, blue: 0.04)],
@@ -113,8 +108,7 @@ enum Tone {
                        startPoint: .top, endPoint: .bottom)
     }
 
-    // ---- names the rest of the app already uses ----
-    // Kept as aliases rather than renamed at every call site.
+    // ---- other names for the same tones ----
 
     static var surface: Color { cardTop }
     static var textSecondary: Color { text2 }
@@ -265,9 +259,8 @@ extension View {
 
 // MARK: - Liquid Glass
 
-/// Glass belongs to the navigation layer, and nowhere else: apple's guidance
-/// is explicit and most redesigns miss it: glass is not applied to content
-/// layers like lists.
+/// Glass belongs to the navigation layer only, as Apple's guidance says;
+/// content layers such as lists never get it.
 struct Glass: ViewModifier {
     var shape: AnyShape = AnyShape(Capsule())
     var tinted: Bool = false
@@ -300,7 +293,7 @@ extension View {
 // MARK: - Photo treatment
 
 /// The gradient that fades a photo into the canvas, and the veil that keeps the
-/// status bar legible over it. Both are in the comp; both have a job.
+/// status bar legible over it.
 struct PhotoScrim: View {
     var fade: CGFloat = Layout.photoFade
 
@@ -314,8 +307,8 @@ struct PhotoScrim: View {
             }
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
-                /* The fade passes through black before it reaches canvas: it
-                 * held only while every photo was a dark drawing. */
+                /* Darkens before it reaches the canvas, so the white title stays
+                 * legible over a bright photo. */
                 LinearGradient(
                     stops: [.init(color: .clear, location: 0),
                             .init(color: .black.opacity(0.24), location: 0.26),
@@ -410,9 +403,8 @@ private struct PrimaryButtonBody: View {
 
 // MARK: - The soft top bar
 
-/// A top bar that fades out instead of ending on a line: a plain background
-/// stops at a hard edge, and so does an unmasked `backdrop-filter`: blurring a
-/// strip and cutting it produces a SECOND line where the blur ends.
+/// A top bar that fades out instead of ending on a line: a blur that is cut
+/// off draws a second line where it ends.
 struct SoftTopBar<Bar: View>: ViewModifier {
     let bar: Bar
     var height: CGFloat = 112
@@ -437,9 +429,8 @@ struct SoftTopBar<Bar: View>: ViewModifier {
                 field(height: height, cutoff: 1)
                     .opacity(reveal)
 
-                /* Applying the modifier to the ZStack gave it to both, so
-                 * `padding(.top, 46)` measured from the physical edge — and a
-                 * Dynamic Island occupies 59. */
+                /* Padding on the bar alone: the fields above must reach the
+                 * screen edge. */
                 bar
                     .padding(.top, 4)
             }

@@ -71,7 +71,7 @@ function buildIndex(lexicon) {
 function findCanonical(text, index) {
   if (index[text]) return { id: index[text], confidence: "exact" };
   if (text.endsWith("s") && index[text.slice(0, -1)]) return { id: index[text.slice(0, -1)], confidence: "exact" };
-  /* match on the longest key contained in the text */
+  /* Match on the longest key contained in the text. */
   let best = null;
   Object.keys(index).forEach(function (key) {
     const re = new RegExp("(^|\\s)" + key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|\\s)");

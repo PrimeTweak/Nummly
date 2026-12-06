@@ -26,9 +26,8 @@ function walk(dir) {
       /* The catalogue is asked for by name through the bundle directly. */
       for (const m of src.matchAll(/forResource:\s*"([^"]+)",\s*withExtension:\s*"([^"]+)"/g))
         asked.add(m[1] + "." + m[2]);
-            /* "Any for-in over string literals is a script list" was too broad: the
-       * scanner iterates over label phrases — "nutrition facts", "valeur
-       * nutritive" — and each became a demand for a file named after it. */
+      /* Only a list of file names counts: the scanner also loops over label
+       * phrases such as "nutrition facts", which name no file. */
       for (const m of src.matchAll(/for\s+\w+\s+in\s+\[((?:"[^"]+",?\s*)+)\]/g))
         for (const n of m[1].match(/"([^"]+)"/g) || []) {
           const name = n.replace(/"/g, "");

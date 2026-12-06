@@ -44,7 +44,7 @@ An uncurated recipe is a recipe we do not show.
 
 `mealdb-fixture.json` and `spoonacular-fixture.json` are **templates written
 by the team** in the shape of those APIs: they prove the adapters without
-storing any third-party data. Their URLs point at `exemple.test`, their
+storing any third-party data. Their URLs point at `example.test`, their
 `source` is `mealdb-demo` / `spoonacular-demo`, and their `license` field says
 so in plain words.
 

@@ -1,6 +1,5 @@
-// The preference is intercepted at each PRESENTATION. A sheet does not
-// inherit it, so the child picker and the paywall would keep the system
-// appearance while the rest of the app changed.
+// The theme is applied per window: a sheet does not inherit the app's
+// preference, so each presentation gets it too.
 
 import SwiftUI
 import UIKit

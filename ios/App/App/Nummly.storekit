@@ -19,7 +19,7 @@
           "displayPrice" : "4.99",
           "familyShareable" : true,
           "groupNumber" : 1,
-          "internalID" : "abo-mensuel",
+          "internalID" : "sub-monthly",
           "introductoryOffer" : null,
           "localizations" : [
             {
@@ -44,7 +44,7 @@
           "displayPrice" : "44.99",
           "familyShareable" : true,
           "groupNumber" : 1,
-          "internalID" : "abo-annuel",
+          "internalID" : "sub-yearly",
           "introductoryOffer" : null,
           "localizations" : [
             {
