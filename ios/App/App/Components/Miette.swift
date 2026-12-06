@@ -56,6 +56,38 @@ struct Miette: View {
     }
 }
 
+/// Miette with one line in a speech bubble: the onboarding's guide. The line
+/// adds to the screen's title, it never repeats it.
+struct MietteSays: View {
+    let pose: MiettePose
+    let line: String
+    var size: CGFloat = 66
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 10) {
+            Miette(pose: pose, size: size)
+            Text(line)
+                .scaledFont(Type.secondary, weight: .medium)
+                .foregroundStyle(Tone.text)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 11)
+                /* The tail, under the bubble, pointing at her. */
+                .background(alignment: .bottomLeading) {
+                    Rectangle()
+                        .fill(Tone.surface)
+                        .frame(width: 12, height: 12)
+                        .rotationEffect(.degrees(45))
+                        .offset(x: -5, y: -14)
+                }
+                .background(Tone.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .shadow(color: Tone.text.opacity(0.07), radius: 10, y: 3)
+                .padding(.bottom, 8)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// The small movements of a living character: breathing, blinking, and the
 /// one-off wave or hop that greets a new pose. All zero when motion is reduced.
 /// The children's characters move the same way.

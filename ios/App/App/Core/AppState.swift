@@ -711,6 +711,17 @@ final class AppState {
         }
     }
 
+    /// Next week as a subscriber gets it, for the offer: each day's meal and
+    /// snack, in order.
+    func nextWeek(for profile: ChildProfile) -> [Recipe] {
+        let start = weekStart(1)
+        let picks = sequence.picks(from: start, to: start + 6, pool: servablePool(for: profile),
+                                   history: history, freeOnly: false)
+        return (start...(start + 6)).flatMap { d in [picks[d]?.meal, picks[d]?.snack] }
+            .compactMap { $0 }
+            .compactMap { recipeByID($0) }
+    }
+
     // MARK: - What the Family tab says about each child
 
     /// The figures the Family tab shows: all computed from what the app

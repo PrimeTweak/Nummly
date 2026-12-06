@@ -18,17 +18,23 @@ final class Subscription {
     /// The price as the App Store gives it, in the user's currency and store.
     var displayPrice: String? { products.first?.displayPrice }
 
-    /// "7 days free, then $4.99/month", for the week card and the onboarding.
-    /// Nil until StoreKit answers.
+    /// "7 days free, then $4.99/month", for the card under the week; the
+    /// trial only when this Apple account can still have it. Nil until
+    /// StoreKit answers.
     var priceLine: String? {
         guard let price = displayPrice else { return nil }
         let period = displayPeriod ?? String(localized: "month")
-        return String(format: String(localized: "7 days free, then %@/%@"), price, period)
+        guard let days = trialDays else { return "\(price)/\(period)" }
+        return String(format: String(localized: "%lld days free, then %@/%@"), days, price, period)
     }
 
-    /// The renewal period, spelled by StoreKit rather than by us.
+    /// The renewal period of the cheapest plan, in words.
     var displayPeriod: String? {
-        guard let unit = products.first?.subscription?.subscriptionPeriod.unit else { return nil }
+        products.first?.subscription.flatMap { Self.word(for: $0.subscriptionPeriod.unit) }
+    }
+
+    /// A renewal period in words, as StoreKit gives it.
+    static func word(for unit: Product.SubscriptionPeriod.Unit) -> String? {
         switch unit {
         case .day: return String(localized: "day")
         case .week: return String(localized: "week")
@@ -37,6 +43,10 @@ final class Subscription {
         @unknown default: return nil
         }
     }
+
+    /// The free days this Apple account can still have. Nil hides every
+    /// mention of a trial.
+    private(set) var trialDays: Int?
     private(set) var activeOnDevice = false
     var message: String?
 
@@ -77,6 +87,7 @@ final class Subscription {
         do {
             products = try await Product.products(for: Self.productIDs)
                 .sorted { $0.price < $1.price }
+            trialDays = await Self.trialDays(of: products.first)
         } catch {
             // StoreKit does not answer a sideloaded build; the screen says so.
             products = []
@@ -147,6 +158,20 @@ final class Subscription {
         // Local state drives the display; the server decides what content
         // is delivered.
         activeOnDevice = isOn
+    }
+
+    /// The plans share one group, so one plan answers for the trial.
+    private static func trialDays(of product: Product?) async -> Int? {
+        guard let info = product?.subscription, let offer = info.introductoryOffer,
+              offer.paymentMode == .freeTrial, await info.isEligibleForIntroOffer else { return nil }
+        let n = offer.period.value
+        switch offer.period.unit {
+        case .day: return n
+        case .week: return n * 7
+        case .month: return n * 30
+        case .year: return n * 365
+        @unknown default: return nil
+        }
     }
 
     /// The signed current transaction: the key for paid recipes when there is

@@ -216,6 +216,19 @@ checked.push("allergen glyphs");
 })();
 checked.push("server calls");
 
+/* ---------- 10. age stages: the app names the band the server ranks by ----- */
+(function ageBands() {
+  const stages = (read("ios/App/App/Screens/Onboarding.swift").match(/\.init\(min: (\d+), start:/g) || [])
+    .map(function (m) { return Number(m.match(/\d+/)[0]); });
+  const bands = (read("server/ratings.js").match(/AGE_BANDS = \[([^\]]*)\]/) || [null, ""])[1]
+    .split(",").map(function (x) { return Number(x.trim()); }).filter(Boolean);
+  if (!stages.length || stages.join(",") !== bands.join(",")) {
+    problems.push("age bands: the app's stages begin at " + stages.join(", ") + " months, the server ranks by " +
+      bands.join(", ") + " — the offer would name a band the ranking does not use");
+  }
+})();
+checked.push("age bands");
+
 if (!problems.length) {
   console.log("Agreement check passed — " + checked.length + " vocabularies line up: " +
     checked.join(", ") + ".");

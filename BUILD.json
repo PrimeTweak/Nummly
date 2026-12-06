@@ -1,5 +1,5 @@
 {
-  "build": 237,
+  "build": 238,
   "date": "2026-12-06",
   "carries": [
     "PHOTOS. A run of 104 photos stopped for one prompt: the convention checker found the framing by keyword and matched 'angle' inside 'flatbread tri-ANGLE-s' — the dish's own name — then reported it as a framing with no distance. The framing is the fourth part of every prompt by construction; the checker reads it there, on word boundaries",
@@ -163,6 +163,12 @@
     "COOKING. The step timer runs on its end time, so it keeps counting with the phone locked, and a notification rings at zero when the app is not in front",
     "FRENCH. The settings rows, the profile editor labels, the paywall comparison, 'Running', the offline messages and the Top rated empty message showed in English",
     "PRIVACY. The policy names the Sign in with Apple identifier and the ratings, says the age travels only as an age band, and points to Delete account; the app's privacy manifest declares both. App Store Connect's privacy answers must say the same (User ID, Other user content, linked, app functionality)",
-    "TEST BUILD. The paywall of a sideloaded test build offers 'Turn on Premium' where the App Store cannot sell: the same switch as Settings, so 'Start Emma's week' in the onboarding now ends on the week. The App Store build keeps its own text"
+    "TEST BUILD. The paywall of a sideloaded test build offers 'Turn on Premium' where the App Store cannot sell: the same switch as Settings, so 'Start Emma's week' in the onboarding now ends on the week. The App Store build keeps its own text",
+    "ONBOARDING. Rebuilt screen by screen after a line-by-line review: each screen has one job and says each thing once. Miette guides it with one line per screen (hello, happy, delighted, star) that adds to the title rather than repeating it, and four bars replace 'Step 2 of 4'",
+    "repetitions removed: the fourteen-recipes sentence appeared on the week, the offer and the paywall; 'Nothing leaves this device' sat under two screens; the age was picked twice, as a stage and again in an 'Exact age' counter that printed its own stage; 'First name' was both the label and the placeholder; the 'Your week' tile described the week shown above it",
+    "the demo shows the recipe as a large photo with its verdict on it and one line per swap; the child's screen puts 'Stays on this phone' beside the name and opens the month counter inside the chosen stage; the week keeps its fading preview and lists three tools (scanner, groceries, cook mode), without the scanner's 'no signal needed' until the offline pack exists",
+    "AGE STAGES. One table now (6, 9, 12, 24, 48 months), shared by the onboarding, the child editor and the server's Top rated bands; the onboarding's own list said '3 years' and '4 years and up' from 60 months while the counter said '2–3 years' and 48. tools/check-agreement.js holds the app's stages to the server's bands",
+    "OFFER. The onboarding's last step and the paywall are one design (Screens/Offer.swift): next Monday's dishes, the three things the subscription adds — the third names the child's band, 'The fifteen best for 9–11 months' — then the plans side by side and one button that buys. The offer no longer opens a second sheet that repeated it; the paywall closes once the subscription opens",
+    "the trial is named only when this Apple account can still have it (StoreKit's eligibility), in the button, the terms and the card under the week; 'Best value' marks a plan only when it costs less per month than the other"
   ]
 }

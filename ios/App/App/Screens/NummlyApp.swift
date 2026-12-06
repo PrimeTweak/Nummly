@@ -211,20 +211,8 @@ struct FatalErrorScreen: View {
 struct AgePicker: View {
     @Binding var ageMonths: Int
 
-    private static let stages: [(min: Int, name: String, text: String)] = [
-        (6, "6–8 months", "Smooth purées and large melt-in-the-mouth sticks"),
-        (9, "9–11 months", "Coarsely mashed and small soft pieces"),
-        (12, "1–2 years", "Tender pieces; most family dishes work"),
-        (24, "2–3 years", "Normal cutting, with care"),
-        (48, "4 years and up", "Any texture")
-    ]
-
     /// The stage this age falls in, for the line under the counter.
-    private var stage: (name: String, text: String) {
-        let i = Self.stages.lastIndex { ageMonths >= $0.min } ?? 0
-        let s = Self.stages[i]
-        return (name: s.name, text: s.text)
-    }
+    private var stage: AgeStage { AgeStage.of(ageMonths) }
 
     /* One control for one value: the counter sets the months, the stage is
      * read off it. */
@@ -268,9 +256,9 @@ struct AgePicker: View {
 
             Divider().overlay(Tone.hairline).padding(.top, 10)
 
-            (Text(LocalizedStringKey(stage.name)).foregroundStyle(Tone.text).fontWeight(.semibold)
-             + Text(" · ").foregroundStyle(Tone.text3)
-             + Text(LocalizedStringKey(stage.text)).foregroundStyle(Tone.text2))
+            (Text(String(localized: stage.title)).foregroundStyle(Tone.text).fontWeight(.semibold)
+             + Text(verbatim: " · ").foregroundStyle(Tone.text3)
+             + Text(String(localized: stage.detail)).foregroundStyle(Tone.text2))
                 .scaledFont(Type.caption)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 10)
@@ -282,7 +270,7 @@ struct AgePicker: View {
                 .strokeBorder(Tone.text.opacity(0.1), lineWidth: 1.5)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(String(localized: "Age: \(ageMonths) months, \(Format.translated(stage.name))"))
+        .accessibilityLabel(String(localized: "Age: \(ageMonths) months, \(String(localized: stage.title))"))
     }
 }
 
