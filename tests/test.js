@@ -2637,4 +2637,61 @@ test("ratings: the ranking shows the caller their own rating", async () => {
   t.close();
 });
 
+test("photos: a new generation waits, replaces the one in the app, and the old one can come back", () => {
+  /* On copies in a temporary folder: the real history and images/ are never touched. */
+  const os = require("os");
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "nummly-history-"));
+  fs.mkdirSync(path.join(tmp, "generation"), { recursive: true });
+  fs.mkdirSync(path.join(tmp, "images", "thumbs"), { recursive: true });
+  ["photo-history.js", "images.js"].forEach(function (f) {
+    fs.copyFileSync(path.join(__dirname, "..", "generation", f), path.join(tmp, "generation", f));
+  });
+  const home = process.env.HOME;
+  process.env.HOME = tmp;
+  let H;
+  try { H = require(path.join(tmp, "generation", "photo-history.js")); } finally { process.env.HOME = home; }
+  assert(H.DIR.indexOf(tmp) === 0, "the history must live under the temporary home");
+
+  fs.writeFileSync(path.join(tmp, "images", "soup-aaa.png"), "one");
+  fs.writeFileSync(path.join(tmp, "images", "thumbs", "soup-aaa.png"), "thumb");
+  const manifest = { soup: { file: "images/soup-aaa.png", fingerprint: "aaa", width: 1408,
+                             reviewedBy: "automatic check (anthropic)", verification: {} } };
+  const ledger = H.load();
+  assert.equal(H.archiveLive(ledger, manifest), 1);
+  assert.equal(H.archiveLive(ledger, manifest), 0, "a photo already in the history is not copied again");
+
+  const ok = { ok: true, engine: "anthropic", warnings: [] };
+  const made = function (bytes, width) {
+    return { bytes: Buffer.from(bytes), verdict: ok, fingerprint: "bbb", engine: "drawthings", width: width, height: width };
+  };
+  assert.equal(H.addCandidate(ledger, "soup", made("two", 1408), "ingredients changed"), 2);
+  assert(H.waiting(ledger, "soup"), "a checked photo waits for the review page");
+  assert(H.settledFor(ledger, "soup", "bbb"), "the cycle must not photograph it again");
+  assert.equal(manifest.soup.file, "images/soup-aaa.png", "nothing reaches the app before it is chosen");
+
+  assert.equal(H.addCandidate(ledger, "soup", made("three", 1024), "asked for"), 3);
+  assert.equal(H.records(ledger, "soup")[2].status, "failed", "1024 px is under the app's width rule");
+  assert.equal(H.waiting(ledger, "soup").generation, 2, "a failed try leaves the waiting one in place");
+
+  H.promote(ledger, manifest, "soup", 2);
+  assert.equal(manifest.soup.file, "images/soup-bbb-g2.png");
+  assert.equal(manifest.soup.generation, 2);
+  assert.equal(fs.readFileSync(path.join(tmp, manifest.soup.file), "utf8"), "two");
+  assert(!fs.existsSync(path.join(tmp, "images", "soup-aaa.png")), "the replaced file leaves images/");
+  assert(!fs.existsSync(path.join(tmp, "images", "thumbs", "soup-aaa.png")), "and its thumbnail with it");
+  assert.equal(fs.readFileSync(H.fileOf("soup", 1), "utf8"), "one", "the replaced photo stays in the history");
+  assert.equal(H.records(ledger, "soup")[0].status, "replaced");
+  assert.throws(function () { H.promote(ledger, manifest, "soup", 3); }, /failed the check/);
+
+  H.promote(ledger, manifest, "soup", 1);
+  assert.equal(manifest.soup.file, "images/soup-aaa.png", "generation 1 comes back under its own name");
+  assert(!fs.existsSync(path.join(tmp, "images", "soup-bbb-g2.png")));
+
+  H.requestRedo(ledger, "soup");
+  assert.deepEqual(ledger.redo, ["soup"]);
+  H.save(ledger);
+  assert.deepEqual(H.load().redo, ["soup"], "the ledger survives a reload");
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
 Promise.all(pending).then(function () { console.log("\n" + n + " tests."); });

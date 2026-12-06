@@ -573,3 +573,20 @@
 "%@ and %lld more" = "%@ et %lld autres";
 "Cooked this week" = "Cuisinées cette semaine";
 "Each child gets their own safe list." = "Chaque enfant a sa propre liste de recettes sûres.";
+
+/* Children's characters */
+"Character" = "Personnage";
+"Initial" = "Initiale";
+"Tap it to say hi" = "Touchez-le pour dire bonjour";
+"%@, with the subscription" = "%@, avec l’abonnement";
+"Miette" = "Miette";
+"Strawberry" = "Fraise";
+"Broccoli" = "Brocoli";
+"Carrot" = "Carotte";
+"Avocado" = "Avocat";
+"Apple" = "Pomme";
+"Blueberry" = "Bleuet";
+"Lemon" = "Citron";
+"Pumpkin" = "Citrouille";
+"Pea" = "Petit pois";
+"Mushroom" = "Champignon";

@@ -319,6 +319,14 @@ struct ChildProfile: Codable, Hashable, Identifiable, Sendable {
     var name: String
     var ageMonths: Int
     var allergens: [String]
+    /// The character chosen instead of the initial. Kept as text, so a
+    /// character this version does not know falls back to the initial.
+    var buddyID: String?
+
+    var buddy: Buddy? {
+        get { Buddy(rawValue: buddyID ?? "") }
+        set { buddyID = newValue?.rawValue }
+    }
 
     /// What the header says. A first name is what a parent recognises at a
     /// glance; the full stored name may carry more than that.

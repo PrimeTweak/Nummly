@@ -15,11 +15,30 @@ struct ProfileEditor: View {
     /// False for a child not saved yet: there is nothing to remove.
     var canRemove = false
     @State private var confirmRemove = false
+    @State private var showPaywall = false
+
+    /// The character as saved: it stays the child's even once the
+    /// subscription has ended.
+    private var saved: Buddy? {
+        app.profiles.first { $0.id == profile.id }?.buddy
+    }
+
+    private func isOpen(_ buddy: Buddy) -> Bool {
+        app.subscribed || buddy == saved
+    }
+
+    /// A character tried on without the subscription: shown, not kept.
+    private var tryingLocked: Bool {
+        guard let buddy = profile.buddy else { return false }
+        return !isOpen(buddy)
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
+                    preview
+
                     VStack(alignment: .leading, spacing: 9) {
                         FieldLabel("First name")
                         TextField("First name", text: $profile.name)
@@ -31,6 +50,8 @@ struct ProfileEditor: View {
                             .background(Tone.surface,
                                         in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
+
+                    characters
 
                     VStack(alignment: .leading, spacing: 9) {
                         FieldLabel("Age")
@@ -67,11 +88,18 @@ struct ProfileEditor: View {
             } message: {
                 Text("The week and the shopping list will be rebuilt for the children who remain.")
             }
+            .sheet(isPresented: $showPaywall) { PaywallScreen() }
             .navigationTitle(profile.name.isEmpty ? "New child" : profile.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
+                        /* Saving a character the subscription holds opens
+                         * the subscription instead. */
+                        guard !tryingLocked else {
+                            showPaywall = true
+                            return
+                        }
                         if profile.name.trimmingCharacters(in: .whitespaces).isEmpty {
                             profile.name = String(localized: "My child")
                         }
@@ -84,6 +112,122 @@ struct ProfileEditor: View {
                 }
             }
         }
+    }
+
+    /// The chosen look, large. A character hops when tapped.
+    private var preview: some View {
+        VStack(spacing: 8) {
+            if let buddy = profile.buddy {
+                BuddyBadge(buddy: buddy, size: 150, lively: true, pokes: true)
+                    .shadow(color: buddy.tint.opacity(0.3), radius: 18, y: 8)
+            } else {
+                InitialBadge(name: profile.firstName, size: 150)
+            }
+            Text(profile.buddy?.name ?? String(localized: "Initial"))
+                .scaledFont(Type.body, weight: .semibold)
+                .foregroundStyle(Tone.text)
+            if tryingLocked {
+                Button { showPaywall = true } label: {
+                    Label("See what the subscription adds", systemImage: "lock.fill")
+                        .scaledFont(Type.caption, weight: .semibold)
+                        .foregroundStyle(Tone.brand)
+                        .padding(.horizontal, 14)
+                        .frame(height: 36)
+                        .background(Tone.brand.opacity(0.1), in: Capsule())
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            } else if profile.buddy != nil {
+                Text("Tap it to say hi")
+                    .scaledFont(Type.caption)
+                    .foregroundStyle(Tone.text3)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .animation(.soft(0.22), value: profile.buddyID)
+    }
+
+    /// The initial and the characters open to this child, then the ones the
+    /// subscription adds: those can be tried on, not kept.
+    private var characters: some View {
+        let closed = Buddy.allCases.filter { !isOpen($0) }
+        return VStack(alignment: .leading, spacing: 12) {
+            FieldLabel("Character")
+            grid(Buddy.allCases.filter(isOpen), initial: true, locked: false)
+            if !closed.isEmpty {
+                HStack {
+                    Text("With the subscription")
+                        .scaledFont(Type.caption, weight: .semibold)
+                        .foregroundStyle(Tone.text2)
+                    Spacer(minLength: 8)
+                    Button { showPaywall = true } label: {
+                        Text("Subscribe")
+                            .scaledFont(Type.caption, weight: .semibold)
+                            .foregroundStyle(Tone.brand)
+                            .padding(.horizontal, 12)
+                            .frame(height: 30)
+                            .background(Tone.brand.opacity(0.1), in: Capsule())
+                            .contentShape(Capsule())
+                            .tapArea(30, .vertical)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.top, 10)
+                grid(closed, initial: false, locked: true)
+            }
+        }
+        .sensoryFeedback(.selection, trigger: profile.buddyID)
+    }
+
+    private func grid(_ buddies: [Buddy], initial: Bool, locked: Bool) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 14) {
+            if initial {
+                tile(nil, locked: false)
+            }
+            ForEach(buddies) { buddy in
+                tile(buddy, locked: locked)
+            }
+        }
+    }
+
+    /// One look to pick. The ring marks the one chosen; a padlock, one the
+    /// subscription holds.
+    private func tile(_ buddy: Buddy?, locked: Bool) -> some View {
+        let isOn = profile.buddy == buddy
+        let name = buddy?.name ?? String(localized: "Initial")
+        return Button { profile.buddy = buddy } label: {
+            Group {
+                if let buddy {
+                    BuddyBadge(buddy: buddy, size: 64)
+                } else {
+                    InitialBadge(name: profile.firstName, size: 64)
+                }
+            }
+            .overlay {
+                Circle()
+                    .strokeBorder(isOn ? Tone.text : Color.clear, lineWidth: 3)
+                    .padding(-6)
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if locked {
+                    Image(systemName: "lock.fill")
+                        .scaledFont(Type.label, weight: .bold)
+                        .foregroundStyle(Tone.onFill)
+                        .frame(width: 22, height: 22)
+                        .background(Tone.brandFill, in: Circle())
+                        .overlay { Circle().strokeBorder(Tone.canvas, lineWidth: 2.5) }
+                        .offset(x: 3, y: 3)
+                }
+            }
+            .scaleEffect(isOn ? 1.06 : 1)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .animation(.soft(0.2), value: isOn)
+        .accessibilityLabel(locked ? String(format: String(localized: "%@, with the subscription"), name) : name)
+        .accessibilityAddTraits(isOn ? [.isSelected] : [])
     }
 }
 
@@ -127,8 +271,8 @@ struct SettingsScreen: View {
                         Image(systemName: "gearshape")
                             .scaledFont(Type.heading, weight: .semibold)
                             .foregroundStyle(Tone.text)
-                            .frame(width: 36, height: 36)
-                            .tapArea(36)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
                     .glass(Circle())
@@ -686,12 +830,7 @@ private struct ChildCard: View {
 
     private var identity: some View {
         HStack(spacing: 12) {
-            Text(String(profile.firstName.prefix(1)).uppercased())
-                .scaledFont(Type.title, design: .rounded)
-                .foregroundStyle(Tone.onFill)
-                .frame(width: 52, height: 52)
-                .background(avatar.gradient, in: Circle())
-                .shadow(color: avatar.opacity(0.35), radius: 8, y: 4)
+            badge
             VStack(alignment: .leading, spacing: 1) {
                 Text(profile.firstName)
                     .scaledFont(Type.title)
@@ -704,6 +843,21 @@ private struct ChildCard: View {
             Image(systemName: "chevron.right")
                 .scaledFont(Type.caption, weight: .semibold)
                 .foregroundStyle(Tone.text3)
+        }
+    }
+
+    /// Their character, or their initial on the colour of their place.
+    @ViewBuilder private var badge: some View {
+        if let buddy = profile.buddy {
+            BuddyBadge(buddy: buddy, size: 52)
+                .shadow(color: buddy.tint.opacity(0.35), radius: 8, y: 4)
+        } else {
+            Text(String(profile.firstName.prefix(1)).uppercased())
+                .scaledFont(Type.title, design: .rounded)
+                .foregroundStyle(Tone.onFill)
+                .frame(width: 52, height: 52)
+                .background(avatar.gradient, in: Circle())
+                .shadow(color: avatar.opacity(0.35), radius: 8, y: 4)
         }
     }
 

@@ -42,6 +42,16 @@ Debug uses `MARKETING_VERSION` in `ios/project.yml`. The build number is the com
     node tools/publish.js                 write dist/ for the server
     node server/server.js                 run the API locally
 
+## Photos
+
+    PHOTOS.command           makes the missing photos and publishes them
+    PHOTOS-REDO.command      remakes the photos marked Redo, and those made with an older engine
+    PHOTOS-REVIEW.command    each new photo beside the one in the app; Done publishes
+
+A photo that replaces another never reaches the app before it is chosen on the
+review page. Every generation is kept on the Mac in
+`~/Documents/Nummly photo history`, outside the repository.
+
 ## What the engine guarantees
 
 An adapted recipe never contains an avoided allergen. Allergens are derived

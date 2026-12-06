@@ -43,7 +43,7 @@ struct Miette: View {
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { timeline in
-            let motion = MietteMotion(at: timeline.date, since: poseStart,
+            let motion = CharacterMotion(at: timeline.date, since: poseStart,
                                       pose: pose, still: reduceMotion)
             Canvas { context, canvasSize in
                 MietteArt.draw(pose, motion, in: &context, side: canvasSize.width)
@@ -58,7 +58,8 @@ struct Miette: View {
 
 /// The small movements of a living character: breathing, blinking, and the
 /// one-off wave or hop that greets a new pose. All zero when motion is reduced.
-private struct MietteMotion {
+/// The children's characters move the same way.
+struct CharacterMotion {
     var breath: CGFloat = 0
     var eyes: CGFloat = 1
     var lift: CGFloat = 0
@@ -98,7 +99,7 @@ private extension MiettePose {
 
 /// The drawing, in the 100-unit box of the approved artwork: every number is
 /// the artwork's, so the app and the mockups cannot drift apart.
-private enum MietteArt {
+enum MietteArt {
     static let ink = rgb(0x3A1F14)
     static let crust = rgb(0xB93A20)
     static let cream = rgb(0xFFFDF8)
@@ -106,7 +107,7 @@ private enum MietteArt {
     static let blush = rgb(0xFF9C8A)
     static let wood = rgb(0x7A4E33)
 
-    static func draw(_ pose: MiettePose, _ m: MietteMotion,
+    static func draw(_ pose: MiettePose, _ m: CharacterMotion,
                      in context: inout GraphicsContext, side: CGFloat) {
         context.scaleBy(x: side / 100, y: side / 100)
         let hop = pose.restingHop + m.lift
@@ -271,7 +272,7 @@ private enum MietteArt {
         StrokeStyle(lineWidth: width, lineCap: .round)
     }
 
-    private static func rgb(_ hex: UInt32) -> Color {
+    static func rgb(_ hex: UInt32) -> Color {
         Color(red: Double((hex >> 16) & 0xFF) / 255,
               green: Double((hex >> 8) & 0xFF) / 255,
               blue: Double(hex & 0xFF) / 255)

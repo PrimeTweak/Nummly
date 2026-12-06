@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo review · Nummly</title>
+<style>
+:root {
+  --canvas: #FBF9F6; --side: #F4F0EA; --card: #FFFFFF; --ink: #17140F; --ink2: #6B635A; --ink3: #8A8178;
+  --line: #E6E0D7; --brand: #C03A20; --brand-wash: rgba(192,58,32,.1); --yes: #1E8347; --yes-wash: rgba(30,131,71,.11);
+  --amber: #8A5000; --amber-wash: rgba(163,95,0,.13); --no: #C4291C; --no-wash: rgba(196,41,28,.1);
+  --shadow: 0 6px 18px rgba(40,30,20,.08); --seg: #E9E4DD; --fill: #C03A20;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #0F0D0C; --side: #161311; --card: #1D1917; --ink: #F4F1EC; --ink2: #A39A90; --ink3: #8E867D;
+    --line: #2C2724; --brand: #FF7A5C; --brand-wash: rgba(255,122,92,.14); --yes: #5FD08A; --yes-wash: rgba(95,208,138,.13);
+    --amber: #F0AC46; --amber-wash: rgba(240,172,70,.14); --no: #FF5B4F; --no-wash: rgba(255,91,79,.13);
+    --shadow: 0 6px 18px rgba(0,0,0,.4); --seg: #26211E; --fill: #C8401F;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--canvas); color: var(--ink); font: 14px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+.top { height: 64px; display: flex; align-items: center; gap: 18px; padding: 0 22px; border-bottom: 1px solid var(--line); background: var(--canvas); position: sticky; top: 0; z-index: 5; }
+.top > div:first-child { flex: 1; min-width: 0; }
+.top h1 { font-size: 19px; margin: 0; letter-spacing: -.2px; }
+.top .where { font-size: 12px; color: var(--ink3); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.engine { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink2); white-space: nowrap; }
+.engine b { color: var(--ink); font-weight: 600; }
+.engine input { font: inherit; padding: 6px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); color: var(--ink); width: 220px; }
+.link { color: var(--brand); font-weight: 600; padding: 6px 8px; border-radius: 8px; }
+.link:hover { background: var(--brand-wash); }
+.primary { background: var(--fill); color: #fff; font-weight: 600; height: 38px; padding: 0 18px; border-radius: 19px; box-shadow: 0 6px 16px rgba(192,58,32,.28); }
+.primary:hover { filter: brightness(1.05); }
+.banner { margin: 14px 22px 0; padding: 11px 14px; border-radius: 12px; background: var(--amber-wash); color: var(--amber); font-size: 13px; font-weight: 500; }
+.layout { display: grid; grid-template-columns: 270px 1fr; height: calc(100vh - 64px); }
+.layout.with-banner { height: calc(100vh - 64px - 58px); }
+aside { background: var(--side); border-right: 1px solid var(--line); padding: 14px 10px; overflow: auto; }
+.seg { display: flex; background: var(--seg); border-radius: 10px; padding: 2px; margin-bottom: 10px; }
+.seg button { flex: 1; font-size: 12px; font-weight: 600; padding: 6px 0; border-radius: 8px; color: var(--ink2); }
+.seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.find { width: 100%; font: inherit; font-size: 13px; padding: 8px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); margin-bottom: 10px; }
+.list { list-style: none; margin: 0; padding: 0; }
+.row { display: flex; gap: 10px; align-items: center; padding: 7px; border-radius: 11px; cursor: pointer; }
+.row:hover { background: rgba(127,110,90,.08); }
+.row.on { background: var(--card); box-shadow: 0 1px 5px rgba(0,0,0,.08); }
+.row img, .row .noimg { width: 48px; height: 48px; border-radius: 9px; object-fit: cover; flex: none; background: var(--seg); }
+.row .t { font-weight: 600; font-size: 13px; line-height: 1.25; }
+.row .s { font-size: 11px; margin-top: 2px; color: var(--ink3); }
+.row .s.amber { color: var(--amber); } .row .s.yes { color: var(--yes); } .row .s.brand { color: var(--brand); }
+.empty-list { color: var(--ink3); font-size: 13px; padding: 18px 8px; text-align: center; }
+main { overflow: auto; padding: 22px 26px 40px; }
+.head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.head h2 { font-size: 24px; margin: 0; letter-spacing: -.3px; }
+.head p { margin: 3px 0 0; color: var(--ink2); font-size: 13px; }
+/* Square photos sized to the window's height, so both, their checks and the
+ * buttons fit on one screen without cropping the framing being judged. */
+main { --ph: min(52vh, 560px); }
+.head, .pair, .acts { max-width: calc(var(--ph) * 2 + 16px); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; }
+.panel { background: var(--card); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+.panel .img { height: var(--ph); background: var(--seg); position: relative; }
+.panel .img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.panel .cap { padding: 12px 14px 14px; }
+.gn { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 14px; }
+.pill { font-size: 10px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; padding: 3px 7px; border-radius: 6px; }
+.pill.live { background: var(--yes-wash); color: var(--yes); }
+.pill.waiting { background: var(--brand-wash); color: var(--brand); }
+.pill.replaced, .pill.superseded { background: var(--seg); color: var(--ink2); }
+.pill.rejected { background: var(--seg); color: var(--ink2); }
+.pill.failed { background: var(--no-wash); color: var(--no); }
+.meta { font-size: 12px; color: var(--ink2); margin-top: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
+.chip { font-size: 12px; padding: 3px 9px; border-radius: 10px; }
+.chip.ok { background: var(--yes-wash); color: var(--yes); }
+.chip.warn { background: var(--amber-wash); color: var(--amber); }
+.chip.err { background: var(--no-wash); color: var(--no); }
+.chip.quiet { background: var(--seg); color: var(--ink2); }
+.none { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; min-height: calc(var(--ph) + 90px); color: var(--ink2); }
+.none b { color: var(--ink); font-size: 15px; display: block; margin-bottom: 6px; }
+.acts { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; margin-top: 16px; }
+.btn { height: 46px; border-radius: 23px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 600; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); padding: 0 18px; }
+.btn:hover { box-shadow: inset 0 0 0 1px var(--ink3); }
+.btn.go { background: var(--fill); color: #fff; box-shadow: 0 8px 18px rgba(192,58,32,.28); }
+.btn.go:hover { filter: brightness(1.05); }
+.btn:disabled { opacity: .45; cursor: default; }
+kbd { font: 600 10px/1 -apple-system, system-ui, sans-serif; padding: 3px 5px; border-radius: 4px; background: rgba(127,110,90,.16); }
+.btn.go kbd { background: rgba(255,255,255,.25); }
+.hist { margin-top: 26px; }
+.hl { font-size: 11px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: var(--ink3); margin-bottom: 10px; }
+.cards { display: flex; gap: 12px; flex-wrap: wrap; }
+.hc { width: 168px; background: var(--card); border-radius: 12px; overflow: hidden; box-shadow: 0 1px 5px rgba(0,0,0,.08); font-size: 12px; }
+.hc img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: var(--seg); }
+.hc .c { padding: 8px 10px 10px; }
+.hc .c b { font-size: 13px; }
+.hc .row2 { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; gap: 6px; }
+.hc .why { color: var(--ink3); margin-top: 4px; }
+.mini { font-size: 12px; font-weight: 600; color: var(--brand); padding: 4px 8px; border-radius: 7px; background: var(--brand-wash); }
+.mini:disabled { color: var(--ink3); background: var(--seg); cursor: default; }
+.toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px); background: var(--ink); color: var(--canvas); padding: 11px 18px; border-radius: 22px; font-weight: 600; font-size: 13px; opacity: 0; transition: all .25s ease; pointer-events: none; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+.toast.bad { background: var(--no); color: #fff; }
+.veil { position: fixed; inset: 0; background: rgba(15,12,10,.45); display: none; align-items: center; justify-content: center; z-index: 9; }
+.veil.on { display: flex; }
+.sheet { background: var(--card); border-radius: 20px; padding: 26px 28px; max-width: 420px; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.sheet h3 { margin: 0 0 8px; font-size: 19px; }
+.sheet p { margin: 0 0 6px; color: var(--ink2); }
+.welcome { color: var(--ink2); padding: 60px 20px; text-align: center; }
+.welcome b { display: block; color: var(--ink); font-size: 17px; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Photo review</h1>
+    <div class="where" id="where"></div>
+  </div>
+  <div class="engine" id="engine"></div>
+  <button class="primary" id="done">Done</button>
+</header>
+<div class="banner" id="banner" hidden></div>
+<div class="layout" id="layout">
+  <aside>
+    <div class="seg" id="tabs">
+      <button data-tab="waiting">Waiting <span></span></button>
+      <button data-tab="redo">Redo <span></span></button>
+      <button data-tab="all">All <span></span></button>
+    </div>
+    <input class="find" id="find" type="search" placeholder="Find a recipe">
+    <ul class="list" id="list"></ul>
+  </aside>
+  <main id="main"></main>
+</div>
+<div class="toast" id="toast"></div>
+<div class="veil" id="veil"><div class="sheet" id="sheet"></div></div>
+<script>
+"use strict";
+let data = { items: [], label: "" };
+let tab = "waiting";
+let selected = null;
+let query = "";
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const byId = (id) => data.items.find((i) => i.id === id);
+
+const STATUS = { live: "In the app", waiting: "New", replaced: "Earlier", rejected: "Turned down",
+                 superseded: "Earlier try", failed: "Failed the check" };
+
+function date(iso) {
+  if (!iso) return "";
+  return new Date(iso).toLocaleDateString("en-US", { month: "short", year: "numeric" });
+}
+
+function flaggedWarnings(v) {
+  return ((v && v.warnings) || []).filter((m) => /^to review|look-alike/.test(m));
+}
+
+/* The rows of a tab: Redo asked first, then photos the check doubted. */
+function rows() {
+  let list = data.items;
+  if (tab === "waiting") list = list.filter((i) => i.waiting);
+  if (tab === "redo") list = list.filter((i) => i.redo || (i.older && !i.waiting));
+  if (query) list = list.filter((i) => i.name.toLowerCase().includes(query));
+  return list.slice().sort((a, b) => {
+    const fa = a.live ? flaggedWarnings(a.live.verification).length > 0 : false;
+    const fb = b.live ? flaggedWarnings(b.live.verification).length > 0 : false;
+    return (b.redo - a.redo) || (fb - fa) || a.name.localeCompare(b.name);
+  });
+}
+
+function rowNote(i) {
+  if (i.waiting) return ["brand", "Generation " + i.waiting.generation + " waiting"];
+  if (i.redo) return ["amber", "Redo asked"];
+  if (i.older) return ["amber", "Older engine"];
+  if (i.live && flaggedWarnings(i.live.verification).length) return ["amber", "Flagged by the check"];
+  return ["", i.live ? "Generation " + i.live.generation + " in the app" : "No photo in the app"];
+}
+
+function renderTabs() {
+  const counts = {
+    waiting: data.items.filter((i) => i.waiting).length,
+    redo: data.items.filter((i) => i.redo || (i.older && !i.waiting)).length,
+    all: data.items.length
+  };
+  document.querySelectorAll("#tabs button").forEach((b) => {
+    b.classList.toggle("on", b.dataset.tab === tab);
+    b.querySelector("span").textContent = counts[b.dataset.tab];
+  });
+}
+
+function renderList() {
+  const list = rows();
+  if (!list.length) {
+    $("list").innerHTML = '<li class="empty-list">' + (tab === "waiting"
+      ? "No new photo waiting.<br>PHOTOS-REDO.command makes them." : "Nothing here.") + "</li>";
+    return;
+  }
+  $("list").innerHTML = list.map((i) => {
+    const note = rowNote(i);
+    const pic = i.waiting || i.live;
+    return '<li class="row' + (i.id === selected ? " on" : "") + '" data-id="' + esc(i.id) + '">' +
+      (pic ? '<img loading="lazy" alt="" src="' + pic.url + '">' : '<span class="noimg"></span>') +
+      '<div><div class="t">' + esc(i.name) + '</div><div class="s ' + note[0] + '">' + esc(note[1]) + "</div></div></li>";
+  }).join("");
+}
+
+function chips(record) {
+  const v = record.verification || {};
+  let out = (v.detected || []).map((d) => '<span class="chip ok">' + esc(d) + "</span>").join("");
+  if (v.expected) out += '<span class="chip quiet">' + (v.recognized || 0) + " of " + v.expected + " recognised</span>";
+  out += flaggedWarnings(v).map((w) => '<span class="chip warn">' + esc(w.replace(/^to review — /, "")) + "</span>").join("");
+  out += (record.errors || []).map((e) => '<span class="chip err">' + esc(e) + "</span>").join("");
+  return '<div class="chips">' + out + "</div>";
+}
+
+function panel(record, title) {
+  return '<div class="panel"><div class="img"><img alt="" src="' + record.url + '"></div><div class="cap">' +
+    '<div class="gn">' + title + ' <span class="pill ' + record.status + '">' + STATUS[record.status] + "</span></div>" +
+    '<div class="meta">' + esc([record.label, date(record.at), record.width ? record.width + " px" : ""].filter(Boolean).join(" · ")) + "</div>" +
+    chips(record) + "</div></div>";
+}
+
+function renderMain() {
+  const i = byId(selected);
+  if (!i) {
+    $("main").innerHTML = tab === "waiting"
+      ? '<div class="welcome"><b>Every new photo is decided</b>Done publishes your choices.</div>'
+      : '<div class="welcome"><b>Pick a photo on the left</b>New photos wait in Waiting; every recipe is in All.</div>';
+    return;
+  }
+  const live = i.live, next = i.waiting;
+  let html = '<div class="head"><div><h2>' + esc(i.name) + "</h2><p>" + esc([i.category,
+    live ? "generation " + live.generation + " in the app" : "no photo in the app"].filter(Boolean).join(" · ")) + "</p></div></div>";
+
+  html += '<div class="pair">';
+  html += live ? panel(live, "Generation " + live.generation)
+               : '<div class="panel"><div class="none"><b>No photo in the app</b>The app shows its drawing.</div></div>';
+  if (next) {
+    html += panel(next, "Generation " + next.generation);
+  } else if (i.redo) {
+    html += '<div class="panel"><div class="none"><b>Redo asked</b>The next PHOTOS-REDO run makes a new generation.</div></div>';
+  } else {
+    html += '<div class="panel"><div class="none"><b>Nothing new yet</b>' +
+      (i.older ? "Made with an older engine: the next PHOTOS-REDO run remakes it." : "Redo asks for a new generation.") + "</div></div>";
+  }
+  html += "</div>";
+
+  if (next) {
+    html += '<div class="acts">' +
+      '<button class="btn" data-act="keep"><kbd>←</kbd> Keep generation ' + (live ? live.generation : "") + "</button>" +
+      '<button class="btn" data-act="redo"><kbd>R</kbd> Redo</button>' +
+      '<button class="btn go" data-act="use"' + (next.current ? "" : " disabled") + ">Use generation " + next.generation + " <kbd>→</kbd></button></div>";
+  } else {
+    html += '<div class="acts"><span></span>' + (i.redo
+      ? '<button class="btn" data-act="unredo">Cancel the redo</button>'
+      : '<button class="btn" data-act="redo"><kbd>R</kbd> Redo</button>') + "<span></span></div>";
+  }
+
+  html += '<section class="hist"><div class="hl">Every generation of this photo</div><div class="cards">' +
+    i.history.map((r) => {
+      const back = ["replaced", "rejected", "superseded"].includes(r.status);
+      return '<div class="hc"><img loading="lazy" alt="" src="' + r.url + '"><div class="c">' +
+        "<b>Generation " + r.generation + "</b>" +
+        '<div class="row2"><span class="pill ' + r.status + '">' + STATUS[r.status] + "</span>" +
+        (back ? '<button class="mini" data-act="restore" data-gen="' + r.generation + '"' + (r.current ? "" : ' disabled title="Made for other ingredients"') + ">Put back</button>" : "") +
+        "</div>" +
+        '<div class="why">' + esc([r.label, date(r.at)].filter(Boolean).join(" · ")) + "</div>" +
+        (r.errors ? '<div class="why">' + esc(r.errors[0]) + "</div>" : "") +
+        "</div></div>";
+    }).join("") + "</div></section>";
+  $("main").innerHTML = html;
+}
+
+function renderEngine(editing) {
+  if (editing) {
+    $("engine").innerHTML = 'Engine for new photos <input id="labelInput" maxlength="60" value="' + esc(data.label) + '">' +
+      '<button class="link" id="saveLabel">Save</button><button class="link" id="cancelLabel">Cancel</button>';
+    const input = $("labelInput");
+    input.focus(); input.select();
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") saveLabel(); if (e.key === "Escape") renderEngine(false); });
+    $("saveLabel").onclick = saveLabel;
+    $("cancelLabel").onclick = () => renderEngine(false);
+    return;
+  }
+  $("engine").innerHTML = "Engine for new photos <b>" + esc(data.label) + '</b><button class="link" id="rename">Change</button>';
+  $("rename").onclick = () => renderEngine(true);
+}
+
+function renderBanner() {
+  const older = data.items.filter((i) => i.older).length;
+  $("banner").hidden = !older;
+  $("layout").classList.toggle("with-banner", !!older);
+  $("banner").textContent = older + " photo" + (older > 1 ? "s were" : " was") +
+    " made with an engine other than " + data.label + ". PHOTOS-REDO.command remakes them, then they wait here.";
+}
+
+function render() {
+  renderTabs(); renderList(); renderMain(); renderBanner();
+}
+
+function toast(text, bad) {
+  const t = $("toast");
+  t.textContent = text;
+  t.className = "toast on" + (bad ? " bad" : "");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { t.className = "toast" + (bad ? " bad" : ""); }, 2600);
+}
+
+async function post(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+  const value = await r.json();
+  if (!r.ok) throw new Error(value.error || "refused");
+  return value;
+}
+
+/* After a decision the next waiting photo comes up, so a batch is a run of
+ * arrow keys. */
+function advance() {
+  const list = rows();
+  const at = list.findIndex((i) => i.id === selected);
+  const next = list[at + 1] || list[at - 1] || list.find((i) => i.id !== selected);
+  if (tab === "waiting" && !(byId(selected) || {}).waiting) selected = next ? next.id : null;
+}
+
+async function act(action, generation) {
+  const i = byId(selected);
+  if (!i) return;
+  const target = generation || (i.waiting ? i.waiting.generation : 0);
+  try {
+    const updated = await post("/api/decide", { id: i.id, generation: target, action: action });
+    data.items[data.items.indexOf(i)] = updated;
+    if (action === "use" || action === "restore") { data.changed++; toast("Generation " + target + " is in the app"); }
+    if (action === "keep") toast("The photo in the app stays");
+    if (action === "redo") toast("The next PHOTOS-REDO run makes a new one");
+    if (action === "unredo") toast("Redo cancelled");
+    advance();
+    render();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function saveLabel() {
+  const label = $("labelInput").value.trim();
+  if (!label) return;
+  try {
+    data = await post("/api/label", { label: label });
+    renderEngine(false); render();
+    toast("New photos are now made with " + label);
+  } catch (e) { toast(e.message, true); }
+}
+
+async function finish() {
+  $("done").disabled = true;
+  $("sheet").innerHTML = "<h3>Publishing…</h3><p>One moment.</p>";
+  $("veil").classList.add("on");
+  try {
+    const r = await post("/api/done");
+    $("sheet").innerHTML = r.published
+      ? "<h3>Published</h3><p>" + r.changed + " photo" + (r.changed > 1 ? "s" : "") + " changed in the app.</p><p>What is left: push in GitHub Desktop.</p><p>You can close this tab.</p>"
+      : "<h3>Nothing to publish</h3><p>No photo changed in the app. Your choices are kept.</p><p>You can close this tab.</p>";
+  } catch (e) {
+    $("sheet").innerHTML = "<h3>Not published</h3><p>" + esc(e.message) + "</p>";
+  }
+}
+
+$("tabs").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  tab = b.dataset.tab;
+  const first = rows()[0];
+  if (!rows().some((i) => i.id === selected)) selected = first ? first.id : null;
+  render();
+});
+$("list").addEventListener("click", (e) => {
+  const row = e.target.closest(".row");
+  if (!row) return;
+  selected = row.dataset.id;
+  render();
+});
+$("main").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act]");
+  if (!b || b.disabled) return;
+  act(b.dataset.act, Number(b.dataset.gen) || 0);
+});
+$("find").addEventListener("input", (e) => { query = e.target.value.trim().toLowerCase(); renderList(); });
+$("done").addEventListener("click", finish);
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT" || $("veil").classList.contains("on")) return;
+  const i = byId(selected);
+  if (e.key === "ArrowLeft" && i && i.waiting) { e.preventDefault(); act("keep"); }
+  if (e.key === "ArrowRight" && i && i.waiting && i.waiting.current) { e.preventDefault(); act("use"); }
+  if ((e.key === "r" || e.key === "R") && i && !i.redo) { e.preventDefault(); act("redo"); }
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    const list = rows();
+    const at = list.findIndex((x) => x.id === selected);
+    const next = list[at + (e.key === "ArrowDown" ? 1 : -1)];
+    if (next) { selected = next.id; render(); }
+  }
+});
+
+(async function start() {
+  data = await (await fetch("/api/state")).json();
+  $("where").textContent = "Every generation is kept in " + data.folder;
+  if (!data.items.some((i) => i.waiting)) tab = "all";
+  const first = rows()[0];
+  selected = first ? first.id : null;
+  renderEngine(false);
+  render();
+})();
+</script>
+</body>
+</html>

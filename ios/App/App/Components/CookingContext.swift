@@ -95,32 +95,50 @@ struct ProfileAvatar: View {
     var size: CGFloat = 44
 
     var body: some View {
-        ZStack {
-            Circle().fill(gradient)
-            Circle().strokeBorder(.white.opacity(0.35), lineWidth: 0.75)
-            if familyMode {
+        if familyMode {
+            /* "Everyone" in ink, inverted with the appearance, rather than a
+             * blue the palette does not hold. */
+            ZStack {
+                Circle().fill(LinearGradient(colors: [Tone.text2, Tone.text],
+                                             startPoint: .topLeading, endPoint: .bottomTrailing))
+                Circle().strokeBorder(.white.opacity(0.35), lineWidth: 0.75)
                 Image(systemName: "person.2.fill")
                     .scaledFont(size * 0.38, weight: .semibold)
                     .foregroundStyle(Tone.canvas)
-            } else {
-                Text(String(profile.firstName.prefix(1)).uppercased())
+            }
+            .frame(width: size, height: size)
+            .shadow(color: Tone.text.opacity(0.4), radius: size * 0.14, y: size * 0.09)
+        } else if let buddy = profile.buddy {
+            BuddyBadge(buddy: buddy, size: size)
+                .shadow(color: buddy.tint.opacity(0.35), radius: size * 0.14, y: size * 0.09)
+        } else {
+            InitialBadge(name: profile.firstName, size: size)
+        }
+    }
+}
+
+/// The child's initial on the brand disc: the default look, always free.
+struct InitialBadge: View {
+    let name: String
+    var size: CGFloat = 44
+
+    var body: some View {
+        ZStack {
+            Circle().fill(Tone.brandGradient)
+            Circle().strokeBorder(.white.opacity(0.35), lineWidth: 0.75)
+            if let letter = name.first {
+                Text(String(letter).uppercased())
                     .scaledFont(size * 0.40, weight: .bold)
+                    .foregroundStyle(Tone.onFill)
+            } else {
+                Image(systemName: "character")
+                    .scaledFont(size * 0.38, weight: .semibold)
                     .foregroundStyle(Tone.onFill)
             }
         }
         .frame(width: size, height: size)
-        .shadow(color: shadowTone.opacity(0.4), radius: size * 0.14, y: size * 0.09)
+        .shadow(color: Tone.brandFill.opacity(0.4), radius: size * 0.14, y: size * 0.09)
     }
-
-    /* "Everyone" in ink, inverted with the appearance, rather than a blue
-     * the palette does not hold. */
-    private var gradient: LinearGradient {
-        familyMode
-            ? LinearGradient(colors: [Tone.text2, Tone.text],
-                             startPoint: .topLeading, endPoint: .bottomTrailing)
-            : Tone.brandGradient
-    }
-    private var shadowTone: Color { familyMode ? Tone.text : Tone.brandFill }
 }
 
 // MARK: - Child picker

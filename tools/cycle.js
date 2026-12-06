@@ -12,6 +12,7 @@ const RecipePrompt = require("../generation/recipe-prompt.js");
 const Validator = require("../generation/recipe-validator.js");
 const Coherence = require("../generation/coherence.js");
 const Images = require("../generation/images.js");
+const History = require("../generation/photo-history.js");
 const Vision = require("../generation/vision.js");
 const Framing = require("./framing.js");
 const TextEngines = require("../generation/text-engines.js");
@@ -200,12 +201,105 @@ async function recipeCycle(data, options) {
   return log;
 }
 
+/* One photo, made and checked: a second draw when the dish sits too low,
+ * one retry when the render itself came back broken. Shared by the cycle
+ * and PHOTOS-REDO. */
+async function photograph(p, recipe, data, mImage, mVision) {
+  let img;
+  /* SQUARE, and that is the whole point: FLUX schnell is trained square,
+   * and forcing a 3:2 frame through the API degrades the render. */
+  /* Draw Things renders one image at a time: a socket dropping between two
+   * of nineteen requests says nothing about the prompt, so it gets a retry. */
+  const imageSpec = {
+    prompt: p.prompt, negative: p.negative,
+    width: Number(process.env.DRAWTHINGS_WIDTH || 1408),
+    height: Number(process.env.DRAWTHINGS_HEIGHT || 1408)
+  };
+  let networkError = null;
+  for (let attempt = 1; attempt <= 2 && !img; attempt++) {
+    try {
+      img = await mImage.generate(imageSpec);
+    } catch (e) {
+      networkError = e;
+      const isNetwork = /fetch failed|ECONNRESET|socket|timeout|aborted/i.test(e.message);
+      if (!isNetwork || attempt === 2) break;
+      console.log("     " + p.name + " — connection lost, second attempt");
+      await new Promise(function (r) { setTimeout(r, 20000); });
+    }
+  }
+  if (!img) return { error: networkError ? networkError.message : "unknown" };
+
+  /* Draw Things has one renderer; firing the next call the instant the last
+   * byte arrives gives it no room, and that is one of the three
+   * explanations for a socket dropping mid-batch. */
+  await new Promise(function (r) { setTimeout(r, 3000); });
+
+  let verdict = await Vision.verify(img.bytes, recipe, data, { engine: mVision, mimeType: "image/png" });
+
+  /* Framing: a dish that starts past START_MAX sits inside the hero's
+   * title. Draw Things ignores the prompt on this, so a second draw is
+   * the real fix — it lands elsewhere two times in three. */
+  function startsTooLow(bytes) {
+    const tmp = path.join(require("os").tmpdir(), "nummly-framing-" + process.pid + ".png");
+    fs.writeFileSync(tmp, bytes);
+    let m = null;
+    try { m = Framing.measure(tmp); } catch (e) { m = null; }
+    try { fs.unlinkSync(tmp); } catch (e) { /* gone */ }
+    return m && m.subjectTop >= Framing.START_MAX ? m.subjectTop : null;
+  }
+  let low = verdict.ok ? startsTooLow(img.bytes) : null;
+  if (low !== null) {
+    console.log("      the dish starts " + low.toFixed(2) + " of the way down — one more draw");
+    try {
+      const img2 = await mImage.generate({
+        prompt: p.prompt, negative: p.negative,
+        width: Number(process.env.DRAWTHINGS_WIDTH || 1408),
+        height: Number(process.env.DRAWTHINGS_HEIGHT || 1408)
+      });
+      const v2 = await Vision.verify(img2.bytes, recipe, data, { engine: mVision, mimeType: "image/png" });
+      const low2 = v2.ok ? startsTooLow(img2.bytes) : null;
+      if (v2.ok && low2 === null) { img = img2; verdict = v2; low = null; }
+      else if (v2.ok && low2 !== null && low2 < low) { img = img2; verdict = v2; low = low2; }
+    } catch (e) { console.log("      second draw failed: " + e.message); }
+  }
+  /* Still low after two draws: published, and flagged for a look. */
+  if (low !== null && verdict.ok) {
+    verdict.warnings.push("to review — the dish starts " + low.toFixed(2) + " of the way down after two draws");
+  }
+
+  /* One retry when the render itself failed, not when the content is wrong. */
+  const renderFailed = !verdict.ok && verdict.errors.some(function (e) {
+    return /unreadable|embossed|relief|filtered/i.test(e);
+  });
+  if (renderFailed) {
+    console.log("      the render came back broken — one retry");
+    try {
+      const img2 = await mImage.generate({
+        prompt: p.prompt, negative: p.negative,
+        width: Number(process.env.DRAWTHINGS_WIDTH || 1408),
+        height: Number(process.env.DRAWTHINGS_HEIGHT || 1408)
+      });
+      const v2 = await Vision.verify(img2.bytes, recipe, data,
+        { engine: mVision, mimeType: "image/png" });
+      if (v2.ok) { img = img2; verdict = v2; }
+    } catch (e) {
+      console.log("      retry failed: " + e.message);
+    }
+  }
+  return { img: img, verdict: verdict };
+}
+
 /* ---------- 6 to 8: the images ---------- */
 async function cycleImages(data, options) {
   const log = { generated: 0, accepted: 0, rejected: [] };
   const corpus = loadCorpus();
   let manifest = {};
   try { manifest = read("generation/images/manifest.json"); } catch (e) {}
+
+  /* Every photo in the app is in the history before anything new is made. */
+  const archived = History.update(function (ledger) { return History.archiveLive(ledger, manifest); });
+  if (archived) console.log("  photo history: " + archived + " photo(s) copied to " + History.DIR);
+  const ledger = History.load();
 
   title("6 · Images to produce");
   const steps = Images.toGenerate(corpus, data, manifest);
@@ -262,7 +356,15 @@ async function cycleImages(data, options) {
   fs.mkdirSync(folder, { recursive: true });
 
   title("7 · Generation and verification");
-  const toMake = steps.filter(function (p) { return setAside.indexOf(p.id) < 0; });
+  /* A recipe whose new ingredients already have a photo waiting for the
+   * review page, or one turned down there, is not photographed again. */
+  const settled = steps.filter(function (p) {
+    return p.state === "stale" && History.settledFor(ledger, p.id, p.fingerprint);
+  }).map(function (p) { return p.id; });
+  if (settled.length) console.log("  " + settled.length + " already decided or waiting on the review page");
+  const toMake = steps.filter(function (p) {
+    return setAside.indexOf(p.id) < 0 && settled.indexOf(p.id) < 0;
+  });
   /* Past ten attempts, a rejection rate above two thirds stops the run:
    * a prompt or a threshold has drifted, and a night of that is waste. */
   let attempts = 0, rejections = 0;
@@ -274,93 +376,14 @@ async function cycleImages(data, options) {
       break;
     }
     const recipe = corpus.find((r) => r.id === p.id);
-    let img;
-    /* SQUARE, and that is the whole point: FLUX schnell is trained square,
-     * and forcing a 3:2 frame through the API degrades the render. */
-    /* Draw Things renders one image at a time: a socket dropping between two
-     * of nineteen requests says nothing about the prompt, so it gets a retry. */
-    const imageSpec = {
-      prompt: p.prompt, negative: p.negative,
-      width: Number(process.env.DRAWTHINGS_WIDTH || 1408),
-      height: Number(process.env.DRAWTHINGS_HEIGHT || 1408)
-    };
-    let networkError = null;
-    for (let attempt = 1; attempt <= 2 && !img; attempt++) {
-      try {
-        img = await mImage.generate(imageSpec);
-      } catch (e) {
-        networkError = e;
-        const isNetwork = /fetch failed|ECONNRESET|socket|timeout|aborted/i.test(e.message);
-        if (!isNetwork || attempt === 2) break;
-        console.log("     " + p.name + " — connection lost, second attempt");
-        await new Promise(function (r) { setTimeout(r, 20000); });
-      }
-    }
-    if (!img) {
-      const m = networkError ? networkError.message : "unknown";
-      log.rejected.push({ id: p.id, reason: "generation: " + m });
-      console.log("  x  " + p.name + " — " + m);
+    const made = await photograph(p, recipe, data, mImage, mVision);
+    if (made.error) {
+      log.rejected.push({ id: p.id, reason: "generation: " + made.error });
+      console.log("  x  " + p.name + " — " + made.error);
       continue;
     }
     log.generated++;
-
-    /* Draw Things has one renderer; firing the next call the instant the last
-     * byte arrives gives it no room, and that is one of the three
-     * explanations for a socket dropping mid-batch. */
-    await new Promise(function (r) { setTimeout(r, 3000); });
-
-    let verdict = await Vision.verify(img.bytes, recipe, data, { engine: mVision, mimeType: "image/png" });
-
-    /* Framing: a dish that starts past START_MAX sits inside the hero's
-     * title. Draw Things ignores the prompt on this, so a second draw is
-     * the real fix — it lands elsewhere two times in three. */
-    function startsTooLow(bytes) {
-      const tmp = path.join(require("os").tmpdir(), "nummly-framing-" + process.pid + ".png");
-      fs.writeFileSync(tmp, bytes);
-      let m = null;
-      try { m = Framing.measure(tmp); } catch (e) { m = null; }
-      try { fs.unlinkSync(tmp); } catch (e) { /* gone */ }
-      return m && m.subjectTop >= Framing.START_MAX ? m.subjectTop : null;
-    }
-    let low = verdict.ok ? startsTooLow(img.bytes) : null;
-    if (low !== null) {
-      console.log("      the dish starts " + low.toFixed(2) + " of the way down — one more draw");
-      try {
-        const img2 = await mImage.generate({
-          prompt: p.prompt, negative: p.negative,
-          width: Number(process.env.DRAWTHINGS_WIDTH || 1408),
-          height: Number(process.env.DRAWTHINGS_HEIGHT || 1408)
-        });
-        const v2 = await Vision.verify(img2.bytes, recipe, data, { engine: mVision, mimeType: "image/png" });
-        const low2 = v2.ok ? startsTooLow(img2.bytes) : null;
-        if (v2.ok && low2 === null) { img = img2; verdict = v2; low = null; }
-        else if (v2.ok && low2 !== null && low2 < low) { img = img2; verdict = v2; low = low2; }
-      } catch (e) { console.log("      second draw failed: " + e.message); }
-    }
-    /* Still low after two draws: published, and flagged for a look. */
-    if (low !== null && verdict.ok) {
-      verdict.warnings.push("to review — the dish starts " + low.toFixed(2) + " of the way down after two draws");
-    }
-
-    /* One retry when the render itself failed, not when the content is wrong. */
-    const renderFailed = !verdict.ok && verdict.errors.some(function (e) {
-      return /unreadable|embossed|relief|filtered/i.test(e);
-    });
-    if (renderFailed) {
-      console.log("      the render came back broken — one retry");
-      try {
-        const img2 = await mImage.generate({
-          prompt: p.prompt, negative: p.negative,
-          width: Number(process.env.DRAWTHINGS_WIDTH || 1408),
-          height: Number(process.env.DRAWTHINGS_HEIGHT || 1408)
-        });
-        const v2 = await Vision.verify(img2.bytes, recipe, data,
-          { engine: mVision, mimeType: "image/png" });
-        if (v2.ok) { img = img2; verdict = v2; }
-      } catch (e) {
-        console.log("      retry failed: " + e.message);
-      }
-    }
+    const img = made.img, verdict = made.verdict;
 
     if (!verdict.ok) {
       /* Otherwise a rejection is a sentence with nothing behind it: "no
@@ -379,11 +402,32 @@ async function cycleImages(data, options) {
       continue;
     }
 
-    const file = p.file.replace(/\.webp$/, ".png");
+    /* The recipe already has a photo: the new one waits for the review
+     * page, and the app keeps the old one until then. */
+    if (p.state === "stale") {
+      const g = History.update(function (ledger) {
+        return History.addCandidate(ledger, p.id, {
+          bytes: img.bytes, verdict: verdict, fingerprint: p.fingerprint,
+          engine: img.engine, width: img.width, height: img.height
+        }, "ingredients changed");
+      });
+      attempts++;
+      if (History.waiting(History.load(), p.id)) {
+        log.waiting = (log.waiting || 0) + 1;
+        console.log("  ok " + p.name + " — generation " + g + " waits for your review");
+      } else {
+        rejections++;
+        console.log("  x  " + p.name + " — generation " + g + " is too small to use");
+      }
+      continue;
+    }
+
+    const generation = History.nextGeneration(History.load(), p.id, manifest[p.id]);
+    const file = History.liveName(p.id, p.fingerprint, generation);
     fs.writeFileSync(path.join(root, file), img.bytes);
     manifest[p.id] = {
       file: file, fingerprint: p.fingerprint, width: img.width, height: img.height,
-      engine: img.engine,
+      engine: img.engine, label: History.currentLabel(), generation: generation,
       reviewedBy: "automatic check (" + verdict.engine + ")",
       verification: { engine: verdict.engine, at: verdict.at, detected: verdict.detected,
                       recognized: verdict.recognized, expected: verdict.expected,
@@ -394,9 +438,15 @@ async function cycleImages(data, options) {
     if (verdict.warnings.some(function (m) { return /^to review|look-alike/.test(m); })) log.photosToReview = (log.photosToReview || 0) + 1;
     console.log("  ok " + p.name + (verdict.warnings.length ? "  (" + verdict.warnings[0] + ")" : ""));
 
+    const entry = manifest[p.id];
+    History.update(function (ledger) { History.recordLive(ledger, p.id, entry, img.bytes); });
+
     /* The manifest is written AFTER EACH image, not at the end: an image left
-     * out of it is invisible to publishing, and the next run remakes it. */
+     * out of it is invisible to publishing, and the next run remakes it. Read
+     * again first, so a choice made on the review page meanwhile stays. */
     fs.mkdirSync(path.join(root, "generation", "images"), { recursive: true });
+    try { manifest = read("generation/images/manifest.json"); } catch (e) { manifest = {}; }
+    manifest[p.id] = entry;
     write("generation/images/manifest.json", manifest);
   }
 
@@ -460,6 +510,10 @@ async function run() {
       reasons[m] = (reasons[m] || 0) + 1;
     });
     Object.keys(reasons).forEach(function (m) { console.log("     " + reasons[m] + " for " + m); });
+  }
+  if (imageLog && imageLog.waiting) {
+    console.log("  " + imageLog.waiting + " new photo(s) wait beside the one in the app:");
+    console.log("     double-click PHOTOS-REVIEW.command");
   }
   if (imageLog && imageLog.photosToReview) {
     console.log("  " + imageLog.photosToReview + " published but flagged — five minutes of your eyes:");
@@ -555,4 +609,4 @@ if (require.main === module) {
   run().catch(function (e) { console.error("Cycle interrupted: " + e.message); process.exit(1); });
 }
 
-module.exports = { recipeCycle: recipeCycle, cycleImages: cycleImages };
+module.exports = { recipeCycle: recipeCycle, cycleImages: cycleImages, photograph: photograph };

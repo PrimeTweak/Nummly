@@ -575,3 +575,20 @@
 "%@ and %lld more" = "%@ and %lld more";
 "Cooked this week" = "Cooked this week";
 "Each child gets their own safe list." = "Each child gets their own safe list.";
+
+/* Children's characters */
+"Character" = "Character";
+"Initial" = "Initial";
+"Tap it to say hi" = "Tap it to say hi";
+"%@, with the subscription" = "%@, with the subscription";
+"Miette" = "Miette";
+"Strawberry" = "Strawberry";
+"Broccoli" = "Broccoli";
+"Carrot" = "Carrot";
+"Avocado" = "Avocado";
+"Apple" = "Apple";
+"Blueberry" = "Blueberry";
+"Lemon" = "Lemon";
+"Pumpkin" = "Pumpkin";
+"Pea" = "Pea";
+"Mushroom" = "Mushroom";

@@ -103,6 +103,19 @@ node tools/preflight.js || {
   exit 1
 }
 
+# ------------------------------------------------------ 4. Remake (REDO)
+# PHOTOS-REDO.command runs this file with PHOTOS_RUN=redo: the same checks,
+# then new generations that wait for the review page.
+if [ "$PHOTOS_RUN" = "redo" ]; then
+  echo "  Remaking photos. A few minutes per image."
+  echo "  Nothing reaches the app until you choose it on the review page."
+  echo ""
+  node tools/photos-redo.js
+  echo ""
+  read -n 1 -p "  Press any key to close."
+  exit 0
+fi
+
 # ------------------------------------------------------------- 4. Generate
 echo "  Generating. A few minutes per image."
 echo "  You can leave it running and come back."

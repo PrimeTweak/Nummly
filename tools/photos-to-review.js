@@ -1,7 +1,7 @@
 "use strict";
 /* Lists the published photos the vision flagged for a human look, with
- * the reason. Run after PHOTOS.command; delete a bad one from images/ and
- * the next run remakes it. */
+ * the reason. A bad one is marked Redo on the review page
+ * (PHOTOS-REVIEW.command), and PHOTOS-REDO.command remakes it. */
 
 const fs = require("fs");
 const path = require("path");
@@ -18,7 +18,7 @@ Object.keys(manifest).forEach(function (id) {
 
 if (!toReview.length) { console.log("Nothing to review: every published photo passed clean."); }
 else {
-  console.log(toReview.length + " photo(s) to look at. Open each; delete the file if the picture is wrong.");
+  console.log(toReview.length + " photo(s) to look at. A wrong one: Redo on the review page (PHOTOS-REVIEW.command).");
   console.log("");
   toReview.forEach(function (p) {
     console.log("  " + p.id);

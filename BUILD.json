@@ -1,5 +1,5 @@
 {
-  "build": 231,
+  "build": 232,
   "date": "2026-12-06",
   "carries": [
     "PHOTOS. A run of 104 photos stopped for one prompt: the convention checker found the framing by keyword and matched 'angle' inside 'flatbread tri-ANGLE-s' — the dish's own name — then reported it as a framing with no distance. The framing is the fourth part of every prompt by construction; the checker reads it there, on word boundaries",
@@ -129,6 +129,11 @@
     "SEARCH. The same top as the other tabs: the title Search in the page and the child pinned in the band. Under it, 'What are we cooking?' on the margin with Miette and her magnifier at the end of the line",
     "SHOPPING. After a fresh launch the progress card no longer plays its count animation on its first layout — the letters of 'left to buy' stacked while the card grew. The cart is read once, without animation; ticking an item still animates",
     "SHOPPING. 'Mark 0 as bought' greyed out was a see-through wash over the list and could not be read. The button now sits on the page colour, so its greyed state is solid",
-    "tools/check-swift.py knows withTransaction, a SwiftUI function like withAnimation: it read it as a deleted helper"
+    "tools/check-swift.py knows withTransaction, a SwiftUI function like withAnimation: it read it as a deleted helper",
+    "FAMILY. A child can wear a character instead of their initial: Miette and ten friends drawn like her — strawberry, broccoli, carrot, avocado, apple, blueberry, lemon, pumpkin, pea and mushroom, none of them a food the app helps a family avoid. Picked in the child's sheet, under First name, from a large preview that hops when tapped; shown on the Family card, the child pill and the child picker. The initial stays the default and stays free. Without the subscription the characters can be tried on and Save opens the subscription; a character chosen during a subscription stays once it ends. The profile keeps it as text, so a character this version does not know falls back to the initial. Miette's breathing and blinking (CharacterMotion) now move the whole cast",
+    "FAMILY. The settings button is drawn at 44 pt, the size it was already touched at, like the child pill on the other tabs",
+    "PHOTOS. A photo that replaces another no longer reaches the app on its own: it waits for the review page. PHOTOS-REDO.command remakes the photos marked Redo, then every photo made with an engine other than the one named on the page; a recipe whose ingredients changed gets its new photo the same way through PHOTOS.command. PHOTOS-REVIEW.command shows each new photo beside the one in the app with what the check saw — keep it, use the new one, or redo, with the arrow keys and R — and Done publishes. A new photo under 1320 px, or one the check rejects, is kept but never offered",
+    "PHOTOS. Every generation is numbered and kept on the Mac in ~/Documents/Nummly photo history, outside the repository: never pushed, never deployed. Any past generation can be put back if it was made for the recipe's current ingredients. Generation 2 and later carry their number in the file name, so phones download them instead of keeping their copy. The page, a photo run and the cycle can be open together: each re-reads the history and the manifest before writing. A test holds the waiting, the replacement and the return of a past generation, on copies in a temporary folder",
+    "the per-photo steps of the cycle — the second draw when the dish sits low, the retry for a broken render — are one function, shared with PHOTOS-REDO"
   ]
 }
