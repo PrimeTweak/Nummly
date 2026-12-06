@@ -12,7 +12,7 @@ const REQUIRED = [
   "data/imported/imported-recipes.json", "data/generated/generated-recipes.json",
   "tools/gaps.js", "tools/publish.js", "tools/cycle.js",
   "tools/manual-import.js", "tools/check-swift.py", "tools/check-repo.js", "tools/check-decoding.js", "BUILD.json", "tools/check-agreement.js", "tools/check-bundle-names.js", "tools/build-product-pack.js", "tools/check-pack.js", "PACK.command", "GENERATE.command", "docs/DATA-SOURCES.md", "docs/RECIPE-STANDARD.md", "data/step-verbs.json", "ios/App/App/PrivacyInfo.xcprivacy", "ios/App/App/Services/WeeklyReminder.swift", "PHOTOS-SHRINK.command", "PHOTOS-REDO.command", "PHOTOS-REVIEW.command", "generation/photo-history.js", "generation/photo-engine.json", "tools/photos-redo.js", "tools/photo-review.js", "tools/photo-review.html", "ios/App/App/Components/Buddy.swift", "ios/App/App/Localization/en.lproj/InfoPlist.strings", "ios/App/App/Localization/fr.lproj/InfoPlist.strings",
-  "server/server.js", "server/ratings.js", "server/apple.js",
+  "server/server.js", "server/ratings.js", "server/apple.js", "server/apple-id.js",
   "server/legal-pages.js", "package.json",
   "ingest/importer.js", "ingest/adapters.js", "ingest/normalizer.js",
   "ingest/lexicon.json", "ingest/curation.json",
@@ -20,7 +20,7 @@ const REQUIRED = [
   "generation/recipe-validator.js", "generation/recipe-prompt.js",
   "generation/text-engines.js", "generation/image-engines.js",
   "tests/test.js", "tests/fixtures/apple-receipts.json", "ios/project.yml", "ios/App/App/Info.plist",
-  "ios/App/App/App.entitlements",
+  "ios/App/App/App.entitlements", "ios/App/App/Store.entitlements",
   "tools/bundle-resources.sh",
   ".github/workflows/debug.yml", ".github/workflows/release.yml",
   ".github/workflows/testflight.yml"

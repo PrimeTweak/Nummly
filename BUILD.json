@@ -1,5 +1,5 @@
 {
-  "build": 235,
+  "build": 236,
   "date": "2026-12-06",
   "carries": [
     "PHOTOS. A run of 104 photos stopped for one prompt: the convention checker found the framing by keyword and matched 'angle' inside 'flatbread tri-ANGLE-s' — the dish's own name — then reported it as a framing with no distance. The framing is the fourth part of every prompt by construction; the checker reads it there, on word boundaries",
@@ -150,6 +150,18 @@
     "ONBOARDING. 'Try 7 days free' (or 'Start Emma's week') opens the paywall; it only saved the profile, exactly like 'Continue with the free recipes'. A purchase or a restore ends the onboarding on the week; an account already subscribed goes straight to it",
     "SUBSCRIPTION. After a purchase or a restore the app reads access again from the server at once. Without an account it returned before asking, so the paid recipes stayed locked until the next sync or launch",
     "FRENCH. Allergen names, the Meal and Snack category, the About headings and seven VoiceOver labels (stars, ratings, age, the child pill, the engine error) are translated; they showed in English",
-    "in the scanner's ingredient list, the highlighted allergen words follow the phone's language"
+    "in the scanner's ingredient list, the highlighted allergen words follow the phone's language",
+    "RATINGS. A rating never reached the server: the app sent 'note' to a route that reads 'rating', and read 'summary' from an answer that carries 'aggregate'. Both names now match, and tools/check-agreement.js checks every route the app calls and every field it sends against the server",
+    "SIGN IN WITH APPLE. Settings has an Account section and the rating block a button: the server checks Apple's identity token (signature, app, expiry, nonce) and opens a session. Nummly asks Apple for no name and no email. The notes kept on the phone are sent at sign-in. Sign out, and Delete account, which removes the account, its sessions and its ratings, and revokes the sign-in at Apple when APPLE_TEAM_ID, APPLE_SIGNIN_KEY_ID and APPLE_SIGNIN_KEY are set on the server",
+    "the App Store build signs with ios/App/App/Store.entitlements (Sign in with Apple); the sideloaded builds keep App.entitlements, untouched",
+    "TEST BUILD. A sideloaded build compiled with NUMMLY_SIDELOAD shows 'Premium (test build)' in Settings: it opens what the subscription opens, with every recipe body shipped in that build (tools/bundle-resources.sh --all-bodies). Neither exists in the App Store build",
+    "SUBSCRIPTION. 'Manage' opens Apple's subscription sheet when this Apple account holds the purchase. The Subscribe button inside Settings did nothing: the paywall was attached under the sheet that was already open",
+    "paid bodies are asked for with the signed Apple transaction first, the session second: a subscriber who signs in keeps the paid recipes",
+    "a Top rated recipe opened empty for a subscriber, and a saved recipe opened empty once its week had passed: the card without a body was picked over the whole copy. The copy with a body wins, and the ranking's bodies join the pool",
+    "a note kept on the phone vanished from the stars after each sync; the server's summary now leaves it in place",
+    "SCANNER. A product absent from Open Food Facts offers 'Add this product', which opens Open Food Facts' page for that barcode. The scan screen no longer says 'Nothing is recorded or sent': the barcode number leaves the phone",
+    "COOKING. The step timer runs on its end time, so it keeps counting with the phone locked, and a notification rings at zero when the app is not in front",
+    "FRENCH. The settings rows, the profile editor labels, the paywall comparison, 'Running', the offline messages and the Top rated empty message showed in English",
+    "PRIVACY. The policy names the Sign in with Apple identifier and the ratings, says the age travels only as an age band, and points to Delete account; the app's privacy manifest declares both. App Store Connect's privacy answers must say the same (User ID, Other user content, linked, app functionality)"
   ]
 }

@@ -34,34 +34,44 @@ function ageBand(ageMonths) {
   return out;
 }
 
-function rate(recipeId, email, rating, ageMonths) {
+function rate(recipeId, voter, rating, ageMonths) {
   const n = Number(rating);
   if (!Number.isInteger(n) || n < 1 || n > 5) {
     return { ok: false, reason: "the rating must be an integer from 1 to 5" };
   }
-  if (!recipeId || !email) return { ok: false, reason: "recipe or account missing" };
+  if (!recipeId || !voter) return { ok: false, reason: "recipe or account missing" };
 
   const db = read();
   if (!db.ratings[recipeId]) db.ratings[recipeId] = {};
-  db.ratings[recipeId][email] = { rating: n, at: new Date().toISOString(), band: ageBand(ageMonths) };
+  db.ratings[recipeId][voter] = { rating: n, at: new Date().toISOString(), band: ageBand(ageMonths) };
   write(db);
   return { ok: true, aggregate: aggregate(recipeId, db) };
 }
 
-function removeRating(recipeId, email) {
+function removeRating(recipeId, voter) {
   const db = read();
   if (db.ratings[recipeId]) {
-    delete db.ratings[recipeId][email];
+    delete db.ratings[recipeId][voter];
     if (!Object.keys(db.ratings[recipeId]).length) delete db.ratings[recipeId];
     write(db);
   }
   return { ok: true, aggregate: aggregate(recipeId, db) };
 }
 
-function ratingBy(recipeId, email, db) {
+/* Every rating one person gave, for a deleted account. */
+function removeVoter(voter) {
+  const db = read();
+  Object.keys(db.ratings).forEach(function (recipeId) {
+    delete db.ratings[recipeId][voter];
+    if (!Object.keys(db.ratings[recipeId]).length) delete db.ratings[recipeId];
+  });
+  write(db);
+}
+
+function ratingBy(recipeId, voter, db) {
   db = db || read();
   const r = db.ratings[recipeId];
-  return r && r[email] ? r[email].rating : null;
+  return r && r[voter] ? r[voter].rating : null;
 }
 
 function aggregate(recipeId, db) {
@@ -125,12 +135,12 @@ function rankingGlobal(limit) {
 }
 
 /* Summaries for several recipes at once, for list display. */
-function aggregates(ids, email) {
+function aggregates(ids, voter) {
   const db = read();
   const out = {};
   (ids || []).forEach(function (id) {
     const a = aggregate(id, db);
-    if (email) a.myRating = ratingBy(id, email, db);
+    if (voter) a.myRating = ratingBy(id, voter, db);
     out[id] = a;
   });
   return out;
@@ -153,7 +163,7 @@ module.exports = {
   ageBand: ageBand,
   TOP: 15,
   MIN_VOTES: MIN_VOTES, WEIGHT: WEIGHT, ANCHOR: ANCHOR,
-  rate: rate, removeRating: removeRating, ratingBy: ratingBy,
+  rate: rate, removeRating: removeRating, removeVoter: removeVoter, ratingBy: ratingBy,
   aggregate: aggregate, aggregates: aggregates, ranking: ranking,
   progress: progress
 };

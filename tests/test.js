@@ -1614,13 +1614,13 @@ test("server: a token older than the TTL no longer authenticates, a fresh one do
   const S0 = require("../server/server.js");
   const h = S0._hashToken;
   const t = await testServer({
-    accounts: { "x@y.z": { email: "x@y.z" } },
+    accounts: { "x@y.z": { id: "x@y.z" } },
     tokens: {
-      [h("old")]: { email: "x@y.z", issuedAt: Date.now() - S0._TOKEN_TTL_MS - 1000 },
-      [h("fresh")]: { email: "x@y.z", issuedAt: Date.now() },
+      [h("old")]: { account: "x@y.z", issuedAt: Date.now() - S0._TOKEN_TTL_MS - 1000 },
+      [h("fresh")]: { account: "x@y.z", issuedAt: Date.now() },
       /* A token stored in clear must not authenticate: only hashes are
        * stored. */
-      clear: { email: "x@y.z", issuedAt: Date.now() }
+      clear: { account: "x@y.z", issuedAt: Date.now() }
     }
   });
   async function me(tok) { return (await t.call("GET", "/api/me", null, { authorization: "Bearer " + tok })).json.signedIn; }
@@ -1730,8 +1730,8 @@ test("wall: a free body goes to anyone, a paid body never leaves without a subsc
 
 test("wall: a subscriber reads every body", async () => {
   const t = await testServer({
-    accounts: { "s@b.co": { email: "s@b.co", appleSubscription: { status: "active" } } },
-    tokens: { [require("../server/server.js")._hashToken("tok")]: { email: "s@b.co", issuedAt: Date.now() } }
+    accounts: { "s@b.co": { id: "s@b.co", appleSubscription: { status: "active" } } },
+    tokens: { [require("../server/server.js")._hashToken("tok")]: { account: "s@b.co", issuedAt: Date.now() } }
   });
   const cat = (await t.call("GET", "/api/catalogue")).json.catalogue;
   const paid = cat.find((c) => !c.free);
@@ -2613,6 +2613,99 @@ test("ratings: the ranking shows the caller their own rating", async () => {
   const mine = top.json.recipes.find((r) => r.id === recipe);
   assert(mine, "five votes did not put the recipe in its age band's ranking");
   assert.equal(mine.myRating, 5, "the caller's own rating was looked up under the wrong key");
+  t.close();
+});
+
+/* ---------- Sign in with Apple ---------- */
+
+/* A stand-in for Apple: its own RSA key, served as the only key id. */
+function appleIdentity() {
+  const crypto = require("crypto");
+  const pair = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const jwk = Object.assign(pair.publicKey.export({ format: "jwk" }), { kid: "test-key", alg: "RS256" });
+  const part = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  function token(claims, kid) {
+    const head = part({ alg: "RS256", kid: kid || "test-key" });
+    const body = part(Object.assign({ iss: "https://appleid.apple.com", aud: "ca.nummly.app",
+      exp: Math.floor(Date.now() / 1000) + 600, sub: "001234.apple-user" }, claims));
+    const sig = crypto.sign("RSA-SHA256", Buffer.from(head + "." + body), pair.privateKey);
+    return head + "." + body + "." + sig.toString("base64url");
+  }
+  const options = { appleId: { keyFor: async (kid) => (kid === "test-key" ? jwk : null), revocation: null } };
+  return { token: token, options: options, part: part };
+}
+const nonceHash = (n) => require("crypto").createHash("sha256").update(n).digest("hex");
+
+test("sign in with Apple: a verified token opens one account that rates; a forged, foreign or replayed one does not", async () => {
+  const A = appleIdentity();
+  const t = await testServer(null, A.options);
+  const post = (body) => t.call("POST", "/api/auth/apple", JSON.stringify(body));
+  const good = await post({ identityToken: A.token({ nonce: nonceHash("n1") }), nonce: "n1" });
+  assert.equal(good.status, 200); assert(good.json.token, "no session came back");
+  assert.equal((await post({ identityToken: A.token({ nonce: nonceHash("n1") }), nonce: "n2" })).status, 401,
+    "a token drawn for another nonce must not open a session");
+  assert.equal((await post({ identityToken: A.token({ nonce: nonceHash("n3"), aud: "com.other.app" }), nonce: "n3" })).status, 401,
+    "a token for another app");
+  assert.equal((await post({ identityToken: A.token({ nonce: nonceHash("n4"), exp: 1 }), nonce: "n4" })).status, 401,
+    "an expired token");
+  assert.equal((await post({ identityToken: A.token({ nonce: nonceHash("n5") }, "other-key"), nonce: "n5" })).status, 401,
+    "a key Apple never published");
+  const forged = A.token({ nonce: nonceHash("n6") }).split(".");
+  forged[1] = A.part({ iss: "https://appleid.apple.com", aud: "ca.nummly.app", exp: 9e9, sub: "someone-else", nonce: nonceHash("n6") });
+  assert.equal((await post({ identityToken: forged.join("."), nonce: "n6" })).status, 401, "a payload swapped under a signature");
+
+  const recipe = read("../dist/catalogue.json")[1].id;
+  const auth = { authorization: "Bearer " + good.json.token };
+  assert.equal((await t.call("POST", "/api/rating", JSON.stringify({ recipe: recipe, rating: 4, ageMonths: 9 }), auth)).status, 200);
+  const again = await post({ identityToken: A.token({ nonce: nonceHash("n7") }), nonce: "n7" });
+  const mine = await t.call("GET", "/api/ratings?ids=" + recipe, null, { authorization: "Bearer " + again.json.token });
+  assert.equal(mine.json[recipe].myRating, 4, "a second sign-in must reach the same account");
+  const back = await t.call("POST", "/api/rating", JSON.stringify({ recipe: recipe, rating: null }), auth);
+  assert.equal(back.status, 200); assert.equal(back.json.aggregate.votes, mine.json[recipe].votes - 1, "null takes the rating back");
+  t.close();
+});
+
+test("sign in with Apple: an invented key id cannot make the server download Apple's keys each time", async () => {
+  const AppleID = require("../server/apple-id.js");
+  let downloads = 0;
+  const keyFor = AppleID.keyStore(async () => { downloads++; return { keys: [{ kid: "a" }] }; });
+  assert.equal((await keyFor("a")).kid, "a");
+  assert.equal(await keyFor("x"), null);
+  assert.equal(await keyFor("y"), null);
+  assert.equal(downloads, 1, "an unknown key id fetched the keys again within the minute");
+});
+
+test("account deletion: the account, its sessions and its ratings go, and Apple is told when a key is set", async () => {
+  const crypto = require("crypto");
+  const A = appleIdentity();
+  const ec = crypto.generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const calls = [];
+  A.options.appleId.revocation = { teamId: "TEAM", keyId: "KEY", clientId: "ca.nummly.app",
+    privateKey: ec.privateKey.export({ format: "pem", type: "pkcs8" }) };
+  A.options.appleId.post = async (url, body) => {
+    calls.push({ url: url, body: Object.fromEntries(body) });
+    return { ok: true, json: async () => ({ refresh_token: "refresh-1" }) };
+  };
+  const t = await testServer(null, A.options);
+  const s = await t.call("POST", "/api/auth/apple", JSON.stringify({
+    identityToken: A.token({ nonce: nonceHash("d1"), sub: "001234.leaving" }), nonce: "d1", authorizationCode: "code-1" }));
+  const auth = { authorization: "Bearer " + s.json.token };
+  const recipe = read("../dist/catalogue.json")[2].id;
+  const rated = await t.call("POST", "/api/rating", JSON.stringify({ recipe: recipe, rating: 5, ageMonths: 12 }), auth);
+  assert.equal(calls[0].url, "https://appleid.apple.com/auth/token");
+  assert.equal(calls[0].body.code, "code-1");
+
+  assert.equal((await t.call("DELETE", "/api/account", null, auth)).status, 200);
+  assert.equal(calls[1].url, "https://appleid.apple.com/auth/revoke");
+  assert.equal(calls[1].body.token, "refresh-1", "the token traded at sign-in is the one revoked");
+  const secret = calls[1].body.client_secret.split(".");
+  assert(crypto.verify("SHA256", Buffer.from(secret[0] + "." + secret[1]),
+    { key: ec.publicKey, dsaEncoding: "ieee-p1363" }, Buffer.from(secret[2], "base64url")),
+    "the client secret must be signed with the Sign in with Apple key");
+  assert.equal((await t.call("GET", "/api/me", null, auth)).json.signedIn, false, "the session outlived the account");
+  const left = (await t.call("GET", "/api/ratings?ids=" + recipe)).json[recipe];
+  assert.equal(left.votes, rated.json.aggregate.votes - 1, "the account's rating stayed in the ranking");
+  assert.equal((await t.call("DELETE", "/api/account")).status, 401, "deletion without a session");
   t.close();
 });
 

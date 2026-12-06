@@ -8,6 +8,7 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const Apple = require("./apple.js");
+const AppleID = require("./apple-id.js");
 const { TERMS_EN, PRIVACY_EN, TERMS_FR, PRIVACY_FR } = require("./legal-pages.js");
 const Ratings = require("./ratings.js");
 
@@ -20,7 +21,9 @@ const DATA_DIR = process.env.DATA_DIR || __dirname;
 const ACCOUNTS_FILE = path.join(DATA_DIR, "accounts.json");
 const GRACE_DAYS = 3;   /* access is not cut the second a payment fails */
 
-/* ---------- accounts, kept in one file ---------- */
+/* ---------- accounts, kept in one file ----------
+ * accounts[id] = { id, createdAt, appleSubscription?, appleRefreshToken? } and
+ * tokens[hash] = { account: id, issuedAt }; an id is "apple:" + Apple's user id. */
 function readAccounts() {
   try { return JSON.parse(fs.readFileSync(ACCOUNTS_FILE, "utf8")); }
   catch (e) { return { accounts: {}, tokens: {} }; }
@@ -47,9 +50,9 @@ function sameSecret(given, expected) {
   const right = crypto.createHash("sha256").update(String(expected)).digest();
   return crypto.timingSafeEqual(left, right);
 }
-/* Ratings are keyed on this rather than the address: the file must not read
+/* Ratings are keyed on this rather than the account: the file must not read
  * as a list of parents of allergic children. */
-function hashEmail(email) { return crypto.createHash("sha256").update("nummly:" + String(email)).digest("hex").slice(0, 32); }
+function voterKey(id) { return crypto.createHash("sha256").update("nummly:" + String(id)).digest("hex").slice(0, 32); }
 
 /* ---------- product lookups: cache and budget ---------- */
 
@@ -255,7 +258,7 @@ function clientAddress(req, header) {
   const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim().slice(0, 64);
   return forwarded || direct;
 }
-/* A token is stored under its hash, with the email and the issue time.
+/* A token is stored under its hash, with the account and the issue time.
  * Past its lifetime it is deleted on sight. */
 function validToken(db, token) {
   const key = hashToken(token);
@@ -265,7 +268,13 @@ function validToken(db, token) {
     delete db.tokens[key];
     return null;
   }
-  return entry.email;
+  return entry.account;
+}
+/* A new session for an account, returned once and stored hashed. */
+function openSession(db, id) {
+  const token = newToken();
+  db.tokens[hashToken(token)] = { account: id, issuedAt: Date.now() };
+  return token;
 }
 
 /* The receipt is the key: a bearer with two dots is a signed Apple
@@ -275,8 +284,8 @@ function accountFromRequest(req, db, apple) {
   const token = auth.replace(/^Bearer\s+/i, "").trim();
   if (!token) return null;
   if ((token.match(/\./g) || []).length === 2) return accountFromReceipt(token, apple);
-  const email = validToken(db, token);
-  return email ? db.accounts[email] || null : null;
+  const id = validToken(db, token);
+  return id ? db.accounts[id] || null : null;
 }
 
 function accountFromReceipt(jws, apple) {
@@ -284,7 +293,7 @@ function accountFromReceipt(jws, apple) {
   if (!v.ok) return null;
   const state = Apple.subscriptionFrom(v.payload, apple);
   if (!state.ok) return null;
-  return { email: null, fromReceipt: true,
+  return { id: null, fromReceipt: true,
            appleSubscription: { status: state.status, periodEnd: state.periodEnd } };
 }
 
@@ -464,18 +473,19 @@ const routes = {
     json(res, 200, { subscribed: subscriptionActive(ctx.account), recipes: out, unknown: unknown });
   },
 
-  /* A rating, 1 to 5. An account is required, so one person votes once. */
+  /* A rating, 1 to 5, or null to take it back. An account is required, so
+   * one person votes once. */
   "POST /api/rating": async function (req, res, ctx) {
-    if (!ctx.account || !ctx.account.email) return json(res, 401, { error: "sign-in required to rate" });
+    if (!ctx.account || !ctx.account.id) return json(res, 401, { error: "sign-in required to rate" });
     /* Sixty a minute per account: authentication stops a stranger writing,
      * not a signed-in client looping. */
-    if (!rateLimit(ctx.account.email)) {
+    if (!rateLimit(ctx.account.id)) {
       return json(res, 429, { error: "too many requests" });
     }
     const body = await jsonBody(req);
     const r = body.rating === null
-      ? Ratings.removeRating(body.recipe, hashEmail(ctx.account.email))
-      : Ratings.rate(body.recipe, hashEmail(ctx.account.email), body.rating, body.ageMonths);
+      ? Ratings.removeRating(body.recipe, voterKey(ctx.account.id))
+      : Ratings.rate(body.recipe, voterKey(ctx.account.id), body.rating, body.ageMonths);
     if (!r.ok) return json(res, 400, { error: r.reason });
     json(res, 200, { ok: true, aggregate: r.aggregate });
   },
@@ -485,7 +495,7 @@ const routes = {
   "GET /api/ratings": function (req, res, ctx) {
     const ids = (ctx.url.searchParams.get("ids") || "").split(",").filter(Boolean);
     if (!ids.length) return json(res, 200, {});
-    json(res, 200, Ratings.aggregates(ids, ctx.account && ctx.account.email ? hashEmail(ctx.account.email) : null));
+    json(res, 200, Ratings.aggregates(ids, ctx.account && ctx.account.id ? voterKey(ctx.account.id) : null));
   },
 
   /* The Top rated shelf: recipes come back on merit, even outside the
@@ -512,7 +522,7 @@ const routes = {
       }
       copy.votes = r.votes;
       copy.average = r.average;
-      if (ctx.account && ctx.account.email) copy.myRating = Ratings.ratingBy(r.recipeId, hashEmail(ctx.account.email));
+      if (ctx.account && ctx.account.id) copy.myRating = Ratings.ratingBy(r.recipeId, voterKey(ctx.account.id));
       out.push(copy);
     });
     json(res, 200, { threshold: Ratings.MIN_VOTES, recipes: out, progress: Ratings.progress() });
@@ -521,7 +531,7 @@ const routes = {
   "GET /api/me": function (req, res, ctx) {
     if (!ctx.account) return json(res, 200, { signedIn: false, subscribed: false });
     json(res, 200, {
-      signedIn: true, email: ctx.account.email, subscribed: subscriptionActive(ctx.account),
+      signedIn: true, subscribed: subscriptionActive(ctx.account),
       appleSubscription: ctx.account.appleSubscription || null
     });
   },
@@ -537,25 +547,25 @@ const routes = {
     if (!state.ok) return json(res, 400, { error: "transaction refused", detail: state.reason });
 
     /* A receipt used as bearer has no account to link: it is its own proof. */
-    if (!ctx.account.email) {
+    if (ctx.account.fromReceipt) {
       return json(res, 200, { ok: true, subscribed: activeFrom(state), status: state.status });
     }
 
     const db = ctx.db;
     /* One Apple transaction cannot serve two accounts. */
-    const owner = Object.keys(db.accounts).find(function (c) {
-      const a = db.accounts[c].appleSubscription;
-      return a && a.transaction === state.transaction && c !== ctx.account.email;
+    const owner = Object.keys(db.accounts).find(function (id) {
+      const a = db.accounts[id].appleSubscription;
+      return a && a.transaction === state.transaction && id !== ctx.account.id;
     });
     if (owner) return json(res, 409, { error: "this transaction is already linked to another account" });
 
-    db.accounts[ctx.account.email].appleSubscription = {
+    db.accounts[ctx.account.id].appleSubscription = {
       status: state.status, periodEnd: state.periodEnd, product: state.product,
       transaction: state.transaction, environment: state.environment,
       updatedAt: new Date().toISOString()
     };
     writeAccounts(db);
-    json(res, 200, { ok: true, subscribed: subscriptionActive(db.accounts[ctx.account.email]), status: state.status });
+    json(res, 200, { ok: true, subscribed: subscriptionActive(db.accounts[ctx.account.id]), status: state.status });
   },
 
   /* App Store Server Notifications V2: renewals, refunds, expirations. The
@@ -567,24 +577,24 @@ const routes = {
     if (n.ignored) return json(res, 200, { ignored: n.ignored });
 
     const db = ctx.db;
-    const email = Object.keys(db.accounts).find(function (c) {
-      const a = db.accounts[c].appleSubscription;
+    const holder = Object.keys(db.accounts).find(function (id) {
+      const a = db.accounts[id].appleSubscription;
       return a && a.transaction === n.transaction;
     });
     /* No account holds this transaction yet: its state is kept aside. */
-    if (!email) {
+    if (!holder) {
       db.appleOrphans = db.appleOrphans || {};
       db.appleOrphans[n.transaction] = { status: n.status, periodEnd: n.periodEnd, at: new Date().toISOString() };
       writeAccounts(db);
       return json(res, 200, { ok: true, pendingLink: n.transaction });
     }
-    db.accounts[email].appleSubscription = {
+    db.accounts[holder].appleSubscription = {
       status: n.status, periodEnd: n.periodEnd, product: n.product,
       transaction: n.transaction, environment: n.environment,
       updatedAt: new Date().toISOString(), lastNotification: n.type
     };
     writeAccounts(db);
-    json(res, 200, { ok: true, email: email, status: n.status });
+    json(res, 200, { ok: true, status: n.status });
   },
 
   /* The products found since the seed, for the cycle to fold into the
@@ -617,11 +627,57 @@ const routes = {
     const email = normaliseEmail(body.email);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(res, 400, { error: "invalid email" });
     const db = ctx.db;
-    if (!db.accounts[email]) db.accounts[email] = { email: email, createdAt: new Date().toISOString() };
-    const token = newToken();
-    db.tokens[hashToken(token)] = { email: email, issuedAt: Date.now() };
+    if (!db.accounts[email]) db.accounts[email] = { id: email, createdAt: new Date().toISOString() };
+    const token = openSession(db, email);
     writeAccounts(db);
-    json(res, 200, { token: token, email: email, subscribed: subscriptionActive(db.accounts[email]) });
+    json(res, 200, { token: token, subscribed: subscriptionActive(db.accounts[email]) });
+  },
+
+  /* Sign in with Apple: the app sends the identity token, the nonce it drew,
+   * and the one-time code that revocation needs later. */
+  "POST /api/auth/apple": async function (req, res, ctx) {
+    if (!rateLimit("signin:" + ctx.client, 10)) return json(res, 429, { error: "too many attempts" });
+    const body = await jsonBody(req);
+    let v;
+    try {
+      v = await AppleID.verifyIdentityToken(body.identityToken, body.nonce,
+        { keyFor: ctx.appleId.keyFor, audience: Apple.BUNDLE_ID });
+    } catch (e) {
+      return json(res, 503, { error: "Apple's keys are unreachable, try again shortly" });
+    }
+    if (!v.ok) return json(res, 401, { error: "sign-in refused", detail: v.reason });
+
+    const db = ctx.db;
+    const id = "apple:" + v.subject;
+    if (!db.accounts[id]) db.accounts[id] = { id: id, createdAt: new Date().toISOString() };
+    const r = ctx.appleId.revocation;
+    if (r && typeof body.authorizationCode === "string" && body.authorizationCode) {
+      try {
+        const refresh = await AppleID.refreshTokenFor(body.authorizationCode, r, ctx.appleId.post);
+        if (refresh) db.accounts[id].appleRefreshToken = refresh;
+      } catch (e) { /* the account opens anyway; only revocation is lost */ }
+    }
+    const token = openSession(db, id);
+    writeAccounts(db);
+    json(res, 200, { token: token, subscribed: subscriptionActive(db.accounts[id]) });
+  },
+
+  /* Deletes the account, its sessions and its ratings, and tells Apple to
+   * forget the sign-in when the server holds a key for that. */
+  "DELETE /api/account": async function (req, res, ctx) {
+    if (!ctx.account || !ctx.account.id) return json(res, 401, { error: "sign-in required" });
+    const db = ctx.db;
+    const id = ctx.account.id;
+    const r = ctx.appleId.revocation;
+    if (r && ctx.account.appleRefreshToken) {
+      try { await AppleID.revoke(ctx.account.appleRefreshToken, r, ctx.appleId.post); }
+      catch (e) { /* the data goes regardless */ }
+    }
+    Ratings.removeVoter(voterKey(id));
+    Object.keys(db.tokens).forEach(function (k) { if (db.tokens[k].account === id) delete db.tokens[k]; });
+    delete db.accounts[id];
+    writeAccounts(db);
+    json(res, 200, { ok: true });
   },
 
   "POST /api/logout": async function (req, res, ctx) {
@@ -714,7 +770,7 @@ async function handle(req, res, settings) {
   await route(req, res, {
     db: db, url: url, client: clientAddress(req, settings.clientIPHeader),
     account: accountFromRequest(req, db, settings.apple),
-    apple: settings.apple, insecureLogin: settings.insecureLogin
+    apple: settings.apple, appleId: settings.appleId, insecureLogin: settings.insecureLogin
   });
 }
 
@@ -722,7 +778,14 @@ async function handle(req, res, settings) {
  * signing root on one instance without touching another beside it. */
 function createServer(options) {
   options = options || {};
+  const appleId = options.appleId || {};
   const settings = {
+    appleId: {
+      keyFor: appleId.keyFor || AppleID.keyStore(AppleID.downloadKeys),
+      revocation: "revocation" in appleId ? appleId.revocation
+        : AppleID.revocationSettings(process.env, Apple.BUNDLE_ID),
+      post: appleId.post || AppleID.postForm
+    },
     insecureLogin: "allowInsecureLogin" in options
       ? !!options.allowInsecureLogin
       : process.env.ALLOW_INSECURE_LOGIN === "1",

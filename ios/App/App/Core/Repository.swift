@@ -20,12 +20,17 @@ enum Resources {
         return try Data(contentsOf: u)
     }
 
-    /// The catalogue shipped inside the app, and the free bodies with it.
+    /// The catalogue shipped inside the app.
     static func bundledCatalogue() -> URL? {
         Bundle.main.url(forResource: "catalogue", withExtension: "json", subdirectory: "Bundled")
     }
-    static func bundledBodies() -> [URL] {
-        Bundle.main.urls(forResourcesWithExtension: "json", subdirectory: "Bundled/recipes") ?? []
+
+    /// One recipe body shipped inside the app: the free ones in every build,
+    /// every one in a test build.
+    static func bundledBody(_ id: String) -> Recipe? {
+        guard let u = Bundle.main.url(forResource: id, withExtension: "json", subdirectory: "Bundled/recipes"),
+              let d = try? Data(contentsOf: u) else { return nil }
+        return try? JSONDecoder().decode(Recipe.self, from: d)
     }
 }
 
@@ -34,11 +39,14 @@ enum RepositoryError: LocalizedError {
     case network(Int)
     case subscriptionRequired
     case unreadableResponse
+    /// No open database has the product; the page where it can be added.
+    case productMissing(URL?)
 
     var errorDescription: String? {
         switch self {
         case .missingResource(let n): return String(localized: "Missing resource in the app: \(n)")
         case .network(let c): return String(localized: "The server answered \(c).")
+        case .productMissing: return String(localized: "Not in any open database yet.")
         case .subscriptionRequired: return String(localized: "This batch needs a subscription.")
         case .unreadableResponse: return String(localized: "The server's answer could not be read.")
         }
@@ -272,13 +280,22 @@ actor RemoteStore {
         return r
     }
 
-    private func execute<T: Decodable>(_ type: T.Type, _ r: URLRequest) async throws -> T {
+    private func send(_ r: URLRequest) async throws -> (Data, Int) {
         let (data, response) = try await session.data(for: r)
         guard let http = response as? HTTPURLResponse else { throw RepositoryError.unreadableResponse }
-        if http.statusCode == 402 { throw RepositoryError.subscriptionRequired }
-        guard (200..<300).contains(http.statusCode) else { throw RepositoryError.network(http.statusCode) }
+        return (data, http.statusCode)
+    }
+
+    private func decode<T: Decodable>(_ type: T.Type, _ data: Data, status: Int) throws -> T {
+        if status == 402 { throw RepositoryError.subscriptionRequired }
+        guard (200..<300).contains(status) else { throw RepositoryError.network(status) }
         do { return try JSONDecoder().decode(T.self, from: data) }
         catch { throw RepositoryError.unreadableResponse }
+    }
+
+    private func execute<T: Decodable>(_ type: T.Type, _ r: URLRequest) async throws -> T {
+        let (data, status) = try await send(r)
+        return try decode(T.self, data, status: status)
     }
 
     func manifest(token: String?) async throws -> ManifestResponse {
@@ -304,17 +321,20 @@ actor RemoteStore {
                     items: [URLQueryItem(name: "ids", value: ids.joined(separator: ","))]))
     }
 
-    struct RatingResponse: Decodable { let summary: RawSummary? }
+    struct RatingResponse: Decodable { let aggregate: RawSummary? }
     struct RawSummary: Decodable { let votes: Int; let average: Double? }
 
+    /// A nil note takes the rating back. The age lets the server file it in
+    /// an age band; only the band is kept.
     func rate(_ recipeID: String, note: Int?, ageMonths: Int, token: String) async throws -> RatingSummary {
         var r = request("api/rating", token: token)
         r.httpMethod = "POST"
-        let body: [String: Any] = ["recipe": recipeID, "note": note as Any, "ageMonths": ageMonths]
+        let body: [String: Any] = ["recipe": recipeID, "rating": note.map { $0 as Any } ?? NSNull(),
+                                   "ageMonths": ageMonths]
         r.httpBody = try JSONSerialization.data(withJSONObject: body)
         let answer = try await execute(RatingResponse.self, r)
-        return RatingSummary(votes: answer.summary?.votes ?? 0,
-                           average: answer.summary?.average,
+        return RatingSummary(votes: answer.aggregate?.votes ?? 0,
+                           average: answer.aggregate?.average,
                            myRating: note)
     }
 
@@ -323,9 +343,17 @@ actor RemoteStore {
                           items: [URLQueryItem(name: "age", value: String(ageMonths))]))
     }
 
-    func product(code: String, token: String?) async throws -> GroceryProduct {
-        try await execute(GroceryProduct.self, request("api/product", token: token,
-                                                 items: [URLQueryItem(name: "code", value: code)]))
+    struct MissingProduct: Decodable { let contribute: URL? }
+
+    /// A product no open database has comes back with the page where a
+    /// parent can add it.
+    func product(code: String) async throws -> GroceryProduct {
+        let (data, status) = try await send(request("api/product", token: nil,
+                                                    items: [URLQueryItem(name: "code", value: code)]))
+        if status == 404 {
+            throw RepositoryError.productMissing(try? JSONDecoder().decode(MissingProduct.self, from: data).contribute)
+        }
+        return try decode(GroceryProduct.self, data, status: status)
     }
 
     struct TransactionResponse: Decodable { let subscribed: Bool? }
@@ -335,5 +363,32 @@ actor RemoteStore {
         r.httpMethod = "POST"
         r.httpBody = try JSONEncoder().encode(["signedTransaction": jws])
         return try await execute(TransactionResponse.self, r)
+    }
+
+    struct SessionResponse: Decodable { let token: String }
+    struct Done: Decodable { let ok: Bool? }
+
+    /// Trades a Sign in with Apple identity token for a session. The code is
+    /// what the server needs to revoke the sign-in when the account goes.
+    func signIn(identityToken: String, nonce: String, authorizationCode: String?) async throws -> SessionResponse {
+        var r = request("api/auth/apple", token: nil)
+        r.httpMethod = "POST"
+        var body = ["identityToken": identityToken, "nonce": nonce]
+        if let code = authorizationCode { body["authorizationCode"] = code }
+        r.httpBody = try JSONEncoder().encode(body)
+        return try await execute(SessionResponse.self, r)
+    }
+
+    func signOut(token: String) async throws {
+        var r = request("api/logout", token: token)
+        r.httpMethod = "POST"
+        _ = try await execute(Done.self, r)
+    }
+
+    /// Removes the account, its sessions and its ratings from the server.
+    func deleteAccount(token: String) async throws {
+        var r = request("api/account", token: token)
+        r.httpMethod = "DELETE"
+        _ = try await execute(Done.self, r)
     }
 }

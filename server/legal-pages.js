@@ -44,8 +44,8 @@ ${body}
 </body>
 </html>`;
 
-const UPDATED_EN = "August 2026";
-const UPDATED_FR = "août 2026";
+const UPDATED_EN = "December 2026";
+const UPDATED_FR = "décembre 2026";
 
 const TERMS_EN = TEMPLATE("Terms of Use", `
 <h1>Terms of Use</h1>
@@ -123,23 +123,29 @@ const PRIVACY_EN = TEMPLATE("Privacy Policy", `
 <p class="updated">Last updated: ${UPDATED_EN}</p>
 
 <div class="notice">
-  <strong>Your children's profiles never leave your device.</strong> First name,
-  age and avoided allergens are stored in the app's own container on your phone.
-  No server route receives them. This is not a promise about intent — it is how
-  the code is written, and it is what we declare in the App Store privacy labels.
+  <strong>Your children's profiles never leave your device.</strong> First name
+  and avoided allergens are stored in the app's own container on your phone, and
+  no server route receives them. The age travels only with a rating or a request
+  for the Top rated list, and the server keeps no more than an age band (6–8,
+  9–11, 12–23, 24–47 months, or 48 and up). This is not a promise about intent —
+  it is how the code is written, and it is what we declare in the App Store
+  privacy labels.
 </div>
 
 <h2>What we collect</h2>
 <ul>
-  <li><strong>Email address</strong> — only if you create an account, and only to
-      find your subscription across your devices.</li>
+  <li><strong>Sign in with Apple identifier</strong> — only if you sign in, so
+      that one person's rating counts once. Nummly asks Apple for no name and no
+      email address.</li>
+  <li><strong>Your ratings</strong> — the recipe, the stars and the age band,
+      filed under a scrambled form of that identifier.</li>
   <li><strong>Purchase identifier</strong> — provided by Apple, used to verify
       that a subscription is active.</li>
 </ul>
 
 <h2>What we do not collect</h2>
 <ul>
-  <li>Your children's names, ages, or allergens</li>
+  <li>Your children's names or allergens, or their exact age</li>
   <li>Location, contacts, photos, or health records</li>
   <li>Analytics, advertising identifiers, or behavioural tracking</li>
   <li>The products you scan — barcode lookups are not logged against your account</li>
@@ -175,8 +181,9 @@ knowingly collect personal information from anyone under 13. Information about a
 child that a parent enters into the app stays on that parent's device.</p>
 
 <h2>Where data is held</h2>
-<p>Account records are stored on our server. We keep them as long as your account
-exists, and delete them on request.</p>
+<p>Your account, its ratings and its sessions are stored on our server. We keep
+them as long as the account exists. Deleting the account in the app removes them
+at once.</p>
 <p>Product information comes from Open Food Facts under the Open Database
 Licence (ODbL). The subset we keep to answer scans faster is available under the
 same licence on request.</p>
@@ -188,9 +195,9 @@ ${OFFICER_EN}, reachable at <a href="mailto:${CONTACT}">${CONTACT}</a>. The
 French version of this policy is available at <a href="/fr/privacy">/fr/privacy</a>.</p>
 
 <h2>Your rights</h2>
-<p>You may ask for a copy of your account data or ask us to delete it entirely.
-Deleting the app removes every profile from your device permanently — we have no
-copy to restore. Write to
+<p>You may ask for a copy of your account data. Settings, Account, Delete account
+erases it entirely, at once; you can also ask us to. Deleting the app removes
+every profile from your device permanently — we have no copy to restore. Write to
 <a href="mailto:${CONTACT}">${CONTACT}</a>.</p>
 
 <h2>Changes</h2>
@@ -280,23 +287,29 @@ const PRIVACY_FR = TEMPLATE("Politique de confidentialité", `
 
 <div class="notice">
   <strong>Les profils de vos enfants ne quittent jamais votre appareil.</strong> Le
-  prénom, l'âge et les allergènes évités sont conservés dans le conteneur de
-  l'application, sur votre téléphone. Aucune route du serveur ne les reçoit. Ce
-  n'est pas une promesse d'intention — c'est ainsi que le code est écrit, et c'est
-  ce que nous déclarons dans les étiquettes de confidentialité de l'App Store.
+  prénom et les allergènes évités sont conservés dans le conteneur de
+  l'application, sur votre téléphone, et aucune route du serveur ne les reçoit.
+  L'âge ne voyage qu'avec une note ou une demande de la liste des mieux notées, et
+  le serveur n'en garde qu'une tranche d'âge (6 à 8, 9 à 11, 12 à 23, 24 à 47 mois,
+  ou 48 et plus). Ce n'est pas une promesse d'intention — c'est ainsi que le code
+  est écrit, et c'est ce que nous déclarons dans les étiquettes de confidentialité
+  de l'App Store.
 </div>
 
 <h2>Ce que nous recueillons</h2>
 <ul>
-  <li><strong>Adresse courriel</strong> — seulement si vous créez un compte, et
-      seulement pour retrouver votre abonnement sur vos appareils.</li>
+  <li><strong>Identifiant Se connecter avec Apple</strong> — seulement si vous vous
+      connectez, pour que la note d'une personne compte une fois. Nummly ne demande
+      à Apple ni nom ni adresse courriel.</li>
+  <li><strong>Vos notes</strong> — la recette, les étoiles et la tranche d'âge,
+      classées sous une forme brouillée de cet identifiant.</li>
   <li><strong>Identifiant d'achat</strong> — fourni par Apple, utilisé pour vérifier
       qu'un abonnement est actif.</li>
 </ul>
 
 <h2>Ce que nous ne recueillons pas</h2>
 <ul>
-  <li>Le prénom, l'âge ou les allergènes de vos enfants</li>
+  <li>Le prénom ou les allergènes de vos enfants, ni leur âge exact</li>
   <li>Votre position, vos contacts, vos photos ou vos dossiers de santé</li>
   <li>Des données d'analyse, des identifiants publicitaires ou un suivi comportemental</li>
   <li>Les produits que vous lisez — les recherches par code-barres ne sont pas
@@ -334,8 +347,9 @@ personnes de moins de 13 ans. Les informations qu'un parent entre au sujet d'un
 enfant restent sur l'appareil de ce parent.</p>
 
 <h2>Où sont conservées les données</h2>
-<p>Les dossiers de compte sont conservés sur notre serveur. Nous les gardons tant
-que votre compte existe, et les supprimons sur demande.</p>
+<p>Votre compte, ses notes et ses sessions sont conservés sur notre serveur. Nous
+les gardons tant que le compte existe. Supprimer le compte dans l'application les
+efface aussitôt.</p>
 <p>Les informations de produits proviennent d'Open Food Facts sous licence ODbL.
 Le sous-ensemble que nous conservons pour répondre plus vite aux lectures est
 disponible sous la même licence sur demande.</p>
@@ -347,9 +361,10 @@ renseignements personnels est ${OFFICER_FR}, joignable à
 <a href="mailto:${CONTACT}">${CONTACT}</a>.</p>
 
 <h2>Vos droits</h2>
-<p>Vous pouvez demander une copie des données de votre compte ou demander leur
-suppression complète. Vous pouvez retirer votre consentement en tout temps en
-supprimant votre compte. Écrivez à <a href="mailto:${CONTACT}">${CONTACT}</a> ;
+<p>Vous pouvez demander une copie des données de votre compte. Réglages, Compte,
+Supprimer le compte les efface entièrement, aussitôt ; vous pouvez aussi nous le
+demander. Vous pouvez retirer votre consentement en tout temps en supprimant votre
+compte. Écrivez à <a href="mailto:${CONTACT}">${CONTACT}</a> ;
 nous répondons dans les 30 jours prévus par la loi.</p>
 
 <h2>Modifications</h2>

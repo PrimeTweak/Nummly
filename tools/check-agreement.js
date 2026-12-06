@@ -183,6 +183,39 @@ checked.push("label lexicon");
 
 checked.push("allergen glyphs");
 
+/* ---------- 9. the app's calls: every route exists, every field is read ---- */
+/* Each function of the app's server client names a path, a method and the
+ * fields it sends; the server must have that route and read those fields. A
+ * rating once went out as "note" to a route that reads "rating". */
+(function serverCalls() {
+  const client = read("ios/App/App/Core/Repository.swift");
+  const server = read("server/server.js");
+  const routeKeys = Object.keys(require(path.join(root, "server/server.js")).routes);
+  client.split(/\n    func /).slice(1).forEach(function (fn) {
+    const name = fn.slice(0, fn.indexOf("("));
+    const target = fn.match(/request\("(api\/[^"]+)"/);
+    if (!target) return;
+    const method = (fn.match(/httpMethod = "(\w+)"/) || [null, "GET"])[1];
+    const route = method + " /" + target[1];
+    if (routeKeys.indexOf(route) === -1) {
+      problems.push("server calls: " + name + "() calls " + route + ", which the server does not have");
+      return;
+    }
+    const at = server.indexOf('"' + route + '"');
+    const handler = server.slice(at, server.indexOf("\n  },", at));
+    const accepted = (handler.match(/body\.(\w+)/g) || []).map(function (m) { return m.slice(5); });
+    const sent = (fn.match(/(?:\["|[\[,]\s*)"(\w+)":/g) || []).concat(fn.match(/body\["(\w+)"\]/g) || [])
+      .map(function (m) { return m.match(/"(\w+)"/)[1]; });
+    sent.forEach(function (field) {
+      if (accepted.indexOf(field) === -1) {
+        problems.push("server calls: " + name + '() sends "' + field + '" to ' + route +
+          ", which reads only " + (accepted.join(", ") || "no field"));
+      }
+    });
+  });
+})();
+checked.push("server calls");
+
 if (!problems.length) {
   console.log("Agreement check passed — " + checked.length + " vocabularies line up: " +
     checked.join(", ") + ".");

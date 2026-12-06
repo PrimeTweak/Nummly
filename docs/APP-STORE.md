@@ -19,6 +19,12 @@ Keep one replica and attach a volume mounted at `/data`. Variables:
     NUMMLY_CONTACT            your real e-mail address (the legal pages show it)
     NUMMLY_PRIVACY_OFFICER    your name and role, e.g. "Jane Doe, founder"
     ADMIN_TOKEN               the same phrase as in secrets.txt
+    APPLE_TEAM_ID             your team id (Membership details)
+    APPLE_SIGNIN_KEY_ID       the id of a key with Sign in with Apple enabled
+    APPLE_SIGNIN_KEY          that key's .p8 contents
+
+The last three let Delete account revoke the sign-in at Apple, as Apple
+asks. Without them the account and its ratings are still deleted.
 
 Never set `ALLOW_INSECURE_LOGIN`. In production the server refuses to start
 without `DATA_DIR`.
@@ -49,10 +55,12 @@ Open Draw Things and read the name of the selected model.
     subscription that uses the standard EULA:
       Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
     (or put https://nummly-production.up.railway.app/terms in the EULA field)
-  - App Privacy questionnaire: "Data Not Collected" for everything. The app
-    has no account, no analytics, no identifier; purchases are Apple's. Do
-    NOT tick "Health & Fitness": a parent's stated food preference is not a
-    health record, and the tick invites a heavier review for nothing.
+  - App Privacy questionnaire: two types, both linked to the user, used for
+    App Functionality, never for tracking — Identifiers → User ID (the Sign
+    in with Apple identifier) and User Content → Other User Content (the
+    ratings). Nothing else: no analytics, purchases are Apple's. Do NOT tick
+    "Health & Fitness": a parent's stated food preference is not a health
+    record, and the tick invites a heavier review for nothing.
   - Age rating 4+. Primary category Food & Drink, secondary Lifestyle.
     Do NOT submit to the Kids category — the app is for parents. Never
     write "for children" in the title, subtitle or screenshots; write "for
@@ -80,10 +88,13 @@ Open Draw Things and read the name of the selected model.
     adaptation engine is deterministic: versioned tables decide every
     substitution, never a language model.
 
-    No account
-    No sign-in exists and none is required; the free tier is fully usable.
-    The subscription is StoreKit 2, with Restore Purchases on the same
-    screen, visible without subscribing.
+    Optional account
+    Sign in with Apple is optional and only counts a parent's recipe
+    ratings once in the shared ranking; it asks for no name and no email.
+    Everything else works without it. Family tab → gear → Account → Delete
+    account removes the account and its ratings. The subscription is
+    StoreKit 2, with Restore Purchases on the same screen, visible without
+    subscribing.
 
     Five-step walkthrough
     1. On first launch, tap an allergen in the demo and watch the recipe
@@ -136,10 +147,14 @@ review reads as a broken scanner.
     It needs four repository secrets: APPLE_TEAM_ID, ASC_KEY_ID,
     ASC_ISSUER_ID and ASC_KEY_P8 (an App Store Connect API key with the
     Admin role, which cloud-managed signing needs).
+  - The App ID ca.nummly.app has Sign in with Apple ticked (Certificates,
+    Identifiers & Profiles → Identifiers): the archive signs with
+    ios/App/App/Store.entitlements, which asks for it.
   - The version is typed at launch, or MARKETING_VERSION in ios/project.yml
     when left empty; the build number is the commit count.
   - TestFlight first: install, open the scanner, buy in the sandbox,
-    restore, airplane mode. If one fails, the cause is in App Store Connect.
+    restore, airplane mode, Sign in with Apple, a rating, Delete account.
+    If one fails, the cause is in App Store Connect.
 
 ## 8. Before every submission
 

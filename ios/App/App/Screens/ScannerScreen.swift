@@ -134,7 +134,8 @@ struct ScannerScreen: View {
     @State private var product: GroceryProduct?
     @State private var verdict: ProductVerdict?
     @State private var errorMessage: String?
-    @State private var canContribute = false
+    /// Where an absent product can be added to Open Food Facts.
+    @State private var addPage: URL?
 
     /// The product sheet, when the parent asks for the reasoning.
     @State private var showDetails = false
@@ -213,7 +214,8 @@ struct ScannerScreen: View {
                              isWorking: isWorking, error: errorMessage,
                              onDismiss: { reset() },
                              onDetails: { showDetails = true },
-                             firstName: app.activeProfile.firstName)
+                             firstName: app.activeProfile.firstName,
+                             addPage: addPage)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -230,7 +232,7 @@ struct ScannerScreen: View {
                  title: "Scan a product",
                  /* What the scanner does, and what it does not do, before
                   * camera access is asked. */
-                 message: "Point at a barcode: Nummly reads the ingredient list and runs it through the same engine as your recipes. Nothing is recorded or sent.",
+                 message: "Point at a barcode: Nummly reads the ingredient list and runs it through the same engine as your recipes. Only the barcode number leaves the phone, to find the product.",
                  actionTitle: "Allow camera access") {
             AVCaptureDevice.requestAccess(for: .video) { granted in
                 Task { @MainActor in
@@ -259,7 +261,7 @@ struct ScannerScreen: View {
         product = nil
         verdict = nil
         errorMessage = nil
-        canContribute = false
+        addPage = nil
         defer { isWorking = false }
 
         do {
@@ -271,12 +273,12 @@ struct ScannerScreen: View {
                 return
             }
             verdict = try app.evaluateLabel(ingredients)
-        } catch RepositoryError.network(404) {
+        } catch RepositoryError.productMissing(let page) {
             /* Every form of the code was tried on Open Food Facts: the
              * product is absent, so the message gives the next step. */
             errorMessage = String(localized:
                 "Not in any open database yet. Read the label — and you can add this product so the next parent finds it.")
-            canContribute = true
+            addPage = page
         } catch RepositoryError.network(400) {
             /* The code holds no product number: a website QR, a serial or a
              * coupon. */
@@ -297,7 +299,7 @@ struct ScannerScreen: View {
         product = nil
         verdict = nil
         errorMessage = nil
-        canContribute = false
+        addPage = nil
         scanner.rearm()
     }
 }
@@ -350,6 +352,8 @@ struct ProductSheet: View {
     /// Opens the reasoning behind the verdict.
     var onDetails: () -> Void = {}
     var firstName: String = ""
+    /// Open Food Facts' page for a product it does not have yet.
+    var addPage: URL? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -406,8 +410,20 @@ struct ProductSheet: View {
                 }
             }
 
-            /* Two actions side by side: why, or scan the next one. */
+            /* Two actions side by side: why, or add the missing product;
+             * then scan the next one. */
             HStack(spacing: 8) {
+                if product == nil, let page = addPage {
+                    Link(destination: page) {
+                        Text("Add this product")
+                            .scaledFont(Type.body, weight: .semibold)
+                            .foregroundStyle(background)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: Layout.tapTarget)
+                            .background(.white, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
                 if product != nil && verdict != nil {
                     Button { onDetails() } label: {
                         Text("See details")

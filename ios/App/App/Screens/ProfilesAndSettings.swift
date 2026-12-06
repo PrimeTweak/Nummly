@@ -230,8 +230,8 @@ struct ProfileEditor: View {
 }
 
 struct FieldLabel: View {
-    let text: String
-    init(_ text: String) { self.text = text }
+    let text: LocalizedStringKey
+    init(_ text: LocalizedStringKey) { self.text = text }
 
     var body: some View {
         Text(text)
@@ -244,6 +244,8 @@ struct FieldLabel: View {
 struct SettingsScreen: View {
     @Environment(AppState.self) private var app
     @State private var showPaywall = false
+    @State private var showManage = false
+    @State private var confirmDelete = false
     @State private var showSettings = false
     @State private var showDemo = false
     @State private var editing: ChildProfile?
@@ -283,12 +285,12 @@ struct SettingsScreen: View {
         .background(Tone.canvas.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .softTopBar { EmptyView() }
-        .sheet(isPresented: $showPaywall) { PaywallScreen() }
         .sheet(isPresented: $showSettings) { settingsSheet }
     }
 
-    /// Appearance, subscription, content, the demo, about — one sheet, sized
-    /// to its content like About.
+    /// Appearance, subscription, account, content, the demo, about — one
+    /// sheet, sized to its content like About. The paywall and Apple's
+    /// subscription sheet open from it: a sheet presents only from the top.
     private var settingsSheet: some View {
         NavigationStack {
             ScrollView {
@@ -297,7 +299,11 @@ struct SettingsScreen: View {
                     Text("Settings").scaledFont(Type.display).foregroundStyle(Tone.text)
                     appearanceSection
                     subscriptionSection
+                    accountSection
                     contentSection
+                    #if NUMMLY_SIDELOAD
+                    testBuildSection
+                    #endif
                     demoSection
                     footnotes
                 }
@@ -314,6 +320,8 @@ struct SettingsScreen: View {
             .background(Tone.canvas.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
         }
+        .sheet(isPresented: $showPaywall) { PaywallScreen() }
+        .manageSubscriptionsSheet(isPresented: $showManage)
         /* Sized to its content, like About. */
         .presentationDetents(settingsHeight > 0
             ? [.height(min(max(settingsHeight, 320), UIScreen.main.bounds.height * 0.92)), .large]
@@ -439,10 +447,14 @@ struct SettingsScreen: View {
         }
     }
 
+    /// A purchase this Apple account holds opens Apple's own management
+    /// sheet; anything else opens the paywall.
     private var subscriptionSection: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Subscription").eyebrow().padding(.top, 26).padding(.bottom, 9)
-            Button { showPaywall = true } label: {
+            Button {
+                if app.subscription.activeOnDevice { showManage = true } else { showPaywall = true }
+            } label: {
                 HStack {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(app.subscribed ? "Active" : "Weeks ahead")
@@ -463,6 +475,104 @@ struct SettingsScreen: View {
             .card()
         }
     }
+
+    /// Sign in with Apple, for ratings only: the account never holds a
+    /// child's profile.
+    private var accountSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Account").eyebrow().padding(.top, 26).padding(.bottom, 9)
+            VStack(alignment: .leading, spacing: 0) {
+                if app.signedIn {
+                    HStack(alignment: .center) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Signed in with Apple")
+                                .scaledFont(Type.body)
+                                .foregroundStyle(Tone.text)
+                            Text("Your ratings count in the shared ranking.")
+                                .scaledFont(Type.caption)
+                                .foregroundStyle(Tone.text2)
+                        }
+                        Spacer(minLength: 10)
+                        Button { Task { await app.signOut() } } label: {
+                            Text("Sign out")
+                                .scaledFont(Type.secondary, weight: .semibold)
+                                .foregroundStyle(Tone.brand)
+                                .tapArea(18, .vertical)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(15)
+                    Divider().overlay(Tone.hairline).padding(.leading, 15)
+                    Button { confirmDelete = true } label: {
+                        Text("Delete account")
+                            .scaledFont(Type.body)
+                            .foregroundStyle(Tone.no)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(15)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Count your ratings")
+                            .scaledFont(Type.body)
+                            .foregroundStyle(Tone.text)
+                        Text("Sign in and your stars join the shared ranking. Nummly asks Apple for no name and no email.")
+                            .scaledFont(Type.caption)
+                            .foregroundStyle(Tone.text2)
+                            .fixedSize(horizontal: false, vertical: true)
+                        AppleSignInButton()
+                            .padding(.top, 10)
+                    }
+                    .padding(15)
+                }
+            }
+            .card()
+
+            if let m = app.accountMessage {
+                Text(m)
+                    .scaledFont(Type.note)
+                    .foregroundStyle(Tone.no)
+                    .padding(.horizontal, 5)
+                    .padding(.top, 9)
+            }
+        }
+        .confirmationDialog("Delete your account?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Delete account", role: .destructive) { Task { await app.deleteAccount() } }
+        } message: {
+            Text("Your ratings leave the shared ranking. Profiles and saved recipes stay on this phone.")
+        }
+    }
+
+    #if NUMMLY_SIDELOAD
+    /// Test builds only: the subscription opened on this phone, to try what
+    /// it gives without a purchase, which a sideloaded build cannot make.
+    private var testBuildSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Test build").eyebrow().padding(.top, 26).padding(.bottom, 9)
+            Toggle(isOn: Binding(get: { app.testPass }, set: { app.setTestPass($0) })) {
+                HStack(spacing: 10) {
+                    Image(systemName: "hammer.fill")
+                        .scaledFont(Type.secondary, weight: .semibold)
+                        .foregroundStyle(Tone.brand)
+                    Text("Premium (test build)")
+                        .scaledFont(Type.body)
+                        .foregroundStyle(Tone.text)
+                }
+            }
+            .tint(Tone.brand)
+            .padding(15)
+            .card()
+
+            Text("Opens what the subscription opens — last week, Top rated, the characters — with the recipes shipped in this build. Absent from the App Store version.")
+                .scaledFont(Type.note)
+                .foregroundStyle(Tone.text3)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 5)
+                .padding(.top, 9)
+        }
+    }
+    #endif
 
     private var contentSection: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -647,11 +757,11 @@ struct PaywallScreen: View {
 }
 
 struct ComparisonBlock: View {
-    let title: String
+    let title: LocalizedStringKey
     let figure: String
-    let figureLabel: String
+    let figureLabel: LocalizedStringKey
     let accent: Color
-    let lines: [String]
+    let lines: [LocalizedStringKey]
 
     /* The title in ink for contrast; the accent stays on the ticks and the
      * border. */
@@ -666,13 +776,13 @@ struct ComparisonBlock: View {
                 .scaledFont(Type.label)
                 .foregroundStyle(Tone.text2)
             VStack(alignment: .leading, spacing: 5) {
-                ForEach(lines, id: \.self) { l in
+                ForEach(lines.indices, id: \.self) { i in
                     HStack(alignment: .top, spacing: 6) {
                         Image(systemName: "checkmark")
                             .scaledFont(Type.micro, weight: .bold)
                             .foregroundStyle(accent)
                             .padding(.top, 3)
-                        Text(l)
+                        Text(lines[i])
                             .scaledFont(Type.caption)
                             .foregroundStyle(Tone.text)
                             .fixedSize(horizontal: false, vertical: true)
@@ -984,7 +1094,7 @@ private struct Chip: View {
 }
 
 struct SettingRow: View {
-    let title: String
+    let title: LocalizedStringKey
     let value: String
     var accent = false
 
@@ -1027,7 +1137,7 @@ struct AboutScreen: View {
                     come from a photo — they come from the recipe itself.
                     """))
                 section("Your data", String(localized:
-                    "Your children's profiles stay on this device and are never sent anywhere."))
+                    "Your children's profiles stay on this device. Only the age travels, with a rating or to fetch Top rated, and the server keeps no more than an age band."))
                 section("Licences", String(localized: """
                     Product data: Open Food Facts (ODbL) and USDA FoodData Central (CC0).
                     """))

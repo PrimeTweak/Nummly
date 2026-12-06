@@ -315,7 +315,38 @@ final class AppState {
     private(set) var syncMessage: String?
     private(set) var lastSync: Date?
 
-    var subscribed = false
+    /// The server's answer: whether this phone's purchase or account opens
+    /// the paid recipes.
+    private var serverSubscribed = false
+
+    /// Whether this phone opens what the subscription opens.
+    var subscribed: Bool { testPass || serverSubscribed }
+
+    /// Test builds only: the subscription opened on this phone, with the
+    /// bodies shipped in the app. Declared outside the condition so that
+    /// observation tracks it; always false in the App Store build.
+    private(set) var testPass: Bool = {
+        #if NUMMLY_SIDELOAD
+        return UserDefaults.standard.bool(forKey: "testPass")
+        #else
+        return false
+        #endif
+    }()
+
+    #if NUMMLY_SIDELOAD
+    func setTestPass(_ on: Bool) {
+        testPass = on
+        UserDefaults.standard.set(on, forKey: "testPass")
+        if on {
+            mergeBodies(missingBodies.compactMap { Resources.bundledBody($0) })
+        } else {
+            /* Back to what a parent without a subscription has. */
+            recipes = recipes.map { $0.free == true ? $0 : Recipe(card: $0, ingredients: [], steps: []) }
+        }
+        recompute()
+        refreshPlan()
+    }
+    #endif
 
     // MARK: - Dependencies
 
@@ -421,13 +452,10 @@ final class AppState {
 
     /// Merges the bundled free bodies into any catalogue that lacks them.
     private func withBundledBodies(_ cards: [Recipe]) -> [Recipe] {
-        var bodies: [String: Recipe] = [:]
-        for u in Resources.bundledBodies() {
-            if let d = try? Data(contentsOf: u), let r = try? JSONDecoder().decode(Recipe.self, from: d) {
-                bodies[r.id] = r
-            }
+        cards.map { c in
+            guard c.free == true, !c.hasBody, let body = Resources.bundledBody(c.id) else { return c }
+            return c.with(body: body)
         }
-        return cards.map { c in c.hasBody ? c : (bodies[c.id].map { c.with(body: $0) } ?? c) }
     }
 
     /// The catalogue shipped in the app, with the free bodies merged in.
@@ -445,14 +473,10 @@ final class AppState {
     /// account is not entitled to stays a card, and the day shows locked.
     func sync() async {
         guard fatalError == nil else { return }
-        /* The key for bodies: a session when one exists, otherwise the signed
-         * Apple transaction. `??` evaluates its right side in an autoclosure,
-         * which cannot await, so the fallback is spelled out. */
-        var token = subscription.serverToken
-        if token == nil { token = await subscription.currentTransaction() }
+        let token = await entitlementToken()
         do {
             let manifest = try await remote.manifest(token: token)
-            if let a = manifest.subscribed { subscribed = a }
+            if let a = manifest.subscribed { serverSubscribed = a }
             if let r = manifest.rotationWeeks, r != sequence.rotationWeeks {
                 sequence = RecipeSequence(seed: sequence.seed, epoch: sequence.epoch, rotationWeeks: r)
             }
@@ -472,41 +496,59 @@ final class AppState {
         } catch {
             isOffline = true
             syncMessage = recipes.isEmpty
-                ? "No connection and nothing stored. Connect once to download the recipes."
-                : "Offline — your downloaded recipes are still available."
+                ? String(localized: "No connection and nothing stored. Connect once to download the recipes.")
+                : String(localized: "Offline — your downloaded recipes are still available.")
         }
         refreshPlan()
     }
 
-    /// Bodies for the three weeks on the rail, asked for together; on a
-    /// refusal, the free ones are asked for alone.
-    private func fetchMissingBodies(token: String?) async {
-        /* What the subscription gives: this week, the week before, what is
-         * saved, and the top fifteen. Never the whole pool. */
+    /// The key for paid bodies: the signed Apple transaction, which proves the
+    /// purchase itself; otherwise the session the purchase was linked to.
+    private func entitlementToken() async -> String? {
+        if let jws = await subscription.currentTransaction() { return jws }
+        return subscription.serverToken
+    }
+
+    /// What the subscription gives that has no body here yet: this week, the
+    /// week before, every day a locked week previews, what is saved, and the
+    /// top fifteen. Never the whole pool.
+    private var missingBodies: [String] {
         let weeks = subscribed ? [-1, 0] : [0]
         var needed: [String] = weeks
             .flatMap { picks(week: $0).values.flatMap { [$0.meal, $0.snack] } }.compactMap { $0 }
-        /* Every day a locked week previews, so each has a body to open. */
         needed += [-1, 1].flatMap { w in
             (0..<WeekPlan.glimpseDays).compactMap { d in picks(week: w)[weekStart(w) + d] }
                 .flatMap { [$0.meal, $0.snack] }
         }.compactMap { $0 }
         needed += saved.recipes.map(\.id)
         if subscribed { needed += topRated.map(\.id) }
-        let missing = Array(Set(needed)).filter { id in recipeByID(id)?.hasBody == false }
+        return Array(Set(needed)).filter { id in recipeByID(id)?.hasBody == false }
+    }
+
+    private func mergeBodies(_ got: [Recipe]) {
+        let byId = Dictionary(got.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        recipes = recipes.map { c in byId[c.id].map { c.with(body: $0) } ?? c }
+    }
+
+    /// Bodies for the three weeks on the rail, asked for together; on a
+    /// refusal, the free ones are asked for alone.
+    private func fetchMissingBodies(token: String?) async {
+        let missing = missingBodies
         guard !missing.isEmpty else { return }
-        func merge(_ got: [Recipe]) {
-            let byId = Dictionary(uniqueKeysWithValues: got.map { ($0.id, $0) })
-            recipes = recipes.map { c in byId[c.id].map { c.with(body: $0) } ?? c }
+        #if NUMMLY_SIDELOAD
+        if testPass {
+            mergeBodies(missing.compactMap { Resources.bundledBody($0) })
+            return
         }
+        #endif
         do {
             for chunk in stride(from: 0, to: missing.count, by: 100) {
                 let ids = Array(missing[chunk..<min(chunk + 100, missing.count)])
-                merge(try await remote.recipes(ids: ids, token: token).recipes)
+                mergeBodies(try await remote.recipes(ids: ids, token: token).recipes)
             }
         } catch RepositoryError.subscriptionRequired {
             let free = missing.filter { recipeByID($0)?.free == true }
-            if !free.isEmpty, let r = try? await remote.recipes(ids: free, token: token) { merge(r.recipes) }
+            if !free.isEmpty, let r = try? await remote.recipes(ids: free, token: token) { mergeBodies(r.recipes) }
         } catch {}
     }
 
@@ -573,12 +615,14 @@ final class AppState {
 
     // MARK: - Notes
 
-    /// Summaries for everything visible, in one call.
+    /// Summaries for everything visible, in one call. The notes kept on this
+    /// phone fill in where the server has none from this person.
     func loadRatings() async {
         let ids = (recipes.map(\.id) + saved.recipes.map(\.id))
         guard !ids.isEmpty else { return }
         if let a = try? await remote.ratings(ids: Array(Set(ids)), token: subscription.serverToken) {
             ratings = a
+            restoreLocalRatings()
         }
     }
 
@@ -594,8 +638,11 @@ final class AppState {
         do {
             let a = try await remote.rate(recipeID, note: note, ageMonths: activeProfile.ageMonths, token: token)
             ratings[recipeID] = a
+        } catch RepositoryError.network(401) {
+            /* The session ran out: the note stays here until the next sign-in. */
+            subscription.clearToken()
         } catch {
-            syncMessage = "The rating couldn’t be saved. Try again later."
+            syncMessage = String(localized: "The rating couldn’t be saved. Try again later.")
         }
     }
 
@@ -608,11 +655,19 @@ final class AppState {
         }
     }
 
+    /// The ranking for the child's age. The bodies that come with it join the
+    /// pool, so a ranked recipe opens and is found by search.
     func loadTopRated() async {
-        if let r = try? await remote.topRated(ageMonths: activeProfile.ageMonths, token: subscription.serverToken) {
-            topRated = r.recipes
-            ratingThreshold = r.threshold
-        }
+        let token = await entitlementToken()
+        guard let r = try? await remote.topRated(ageMonths: activeProfile.ageMonths, token: token) else { return }
+        topRated = r.recipes
+        ratingThreshold = r.threshold
+        let bodiesBefore = recipes.filter(\.hasBody).count
+        mergeBodies(r.recipes.filter(\.hasBody))
+        #if NUMMLY_SIDELOAD
+        if testPass { mergeBodies(missingBodies.compactMap { Resources.bundledBody($0) }) }
+        #endif
+        if recipes.filter(\.hasBody).count != bodiesBefore { recompute() }
     }
 
     /// The verdict for any recipe: adapted when the body is here, from the
@@ -724,11 +779,12 @@ final class AppState {
                              ingredients: [], alerts: [], steps: [])
     }
 
+    /// The copy with a body wins: a saved recipe stays whole after its card
+    /// in the pool went back to locked.
     func pairFor(for id: String) -> (recipe: Recipe, result: AdaptedRecipe)? {
-        let source = recipes.first { $0.id == id }
-            ?? topRated.first { $0.id == id }
-            ?? saved.recipes.first { $0.id == id }
-        guard let r = source, let res = resultFor(r) else { return nil }
+        let copies = [recipeByID(id), topRated.first { $0.id == id }, saved.recipes.first { $0.id == id }]
+            .compactMap { $0 }
+        guard let r = copies.first(where: \.hasBody) ?? copies.first, let res = resultFor(r) else { return nil }
         return (r, res)
     }
 
@@ -763,17 +819,63 @@ final class AppState {
     }
 
     func lookUpProduct(code: String) async throws -> GroceryProduct {
-        try await remote.product(code: code, token: subscription.serverToken)
+        try await remote.product(code: code)
     }
 
     // MARK: - Account
+
+    /// A session exists: ratings go to the shared ranking.
+    var signedIn: Bool { subscription.serverToken != nil }
+
+    /// What went wrong with the last sign-in or deletion.
+    var accountMessage: String?
+
+    /// Opens a session from Sign in with Apple, then sends the notes kept on
+    /// this phone so they join the shared ranking.
+    func signIn(identityToken: String, nonce: String, authorizationCode: String?) async {
+        do {
+            let session = try await remote.signIn(identityToken: identityToken, nonce: nonce,
+                                                  authorizationCode: authorizationCode)
+            subscription.setToken(session.token)
+            accountMessage = nil
+            for (id, note) in local.readLocalRatings().prefix(50) {
+                _ = try? await remote.rate(id, note: note, ageMonths: activeProfile.ageMonths, token: session.token)
+            }
+            await loadRatings()
+        } catch {
+            accountMessage = String(localized: "Sign in with Apple didn’t go through. Try again in a moment.")
+        }
+    }
+
+    /// Ends the session. Ratings already sent stay in the ranking; the notes
+    /// on this phone stay too.
+    func signOut() async {
+        if let token = subscription.serverToken { try? await remote.signOut(token: token) }
+        subscription.clearToken()
+        accountMessage = nil
+        await loadRatings()
+    }
+
+    /// Deletes the account and every rating it sent. Profiles and saved
+    /// recipes were never on the server and stay on this phone.
+    func deleteAccount() async {
+        guard let token = subscription.serverToken else { return }
+        do {
+            try await remote.deleteAccount(token: token)
+            subscription.clearToken()
+            accountMessage = nil
+            await loadRatings()
+        } catch {
+            accountMessage = String(localized: "The account couldn’t be deleted. Check your connection and try again.")
+        }
+    }
 
     /// After a purchase: the account is linked when there is one, then access
     /// is read again from the server, which verifies the signed transaction.
     func linkPurchase(_ jws: String) async {
         if let token = subscription.serverToken,
            let r = try? await remote.linkTransaction(jws, token: token), let a = r.subscribed {
-            subscribed = a
+            serverSubscribed = a
         }
         await sync()
     }

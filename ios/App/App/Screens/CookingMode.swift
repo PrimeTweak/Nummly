@@ -5,6 +5,7 @@ import SwiftUI
 import UIKit
 /* The system sound at the end of a timer. */
 import AudioToolbox
+import UserNotifications
 
 struct CookingMode: View {
     let recipe: Recipe
@@ -15,7 +16,9 @@ struct CookingMode: View {
     @Environment(AppState.self) private var app
     @State private var step = 0
     @State private var secondsLeft: Int?
-    @State private var running = false
+    /// While the timer runs: when it reaches zero. A date rather than a
+    /// count, so time spent with the phone locked still counts.
+    @State private var endsAt: Date?
     @State private var askingForRating = false
     @State private var showIngredients = false
 
@@ -43,7 +46,10 @@ struct CookingMode: View {
         /* The screen stays awake while a step is followed, on this screen
          * only. */
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
+            StepTimerAlert.cancel()
+        }
         .onReceive(tick) { _ in advanceTimer() }
         .sheet(isPresented: $showIngredients) {
             IngredientsSheet(ingredients: result.ingredients)
@@ -162,14 +168,15 @@ struct CookingMode: View {
                     Text("Timer")
                         .scaledFont(Type.secondary, weight: .semibold)
                         .foregroundStyle(Tone.text)
-                    Text(running ? "Running" : String(format: String(localized: "%lld minutes"), minutes))
+                    Text(running ? String(localized: "Running") : String(format: String(localized: "%lld minutes"), minutes))
                         .scaledFont(Type.caption)
                         .foregroundStyle(Tone.text2)
                 }
                 Spacer(minLength: 8)
                 Button {
-                    if running { running = false }
-                    else { secondsLeft = secondsLeft ?? minutes * 60; running = true }
+                    /* A finished timer starts over at the step's duration. */
+                    let left = secondsLeft ?? 0
+                    if running { pauseTimer() } else { startTimer(seconds: left > 0 ? left : minutes * 60) }
                 } label: {
                     Image(systemName: running ? "pause.fill" : "play.fill")
                         .scaledFont(Type.body, weight: .bold)
@@ -255,23 +262,48 @@ struct CookingMode: View {
         return String(format: "%02d:%02d", s / 60, s % 60)
     }
 
+    private var running: Bool { endsAt != nil }
+
     /// At zero: a haptic and the system alert sound, since the parent is
-    /// looking at the pan rather than the screen.
+    /// looking at the pan rather than the screen. Not again on coming back,
+    /// once the notification has already rung.
     private func advanceTimer() {
-        guard running, let s = secondsLeft, s > 0 else { return }
-        secondsLeft = s - 1
-        if secondsLeft == 0 {
-            running = false
+        guard let end = endsAt else { return }
+        let left = max(0, Int(end.timeIntervalSinceNow.rounded(.up)))
+        secondsLeft = left
+        guard left == 0 else { return }
+        endsAt = nil
+        StepTimerAlert.cancel()
+        if end.timeIntervalSinceNow > -2 {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             AudioServicesPlaySystemSound(1005)
         }
     }
 
+    private func startTimer(seconds: Int) {
+        guard seconds > 0 else { return }
+        secondsLeft = seconds
+        let end = Date().addingTimeInterval(TimeInterval(seconds))
+        endsAt = end
+        StepTimerAlert.schedule(at: end, title: recipe.name)
+    }
+
+    private func pauseTimer() {
+        advanceTimer()
+        endsAt = nil
+        StepTimerAlert.cancel()
+    }
+
+    private func stopTimer() {
+        secondsLeft = nil
+        endsAt = nil
+        StepTimerAlert.cancel()
+    }
+
     private func forward() {
         if step < steps.count - 1 {
             step += 1
-            secondsLeft = nil
-            running = false
+            stopTimer()
         } else {
             /* After the last step: marked cooked whatever the rating, then
              * the rating is asked. */
@@ -283,11 +315,42 @@ struct CookingMode: View {
     private func back() {
         if step > 0 {
             step -= 1
-            secondsLeft = nil
-            running = false
+            stopTimer()
         } else {
             dismiss()
         }
+    }
+}
+
+/// The timer's end as a local notification, heard with the phone locked or
+/// the app in the background. In the foreground it stays silent: the screen
+/// rings itself.
+@MainActor
+private enum StepTimerAlert {
+    static let identifier = "nummly.timer"
+    /// Bumped by every start and cancel, so a permission prompt answered
+    /// after a pause schedules nothing.
+    private static var generation = 0
+
+    static func schedule(at end: Date, title: String) {
+        generation += 1
+        let mine = generation
+        Task {
+            let center = UNUserNotificationCenter.current()
+            guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true,
+                  mine == generation, end.timeIntervalSinceNow > 0 else { return }
+            let content = UNMutableNotificationContent()
+            content.title = title
+            content.body = String(localized: "The timer is done.")
+            content.sound = .default
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: end.timeIntervalSinceNow, repeats: false)
+            try? await center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+        }
+    }
+
+    static func cancel() {
+        generation += 1
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [identifier])
     }
 }
 
@@ -313,7 +376,7 @@ private struct HowWasIt: View {
                 .foregroundStyle(Tone.text2)
                 .padding(.top, 5)
 
-            RatingBlock(recipe: recipe)
+            RatingBlock(recipe: recipe, offersSignIn: false)
                 .padding(.top, 22)
                 .padding(.horizontal, Layout.gutter)
 

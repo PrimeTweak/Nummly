@@ -105,7 +105,8 @@ struct TopRatedScreen: View {
         if app.topRated.isEmpty {
             EmptyState(symbol: "star",
                      title: "The ranking is building up",
-                     message: "A recipe lands here once \(app.ratingThreshold) people have rated it. Rate the ones you try — that is what brings the good ones up.",
+                     message: String(format: String(localized: "A recipe lands here once %lld people have rated it. Rate the ones you try — that is what brings the good ones up."),
+                                     app.ratingThreshold),
                      pose: .star)
         } else {
             VStack(alignment: .leading, spacing: 14) {
@@ -185,6 +186,8 @@ struct RankRow: View {
 
 struct RatingBlock: View {
     let recipe: Recipe
+    /// False in the short sheet after cooking, where a button would not fit.
+    var offersSignIn = true
     @Environment(AppState.self) private var app
     @State private var isWorking = false
 
@@ -210,13 +213,21 @@ struct RatingBlock: View {
                 }
             }
 
-            if app.subscription.serverToken == nil && summary?.myRating != nil {
+            if !app.signedIn && summary?.myRating != nil {
                 /* Only once something was rated: before that it explains a
                  * send that has not happened. */
-                Text("Kept on this phone. It joins the shared ranking once you sign in with Apple, in the App Store version.")
+                Text("Kept on this phone. Sign in with Apple and it joins the shared ranking.")
                     .scaledFont(Type.caption)
                     .foregroundStyle(Tone.text2)
                     .fixedSize(horizontal: false, vertical: true)
+                if offersSignIn {
+                    AppleSignInButton()
+                    if let m = app.accountMessage {
+                        Text(m)
+                            .scaledFont(Type.note)
+                            .foregroundStyle(Tone.no)
+                    }
+                }
             } else if let a = summary, a.votes > 0, a.votes < app.ratingThreshold {
                 Text(String(format: String(localized: "%lld more ratings and this recipe can enter the ranking."),
                             app.ratingThreshold - a.votes))

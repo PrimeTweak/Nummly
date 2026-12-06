@@ -1,5 +1,6 @@
-// Subscription.swift StoreKit products, purchase and restore. The server
-// verifies every purchase; the device only drives the display.
+// Subscription.swift StoreKit products, purchase and restore, and the
+// session that counts ratings. The server verifies every purchase; the device
+// only drives the display.
 
 import Foundation
 import StoreKit
@@ -39,25 +40,17 @@ final class Subscription {
     private(set) var activeOnDevice = false
     var message: String?
 
+    /// The session Sign in with Apple opened, kept in the keychain.
     private(set) var serverToken: String?
-    private(set) var email: String?
 
     @ObservationIgnored private var listener: Task<Void, Never>?
     @ObservationIgnored private let tokenKey = "nummly.token"
-    @ObservationIgnored private let emailKey = "nummly.email"
 
     /// Identifiers declared in App Store Connect.
     static let productIDs = ["ca.nummly.sub.monthly", "ca.nummly.sub.yearly"]
 
     init() {
-        /* The token moved to the keychain; one left in UserDefaults by an
-         * earlier build is carried over once, then wiped from there. */
-        if let legacyToken = UserDefaults.standard.string(forKey: tokenKey) {
-            Keychain.write(legacyToken, for: tokenKey)
-            UserDefaults.standard.removeObject(forKey: tokenKey)
-        }
         serverToken = Keychain.read(tokenKey)
-        email = UserDefaults.standard.string(forKey: emailKey)
         listener = Task { [weak self] in
             // Renewals and refunds arrive here, outside a purchase.
             for await update in PurchaseTransaction.updates {
@@ -68,18 +61,14 @@ final class Subscription {
 
     // MARK: - Account
 
-    func setToken(_ token: String, email address: String) {
+    func setToken(_ token: String) {
         serverToken = token
-        email = address
         Keychain.write(token, for: tokenKey)
-        UserDefaults.standard.set(address, forKey: emailKey)
     }
 
     func clearToken() {
         serverToken = nil
-        email = nil
         Keychain.delete(tokenKey)
-        UserDefaults.standard.removeObject(forKey: emailKey)
     }
 
     // MARK: - Catalogue
