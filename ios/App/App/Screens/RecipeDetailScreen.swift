@@ -9,6 +9,9 @@ struct RecipeDetailScreen: View {
     @State private var cooking = false
     @State private var showAbout = false
     @State private var openRule: AdaptedIngredient?
+    /// True once the photo has scrolled away: the top fades so the text never
+    /// runs under the clock and the buttons.
+    @State private var pastPhoto = false
     let recipe: Recipe
     let result: AdaptedRecipe
     let firstName: String
@@ -69,12 +72,11 @@ struct RecipeDetailScreen: View {
                     ingredientList
                     alerts
                     preparationBlock
-                    RatingBlock(recipe: recipe)
+                    howWasIt
                     /* A dish of this week, not cooked yet, can give its place. */
                     if app.weekRecipes.contains(where: { $0.id == recipe.id }) && !app.cooked.contains(recipe.id) {
                         SwapDishRow(recipe: recipe, swapped: { dismiss() })
                     }
-                    ChildNoteCard(recipe: recipe)
                     provenanceBlock
                     noticeRow
                 }
@@ -83,8 +85,27 @@ struct RecipeDetailScreen: View {
             }
             .padding(.bottom, 16)
         }
+        .onScrollGeometryChange(for: Bool.self) { g in
+            g.contentOffset.y + g.contentInsets.top > Layout.detailPhoto - 140
+        } action: { _, past in
+            withAnimation(.soft(0.2)) { pastPhoto = past }
+        }
         .background(Tone.canvas.ignoresSafeArea())
         .ignoresSafeArea(.container, edges: .top)
+        .overlay(alignment: .top) {
+            if pastPhoto {
+                LinearGradient(stops: [.init(color: Tone.canvas, location: 0.55),
+                                       .init(color: Tone.canvas.opacity(0.85), location: 0.75),
+                                       .init(color: Tone.canvas.opacity(0), location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(height: 130)
+                    .ignoresSafeArea(edges: .top)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            }
+        }
+        /* One button at the bottom: the tab bar stays on the week. */
+        .toolbar(.hidden, for: .tabBar)
 
         /* An inset, so the content ends above the button. */
         .safeAreaInset(edge: .bottom) { startButton }
@@ -100,20 +121,20 @@ struct RecipeDetailScreen: View {
         .sheet(item: $openRule) { item in
             SubstitutionRuleSheet(item: item)
         }
-        .navigationDestination(isPresented: $cooking) {
+        .fullScreenCover(isPresented: $cooking) {
             CookingMode(recipe: recipe, result: result, firstName: firstName)
         }
     }
 
-    /* The adjusted list: a swapped line carries an amber tag naming what it
-     * replaces. */
+    /* The adjusted list: a swapped line says what it replaces and opens the
+     * rule behind the swap. */
     private var ingredientList: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 Text(String(format: String(localized: "For %@"), firstName))
                     .eyebrow()
                 Spacer(minLength: 0)
-                Text(String(format: String(localized: "%lld items"),
+                Text(String(format: String(localized: "%lld ingredients"),
                             result.ingredients.count))
                     .scaledFont(Type.micro)
                     .foregroundStyle(Tone.text3)
@@ -124,6 +145,9 @@ struct RecipeDetailScreen: View {
             ForEach(result.ingredients) { item in
                 IngredientLine(item: item) {
                     if item.status == .swapped { openRule = item }
+                }
+                if item.id != result.ingredients.last?.id {
+                    Divider().overlay(Tone.hairline).padding(.leading, 78)
                 }
             }
         }
@@ -186,6 +210,22 @@ struct RecipeDetailScreen: View {
         }
     }
 
+    /// The parent's stars and the child's own word, in one card.
+    private var howWasIt: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("How was it?").eyebrow()
+            RatingBlock(recipe: recipe, boxed: false)
+            if app.buddyChild != nil {
+                Divider().overlay(Tone.hairline).padding(.horizontal, -16)
+                ChildNoteCard(recipe: recipe)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+        .padding(.top, 22)
+    }
+
     /// The steps, set on the page rather than in a card.
     private var preparationBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -200,39 +240,39 @@ struct RecipeDetailScreen: View {
             .padding(.bottom, 4)
 
             ForEach(Array(result.steps.enumerated()), id: \.offset) { index, step in
-                HStack(alignment: .top, spacing: 13) {
+                HStack(alignment: .top, spacing: 12) {
                     Text("\(index + 1)")
-                        .scaledFont(Type.title, weight: .bold, design: .default)
-                        .kerning(-0.6)
+                        .scaledFont(Type.secondary, weight: .heavy)
                         .monospacedDigit()
-                        .foregroundStyle(Tone.text3)
-                        .frame(width: 26, alignment: .leading)
-
-                    VStack(alignment: .leading, spacing: 5) {
+                        .foregroundStyle(Tone.brand)
+                        .frame(width: 26, height: 26)
+                        .background(Tone.brand.opacity(0.1), in: Circle())
+                    VStack(alignment: .leading, spacing: 7) {
                         Text(step)
                             .scaledFont(Type.body)
+                            .lineSpacing(2)
                             .foregroundStyle(Tone.text)
                             .fixedSize(horizontal: false, vertical: true)
-
-                        /* A duration in a step becomes an outlined pill. */
+                        /* A duration in a step becomes a filled pill. */
                         if let minutes = Self.duration(in: step) {
                             Label(minutes, systemImage: "timer")
                                 .scaledFont(Type.label)
                                 .monospacedDigit()
-                                .foregroundStyle(Tone.swap)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 3)
-                                .overlay { Capsule().strokeBorder(Tone.swap.opacity(0.45), lineWidth: 1) }
+                                .foregroundStyle(Tone.swapInk)
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 4)
+                                .background(Tone.swap.opacity(0.1), in: Capsule())
                         }
                     }
+                    .padding(.top, 3)
                     Spacer(minLength: 0)
                 }
-                .padding(.vertical, 11)
+                .padding(.vertical, 12)
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("Step \(index + 1). \(step)")
 
                 if index < result.steps.count - 1 {
-                    Divider().overlay(Tone.hairline).padding(.leading, 39)
+                    Divider().overlay(Tone.hairline).padding(.leading, 38)
                 }
             }
         }
@@ -321,67 +361,67 @@ struct RecipeDetailScreen: View {
 
 // MARK: - Ingredient line
 
-/// Quantity and name; a swapped line adds an amber tag naming what it
-/// replaces, the ratio, and opens the rule behind the swap.
+/// Quantity and name; a swapped line says what it replaces under its name,
+/// with the ratio. With a tap, it opens the rule behind the swap.
 struct IngredientLine: View {
     let item: AdaptedIngredient
-    var tap: () -> Void = {}
+    var tap: (() -> Void)? = nil
 
     private var swapped: Bool { item.status == .swapped }
+    private var opens: Bool { swapped && tap != nil }
 
     var body: some View {
-        Button(action: tap) {
-            HStack(alignment: .top, spacing: 13) {
-                /* Text2: a quantity someone measures with stays legible. */
+        Button { tap?() } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 14) {
+                /* Read at arm's length while cooking: ink, not grey. */
                 Text(item.displayQuantity)
-                    .scaledFont(Type.caption, design: .monospaced)
-                    .foregroundStyle(Tone.text2)
-                    .frame(width: 66, alignment: .leading)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(item.toName ?? item.name)
-                        .scaledFont(Type.body)
-                        .foregroundStyle(swapped ? Tone.swap : Tone.text)
-                        .multilineTextAlignment(.leading)
+                    .scaledFont(Type.secondary, weight: .semibold)
+                    .monospacedDigit()
+                    .foregroundStyle(Tone.text)
+                    .frame(width: 64, alignment: .trailing)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 7) {
+                        Text(item.toName ?? item.name)
+                            .scaledFont(Type.body, weight: swapped ? .semibold : .regular)
+                            .foregroundStyle(Tone.text)
+                            .multilineTextAlignment(.leading)
+                        if swapped {
+                            Image(systemName: "arrow.left.arrow.right")
+                                .scaledFont(Type.micro, weight: .bold)
+                                .foregroundStyle(Tone.swapInk)
+                                .frame(width: 20, height: 20)
+                                .background(Tone.swap.opacity(0.12), in: Circle())
+                        }
+                    }
+                    if swapped {
+                        Text(String(format: String(localized: "instead of %@"), item.name.lowercased()))
+                            .scaledFont(Type.caption, weight: .semibold)
+                            .foregroundStyle(Tone.swapInk)
+                    }
                     if let ratio = item.ratio, swapped {
                         Text(ratio)
                             .scaledFont(Type.note)
-                            .foregroundStyle(Tone.text3)
+                            .foregroundStyle(Tone.text2)
                     }
                     if let prep = item.prep {
                         Text(prep)
                             .scaledFont(Type.note, weight: .semibold)
-                            .foregroundStyle(Tone.swap)
+                            .foregroundStyle(Tone.swapInk)
                     }
                 }
-
                 Spacer(minLength: 6)
-
-                if swapped {
-                    Text(String(format: String(localized: "REPLACES %@"),
-                                item.name.uppercased()))
-                        .scaledFont(Type.label)
-                        .kerning(0.6)
-                        .foregroundStyle(Tone.swap)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 3)
-                        .overlay {
-                            Capsule().strokeBorder(Tone.swap.opacity(0.35), lineWidth: 1)
-                        }
-                        .padding(.top, 2)
-
+                if opens {
                     /* Shows that a swapped row opens. */
                     Image(systemName: "chevron.right")
-                        .scaledFont(Type.micro, weight: .semibold)
-                        .foregroundStyle(Tone.swap)
-                        .padding(.top, 4)
+                        .scaledFont(Type.caption, weight: .semibold)
+                        .foregroundStyle(Tone.swapInk)
                 }
             }
             .padding(.vertical, 11)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(!swapped)
+        .disabled(!opens)
     }
 }
 

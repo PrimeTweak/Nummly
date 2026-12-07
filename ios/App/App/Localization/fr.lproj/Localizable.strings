@@ -149,11 +149,7 @@
 "%@ replaces %@." = "%@ remplace %@.";
 "Next step" = "Étape suivante";
 "Done" = "Terminé";
-"Timer" = "Minuteur";
-"Running" = "En cours";
-"%lld minutes" = "%lld minutes";
 "Start cooking" = "Commencer à cuisiner";
-"REPLACES %@" = "REMPLACE %@";
 "%lld m+" = "%lld m+";
 "These tables ship with the app and work offline. They are free for everyone, subscribed or not." = "Ces tables partent avec l’app et fonctionnent hors ligne. Elles sont gratuites pour tout le monde, abonné ou non.";
 "This week" = "Cette semaine";
@@ -202,7 +198,6 @@
 "Unnamed product" = "Produit sans nom";
 "From Open Food Facts, ODbL. Nummly re-derives every allergen from the ingredient list rather than trusting the database tags." = "Données d’Open Food Facts, licence ODbL. Nummly redérive chaque allergène depuis la liste d’ingrédients plutôt que de se fier aux étiquettes de la base.";
 "For %@" = "Pour %@";
-"%lld items" = "%lld ingrédients";
 "%lld steps" = "%lld étapes";
 "The reason" = "La raison";
 "Contains %@" = "Contient %@";
@@ -279,7 +274,6 @@
 "**The printed ingredient list.** It finds the allergens %@ avoids, under every name they hide behind — casein, whey, albumin." = "**La liste d'ingrédients imprimée.** Il trouve les allergènes que %@ évite, sous tous les noms qui les cachent — caséine, lactosérum, albumine.";
 "**What it cannot see:** cross-contamination. A \"may contain\" line is shown to you, not decided for you. That call is yours." = "**Ce qu'il ne voit pas :** la contamination croisée. Une mention « peut contenir » vous est montrée, pas décidée à votre place. Ce choix est le vôtre.";
 "Got it" = "Compris";
-"Replay the demo" = "Revoir la démo";
 "Cook for all %lld" = "Cuisiner pour les %lld";
 "One week that works for everyone: the youngest age, every allergen combined." = "Une semaine qui convient à tous : l'âge du plus jeune, tous les allergènes réunis.";
 "%lld MONTHS" = "%lld MOIS";
@@ -530,3 +524,8 @@
 "No %@ in these recipes — nothing to swap." = "Aucune de ces recettes ne contient : %@. Rien à changer.";
 "%lld of %lld cooked" = "%lld sur %lld cuisinées";
 "cooked" = "cuisinées";
+"%lld ingredients" = "%lld ingrédients";
+"instead of %@" = "à la place de %@";
+"In this step" = "Dans cette étape";
+"of %lld min" = "sur %lld min";
+"%lld min timer" = "Minuterie de %lld min";

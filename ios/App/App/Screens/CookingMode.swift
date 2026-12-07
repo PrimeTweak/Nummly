@@ -27,22 +27,27 @@ struct CookingMode: View {
     private var steps: [String] { result.steps.isEmpty ? recipe.steps : result.steps }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            progress
-            stepLabel
-            stepText
-            stepPhoto
-            swapReminder
-            Spacer(minLength: 16)
+        VStack(spacing: 0) {
+            header
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    stepLabel
+                    stage
+                    stepText
+                    stepIngredients
+                }
+                .padding(.horizontal, Layout.gutter)
+                .padding(.bottom, 16)
+            }
+            .scrollBounceBehavior(.basedOnSize)
             timerCard
-            ingredientsButton
-                .frame(maxWidth: .infinity)
+                .padding(.horizontal, Layout.gutter)
             controls
+                .padding(.horizontal, Layout.gutter)
         }
-        .padding(.horizontal, 22)
-        .padding(.top, 12)
         .background(Tone.canvas.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
         /* The screen stays awake while a step is followed, on this screen
          * only. */
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
@@ -65,132 +70,152 @@ struct CookingMode: View {
 
     // MARK: - Pieces
 
-    private var progress: some View {
-        HStack(spacing: 5) {
-            ForEach(0..<steps.count, id: \.self) { i in
-                Capsule()
-                    .fill(i <= step ? Tone.brand : Tone.text.opacity(0.13))
-                    .frame(height: 4)
+    /// Close, the steps as bars, and the full ingredient list.
+    private var header: some View {
+        HStack(spacing: 14) {
+            Button(role: .close) { dismiss() } label: {
+                Image(systemName: "xmark")
+                    .scaledFont(Type.secondary, weight: .bold)
+                    .foregroundStyle(Tone.text)
+                    .frame(width: 40, height: 40)
+                    .tapArea(40)
             }
+            .buttonStyle(.plain)
+            .glass(Circle())
+            .accessibilityLabel(Text("Close"))
+            HStack(spacing: 4) {
+                ForEach(0..<steps.count, id: \.self) { i in
+                    Capsule()
+                        .fill(i <= step ? Tone.brand : Tone.text.opacity(0.13))
+                        .frame(height: 4)
+                }
+            }
+            .animation(.soft(0.25), value: step)
+            .accessibilityHidden(true)
+            Button { showIngredients = true } label: {
+                Image(systemName: "list.bullet")
+                    .scaledFont(Type.secondary, weight: .bold)
+                    .foregroundStyle(Tone.text)
+                    .frame(width: 40, height: 40)
+                    .tapArea(40)
+            }
+            .buttonStyle(.plain)
+            .glass(Circle())
+            .accessibilityLabel(Text("Ingredients"))
         }
-        .animation(.soft(0.25), value: step)
     }
 
     private var stepLabel: some View {
         Text(String(format: String(localized: "Step %lld of %lld · for %@"),
                     step + 1, steps.count, firstName))
             .eyebrow(Tone.brand)
-            .padding(.top, 24)
+            .padding(.top, 18)
+    }
+
+    /// The step's drawing on a warm stage; a verb in no family shows the photo.
+    private var stage: some View {
+        ZStack {
+            LinearGradient(colors: [Tone.brand.opacity(0.05), Tone.brand.opacity(0.13)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            if StepVerbs.family(for: steps[step]) != nil {
+                StepVerbView(step: steps[step])
+                    .id(step)
+                    .transition(.opacity)
+            } else {
+                RecipeVisual(recipe: recipe, result: result)
+            }
+        }
+        .frame(height: 250)
+        .frame(maxWidth: .infinity)
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .padding(.top, 10)
     }
 
     private var stepText: some View {
         Text(steps.indices.contains(step) ? steps[step] : "")
-            .scaledFont(Type.display, weight: .semibold)
-            .lineSpacing(5)
+            .scaledFont(Type.title, weight: .semibold)
+            .lineSpacing(4)
             .foregroundStyle(Tone.text)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.top, 15)
+            .padding(.top, 18)
             .contentTransition(.opacity)
             .id(step)
     }
 
-    /// The drawing of the step's verb; a verb in no family shows the photo.
+    /// The ingredients this step names, with their quantities; a swap in
+    /// amber, with what it replaces and its ratio.
     @ViewBuilder
-    private var stepPhoto: some View {
-        if StepVerbs.family(for: steps[step]) != nil {
-            StepVerbView(step: steps[step])
-                .frame(width: 220, height: 220)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 16)
-                .id(step)
-                .transition(.opacity)
-        } else {
-            RecipeVisual(recipe: recipe, result: result)
-                .frame(height: 130)
-                .frame(maxWidth: .infinity)
-                .clipped()
-                .clipShape(RoundedRectangle(cornerRadius: Layout.cardRadius, style: .continuous))
-                .padding(.top, 24)
-        }
-    }
-
-    /// The swaps this step uses, with their ratios: "flax instead of egg"
-    /// needs "15 ml plus 45 ml of water".
-    @ViewBuilder
-    private var swapReminder: some View {
-        let relevant = swapsForCurrentStep
-        if !relevant.isEmpty {
-            HStack(alignment: .top, spacing: 12) {
-                Text("→")
-                    .scaledFont(Type.body, weight: .bold)
-                    .foregroundStyle(Tone.swap)
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(relevant, id: \.listID) { i in
-                        VStack(alignment: .leading, spacing: 2) {
-                            /* Ink on the wash; the arrow carries the amber. */
-                            Text(String(format: String(localized: "%@ replaces %@."),
-                                        i.toName ?? "", i.name))
-                                .scaledFont(Type.secondary, weight: .semibold)
-                                .foregroundStyle(Tone.text)
-                            if let ratio = i.ratio {
-                                Text(ratio)
-                                    .scaledFont(Type.secondary)
-                                    .foregroundStyle(Tone.text2)
-                            }
-                        }
-                    }
+    private var stepIngredients: some View {
+        let used = ingredientsInStep
+        if !used.isEmpty {
+            VStack(alignment: .leading, spacing: 9) {
+                Text("In this step").eyebrow()
+                WrappingRow(spacing: 7, lineSpacing: 7) {
+                    ForEach(used, id: \.listID) { i in IngredientChip(item: i) }
                 }
-                Spacer(minLength: 0)
+                ForEach(used.filter { $0.status == .swapped }, id: \.listID) { i in
+                    Text(String(format: String(localized: "%@ replaces %@."), i.toName ?? "", i.name)
+                         + (i.ratio.map { " " + $0 } ?? ""))
+                        .scaledFont(Type.caption)
+                        .foregroundStyle(Tone.swapInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            .padding(17)
-            .background {
-                RoundedRectangle(cornerRadius: Layout.cardRadius, style: .continuous)
-                    .fill(LinearGradient(colors: [Tone.swap.opacity(0.13), Tone.swap.opacity(0.045)],
-                                         startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: Layout.cardRadius, style: .continuous)
-                            .strokeBorder(Tone.swap.opacity(0.24), lineWidth: 1)
-                    }
-            }
-            .padding(.top, 24)
+            .padding(.top, 18)
         }
     }
 
+    /// The step's minutes as a ring: full until started, emptying as it runs.
     @ViewBuilder
     private var timerCard: some View {
         if let minutes = minutesInStep(step) {
-            HStack(spacing: 15) {
-                Text(clock)
-                    .scaledFont(Type.display, weight: .bold, design: .monospaced)
-                    .foregroundStyle(Tone.text)
-                    .monospacedDigit()
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Timer")
-                        .scaledFont(Type.secondary, weight: .semibold)
+            let total = Double(minutes * 60)
+            let left = Double(secondsLeft ?? minutes * 60)
+            HStack(spacing: 14) {
+                ZStack {
+                    Circle().stroke(Tone.brand.opacity(0.14), lineWidth: 5)
+                    Circle()
+                        .trim(from: 0, to: total > 0 ? left / total : 0)
+                        .stroke(Tone.brand, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .animation(.linear(duration: 1), value: left)
+                    Image(systemName: "timer")
+                        .scaledFont(Type.secondary, weight: .bold)
+                        .foregroundStyle(Tone.brand)
+                }
+                .frame(width: 48, height: 48)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(clock)
+                        .scaledFont(Type.title, weight: .bold)
+                        .monospacedDigit()
                         .foregroundStyle(Tone.text)
-                    Text(running ? String(localized: "Running") : String(format: String(localized: "%lld minutes"), minutes))
+                        .contentTransition(.numericText(countsDown: true))
+                    Text(String(format: running ? String(localized: "of %lld min") : String(localized: "%lld min timer"), minutes))
                         .scaledFont(Type.caption)
                         .foregroundStyle(Tone.text2)
                 }
                 Spacer(minLength: 8)
                 Button {
                     /* A finished timer starts over at the step's duration. */
-                    let left = secondsLeft ?? 0
-                    if running { pauseTimer() } else { startTimer(seconds: left > 0 ? left : minutes * 60) }
+                    let rest = secondsLeft ?? 0
+                    if running { pauseTimer() } else { startTimer(seconds: rest > 0 ? rest : minutes * 60) }
                 } label: {
                     Image(systemName: running ? "pause.fill" : "play.fill")
                         .scaledFont(Type.body, weight: .bold)
                         .foregroundStyle(Tone.canvas)
-                        .frame(width: 42, height: 42)
+                        .frame(width: 46, height: 46)
                         .background(Tone.text, in: Circle())
-                        .tapArea(42)
+                        .tapArea(46)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(running ? Text("Pause timer") : Text("Start timer"))
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 18)
-            .card()
+            .padding(.leading, 12)
+            .padding(.trailing, 14)
+            .padding(.vertical, 12)
+            .card(24)
+            .shadow(color: .black.opacity(0.06), radius: 14, y: 6)
+            .padding(.top, 8)
         }
     }
 
@@ -199,13 +224,15 @@ struct CookingMode: View {
             Button {
                 withAnimation(.soft(0.25)) { back() }
             } label: {
-                Image(systemName: step == 0 ? "xmark" : "chevron.left")
+                Image(systemName: "chevron.left")
                     .scaledFont(Type.heading, weight: .semibold)
                     .foregroundStyle(Tone.text2)
-                    .frame(width: 74, height: 58)
+                    .frame(width: 72, height: 56)
                     .background(Tone.text.opacity(0.055), in: Capsule())
             }
             .buttonStyle(.plain)
+            .disabled(step == 0)
+            .opacity(step == 0 ? 0.4 : 1)
             .accessibilityLabel(Text("Back"))
 
             Button {
@@ -213,37 +240,35 @@ struct CookingMode: View {
             } label: {
                 Text(step == steps.count - 1 ? "Done" : "Next step")
             }
-            .buttonStyle(PrimaryButton(height: 58))
+            .buttonStyle(PrimaryButton(height: 56))
         }
-        .padding(.top, 15)
-        .padding(.bottom, 30)
-    }
-
-    /// The ingredient list in a sheet, without leaving the step.
-    private var ingredientsButton: some View {
-        Button { showIngredients = true } label: {
-            HStack(spacing: 5) {
-                Image(systemName: "list.bullet")
-                Text("Ingredients")
-            }
-            .scaledFont(Type.caption, weight: .semibold)
-            .foregroundStyle(Tone.text2)
-            .frame(height: Layout.tapTarget)
-            .padding(.horizontal, 14)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
+        .padding(.top, 14)
+        .padding(.bottom, 12)
     }
 
     // MARK: - Logic
 
-    /// Only the swaps whose replacement is named in this step.
-    private var swapsForCurrentStep: [AdaptedIngredient] {
+    /// The ingredients this step names: the name as listed, or its last word
+    /// ("pasta" for "wheat pasta") unless that word is too common to tell.
+    private var ingredientsInStep: [AdaptedIngredient] {
         guard steps.indices.contains(step) else { return [] }
-        let t = steps[step].lowercased()
+        let text = steps[step]
         return result.ingredients.filter { i in
-            i.status == .swapped && (i.toName.map { t.contains($0.lowercased()) } ?? false)
+            guard i.status != .omitted else { return false }
+            let name = (i.toName ?? i.name).replacingOccurrences(of: #"\s*\([^)]*\)"#, with: "", options: .regularExpression)
+            if Self.names(name, in: text) { return true }
+            guard let head = name.lowercased().split(separator: " ").last.map(String.init),
+                  head.count > 2, !Self.common.contains(head) else { return false }
+            return Self.names(head, in: text)
         }
+    }
+
+    private static let common: Set<String> = ["oil", "water", "salt", "sugar", "powder", "milk", "butter", "flour"]
+
+    /// The word or words as a whole, plural allowed, any case.
+    private static func names(_ word: String, in text: String) -> Bool {
+        let escaped = NSRegularExpression.escapedPattern(for: word)
+        return text.range(of: "\\b" + escaped + "s?\\b", options: [.regularExpression, .caseInsensitive]) != nil
     }
 
     /// The duration written in the step, so the timer offers what the recipe
@@ -410,6 +435,32 @@ private struct HowWasIt: View {
     }
 }
 
+/// One ingredient of the step: its quantity and name; a swap in amber.
+private struct IngredientChip: View {
+    let item: AdaptedIngredient
+
+    private var swapped: Bool { item.status == .swapped }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if swapped {
+                Image(systemName: "arrow.left.arrow.right")
+                    .scaledFont(Type.micro, weight: .bold)
+            }
+            Text(item.displayQuantity)
+                .scaledFont(Type.secondary, weight: .bold)
+                .monospacedDigit()
+            Text((item.toName ?? item.name).lowercased())
+                .scaledFont(Type.secondary)
+        }
+        .foregroundStyle(swapped ? Tone.swapInk : Tone.text)
+        .padding(.horizontal, 13)
+        .frame(height: 34)
+        .background(swapped ? Tone.swap.opacity(0.11) : Tone.surface, in: Capsule())
+        .overlay { Capsule().strokeBorder(swapped ? Tone.swap.opacity(0.3) : Tone.hairline, lineWidth: 1) }
+    }
+}
+
 /// The adapted ingredients, read-only, for a glance mid-step.
 private struct IngredientsSheet: View {
     let ingredients: [AdaptedIngredient]
@@ -417,25 +468,13 @@ private struct IngredientsSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Ingredients").eyebrow().padding(.bottom, 10)
-                ForEach(ingredients.filter { $0.status != .omitted }) { i in
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        Text(i.displayQuantity)
-                            .scaledFont(Type.caption, weight: .regular, design: .monospaced)
-                            .foregroundStyle(Tone.text2)
-                            .frame(width: 66, alignment: .leading)
-                        Text(i.status == .swapped ? (i.toName ?? i.name) : i.name)
-                            .scaledFont(Type.body)
-                            .foregroundStyle(Tone.text)
-                        if i.status == .swapped {
-                            Text(String(format: String(localized: "replaces %@"), i.name))
-                                .scaledFont(Type.note, weight: .semibold)
-                                .foregroundStyle(Tone.swap)
-                        }
-                        Spacer(minLength: 0)
+                Text("Ingredients").eyebrow().padding(.bottom, 6)
+                let shown = ingredients.filter { $0.status != .omitted }
+                ForEach(shown) { i in
+                    IngredientLine(item: i)
+                    if i.id != shown.last?.id {
+                        Divider().overlay(Tone.hairline).padding(.leading, 78)
                     }
-                    .padding(.vertical, 8)
-                    Divider().overlay(Tone.hairline)
                 }
             }
             .padding(.horizontal, Layout.gutter)

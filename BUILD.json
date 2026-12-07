@@ -1,6 +1,6 @@
 {
-  "build": 244,
-  "date": "2026-12-06",
+  "build": 246,
+  "date": "2026-12-07",
   "carries": [
     "PHOTOS. A run of 104 photos stopped for one prompt: the convention checker found the framing by keyword and matched 'angle' inside 'flatbread tri-ANGLE-s' — the dish's own name — then reported it as a framing with no distance. The framing is the fourth part of every prompt by construction; the checker reads it there, on word boundaries",
     "a prompt outside the convention now sets its own recipe aside, by name, and the rest are photographed; one drifted prompt no longer stops the run",
@@ -199,6 +199,17 @@
     "the Next Monday tiles cut their names on the left: the photo, filled to the tile, widened the stack the name was laid out in. The photo is the tile's background now, and the row no longer clips the tiles' shadow",
     "Recipes: today's photo takes 38.5 % of the screen's height, between 300 and 430 pt, instead of a fixed 430 — 368 pt on a 6.9-inch iPhone, where two whole recipes of the week now show under it instead of one. The square photo keeps its bottom, so the dish stays above the title",
     "a child's products: the sheet stops where its content does, up to three quarters of the screen, and pulls up to full height",
-    "Family: the pencil on the avatar is gone. 'This week · 14 recipes' and 'Cooked this week · 0 of 14' told the same fourteen dishes twice; they are one block — a dot per dish, green when served as is, amber when adapted, filled with a tick once cooked — and '3 of 14 cooked ›' opens the history"
+    "Family: the pencil on the avatar is gone. 'This week · 14 recipes' and 'Cooked this week · 0 of 14' told the same fourteen dishes twice; they are one block — a dot per dish, green when served as is, amber when adapted, filled with a tick once cooked — and '3 of 14 cooked ›' opens the history",
+    "SAFETY. A swapped ingredient whose catalogue name carries brackets kept its old name in the steps: 'Heavy cream (35%)' became coconut milk in the list while step 8 of the rosé pasta still said 'Stir in the heavy cream'. Measured on the 210 recipes against each of the 11 families: 6 steps in 5 recipes named the removed ingredient — heavy cream, tahini, white fish. The rewrite matched the name with its brackets, or a head noun of '(35%)'. It now matches the name without them, and the kinds a bracket lists ('White fish (cod, haddock)' -> cod, haddock). A test walks the whole corpus",
+    "still open, not fixed by a rename: a fish swapped for chicken keeps the fish's doneness cues — 26 steps in 18 recipes say 'until it flakes' or 'check for bones'",
+    "recipe page: quantities in ink, right-aligned, readable at arm's length; a swapped line says 'instead of heavy cream (35%)' under its name with the ratio, instead of an uppercase tag on two lines; steps numbered in dots, durations in filled pills",
+    "recipe page: the tab bar hides, so 'Start cooking' is the only thing at the bottom; once the photo has scrolled away the top fades, so the steps no longer run under the clock and the buttons",
+    "recipe page: the stars and the child's reaction were two cards rating the same dish; they are one card, 'How was it?'",
+    "cooking mode opens full screen, with no tab bar: close, the steps as bars and the full ingredient list at the top; the drawing on a warm stage; 'In this step' shows the quantities the step names, a swap in amber with what it replaces and its ratio",
+    "the timer is a ring that empties as it runs. It said '08:00 · Timer · 8 minutes' — the same duration twice — and '1 minutes' for one",
+    "the demo replay is gone from Settings: once a child is set up, every recipe already shows its swaps",
+    "cook mode: the 21 cooking gestures are redrawn as scenes (enamel pot, cast-iron skillet, ceramic bowl, gas flames, soft steam) and Miette moves to each one's beat: she hops with the knife, backflips with the pancake, spins with the spoon, shivers at the fridge, naps while the dish rests and pops out of the pot under the lid. The scene fills the warm stage instead of a 210-point square",
+    "the scenes are drawn from the approved preview's own numbers: the Swift drawing, translated line for line and rendered next to the preview at the same instants, matches it scene for scene. Under Reduce Motion each scene holds one still frame, every part in place and Miette upright",
+    "the old 64-point drawings and their model are gone; StepAnimation.swift keeps the verb table and the view, StepScenes.swift holds the scenes"
   ]
 }

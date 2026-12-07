@@ -67,13 +67,29 @@
 
   /* How a step names an ingredient: the full catalogue name when the text has
    * it, otherwise its head noun with any leading words of the name, so
-   * "peanut butter" is matched whole. Plurals are allowed. */
+   * "peanut butter" is matched whole. Plurals and a following "(...)" too. */
   function mentionOf(name, text) {
-    var full = new RegExp("\\b" + escapeRegExp(name) + "s?\\b", "gi");
+    var bare = plainName(name);
+    var tail = "s?\\b(?:\\s*\\([^)]*\\))?";
+    var forms = [bare].concat(kindsInBrackets(name))
+      .sort(function (a, b) { return b.length - a.length; }).map(escapeRegExp);
+    var full = new RegExp("\\b(?:" + forms.join("|") + ")" + tail, "gi");
     if (full.test(text)) { full.lastIndex = 0; return full; }
-    var head = headNoun(name);
+    var head = headNoun(bare);
     if (!head) return null;
-    return new RegExp("\\b(?:" + wordsBefore(name, head) + "\\s+)?" + escapeRegExp(head) + "s?\\b", "gi");
+    return new RegExp("\\b(?:" + wordsBefore(bare, head) + "\\s+)?" + escapeRegExp(head) + tail, "gi");
+  }
+
+  /* "Heavy cream (35%)" -> "Heavy cream": a step never writes the brackets. */
+  function plainName(name) {
+    return String(name).replace(/\s*\([^)]*\)/g, "").trim();
+  }
+
+  /* "White fish (cod, haddock)" -> cod, haddock: a bracket listing kinds names
+   * them too. One word alone in brackets may only describe: "(cooked)". */
+  function kindsInBrackets(name) {
+    var m = String(name).match(/\(([^)]*,[^)]*)\)/);
+    return m ? m[1].split(",").map(function (w) { return w.trim(); }).filter(Boolean) : [];
   }
 
   /* "Cow's milk" -> "milk". Skips words that are too generic to match safely. */

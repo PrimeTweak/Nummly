@@ -188,6 +188,8 @@ struct RatingBlock: View {
     let recipe: Recipe
     /// False in the short sheet after cooking, where a button would not fit.
     var offersSignIn = true
+    /// False inside a card that already frames it.
+    var boxed = true
     @Environment(AppState.self) private var app
     @State private var isWorking = false
 
@@ -195,10 +197,18 @@ struct RatingBlock: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 11) {
-            Text("Your rating")
-                .eyebrow()
+            if boxed {
+                Text("Your rating")
+                    .eyebrow()
+            }
 
             HStack {
+                if !boxed {
+                    Text("Your rating")
+                        .scaledFont(Type.body, weight: .semibold)
+                        .foregroundStyle(Tone.text)
+                    Spacer(minLength: 8)
+                }
                 StarRating(note: summary?.myRating) { rating in
                     Task {
                         isWorking = true
@@ -206,7 +216,7 @@ struct RatingBlock: View {
                         isWorking = false
                     }
                 }
-                Spacer()
+                if boxed { Spacer() }
                 if isWorking { ProgressView() }
                 else if let a = summary, a.votes > 0 {
                     RatingBadge(votes: a.votes, average: a.average)
@@ -235,9 +245,9 @@ struct RatingBlock: View {
                     .foregroundStyle(Tone.text2)
             }
         }
-        .padding(17)
+        .padding(boxed ? 17 : 0)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Tone.surface,
+        .background(boxed ? Tone.surface : .clear,
                     in: RoundedRectangle(cornerRadius: Layout.cardRadius, style: .continuous))
     }
 }

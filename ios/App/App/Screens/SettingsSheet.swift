@@ -13,7 +13,6 @@ struct SettingsSheet: View {
 
     @State private var showPaywall = false
     @State private var showManage = false
-    @State private var showDemo = false
     @State private var confirmDelete = false
     @State private var buddyFor: ChildProfile?
     @State private var showIcons = false
@@ -60,7 +59,6 @@ struct SettingsSheet: View {
         }
         .sheet(isPresented: $showIcons) { AppIconPicker() }
         .manageSubscriptionsSheet(isPresented: $showManage)
-        .fullScreenCover(isPresented: $showDemo) { ReplayDemo(done: { showDemo = false }) }
         .task { await app.subscription.load() }
         /* Sized to its content, like About. */
         .presentationDetents(height > 0
@@ -208,11 +206,6 @@ struct SettingsSheet: View {
 
     private var helpSection: some View {
         group("Help") {
-            Button { showDemo = true } label: {
-                IconRow(symbol: "play.fill", tint: Tone.brandFill, title: "Replay the demo") { Chevron() }
-            }
-            .buttonStyle(.plain)
-            RowDivider()
             /* Pushed inside the sheet rather than stacked as a second one. */
             NavigationLink { AboutScreen(pushed: true) } label: {
                 IconRow(symbol: "info", tint: Tone.greyFill, title: "About") { Chevron() }

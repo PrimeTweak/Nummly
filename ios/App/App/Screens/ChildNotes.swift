@@ -3,7 +3,8 @@
 
 import SwiftUI
 
-/// Under a recipe: the selected child's reaction and note.
+/// Inside the recipe's "How was it?" card: the selected child's reaction and
+/// note.
 struct ChildNoteCard: View {
     @Environment(AppState.self) private var app
     let recipe: Recipe
@@ -15,8 +16,8 @@ struct ChildNoteCard: View {
             let note = app.keepsakes.note(recipe.id, for: child.id)
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 9) {
-                    ProfileAvatar(profile: child, size: 30)
-                    Text(String(format: String(localized: "%@’s note"), child.firstName))
+                    ProfileAvatar(profile: child, size: 28)
+                    Text(String(format: String(localized: "For %@"), child.firstName))
                         .scaledFont(Type.body, weight: .bold)
                         .foregroundStyle(Tone.text)
                     Spacer(minLength: 6)
@@ -51,9 +52,6 @@ struct ChildNoteCard: View {
                 }
                 .buttonStyle(.plain)
             }
-            .padding(14)
-            .card()
-            .padding(.top, 22)
             .sensoryFeedback(.selection, trigger: note?.reaction)
             .sheet(isPresented: $editing) {
                 NoteEditor(firstName: child.firstName, text: note?.text ?? "") { text in

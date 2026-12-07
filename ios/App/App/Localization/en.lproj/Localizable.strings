@@ -149,11 +149,7 @@
 "%@ replaces %@." = "%@ replaces %@.";
 "Next step" = "Next step";
 "Done" = "Done";
-"Timer" = "Timer";
-"Running" = "Running";
-"%lld minutes" = "%lld minutes";
 "Start cooking" = "Start cooking";
-"REPLACES %@" = "REPLACES %@";
 "%lld m+" = "%lld m+";
 "These tables ship with the app and work offline. They are free for everyone, subscribed or not." = "These tables ship with the app and work offline. They are free for everyone, subscribed or not.";
 "This week" = "This week";
@@ -202,7 +198,6 @@
 "Unnamed product" = "Unnamed product";
 "From Open Food Facts, ODbL. Nummly re-derives every allergen from the ingredient list rather than trusting the database tags." = "From Open Food Facts, ODbL. Nummly re-derives every allergen from the ingredient list rather than trusting the database tags.";
 "For %@" = "For %@";
-"%lld items" = "%lld items";
 "%lld steps" = "%lld steps";
 "The reason" = "The reason";
 "Contains %@" = "Contains %@";
@@ -279,7 +274,6 @@
 "**The printed ingredient list.** It finds the allergens %@ avoids, under every name they hide behind — casein, whey, albumin." = "**The printed ingredient list.** It finds the allergens %@ avoids, under every name they hide behind — casein, whey, albumin.";
 "**What it cannot see:** cross-contamination. A \"may contain\" line is shown to you, not decided for you. That call is yours." = "**What it cannot see:** cross-contamination. A \"may contain\" line is shown to you, not decided for you. That call is yours.";
 "Got it" = "Got it";
-"Replay the demo" = "Replay the demo";
 "Cook for all %lld" = "Cook for all %lld";
 "One week that works for everyone: the youngest age, every allergen combined." = "One week that works for everyone: the youngest age, every allergen combined.";
 "%lld MONTHS" = "%lld MONTHS";
@@ -530,3 +524,8 @@
 "No %@ in these recipes — nothing to swap." = "No %@ in these recipes — nothing to swap.";
 "%lld of %lld cooked" = "%lld of %lld cooked";
 "cooked" = "cooked";
+"%lld ingredients" = "%lld ingredients";
+"instead of %@" = "instead of %@";
+"In this step" = "In this step";
+"of %lld min" = "of %lld min";
+"%lld min timer" = "%lld min timer";

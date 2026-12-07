@@ -183,6 +183,32 @@ test("steps: plurals are matched", () => {
   assert.ok(!found, "no step says egg or eggs for an egg-avoiding profile — " + found);
 });
 
+test("steps: a swapped name with brackets is renamed in every step", () => {
+  /* "Heavy cream (35%)" is written "heavy cream" in a step, "White fish
+   * (cod, haddock)" as "cod": the step must name the replacement instead. */
+  const pool = seedRecipes.concat(readRoot("data/imported/imported-recipes.json"),
+                                  readRoot("data/generated/generated-recipes.json"));
+  let checked = 0;
+  pool.forEach((r) => data.base.allergens.forEach((a) => {
+    const res = Engine.adaptRecipe(r, { allergens: [a.id], ageMonths: 24 }, data);
+    res.ingredients.filter((i) => i.status === "swapped" && /\(/.test(i.name)).forEach((i) => {
+      const words = [i.name.replace(/\s*\([^)]*\)/g, "").trim()];
+      const kinds = i.name.match(/\(([^)]*,[^)]*)\)/);
+      if (kinds) kinds[1].split(",").forEach((k) => words.push(k.trim()));
+      res.steps.forEach((s) => {
+        const t = typeof s === "string" ? s : s.text;
+        words.forEach((w) => {
+          checked++;
+          assert.ok(!new RegExp("\\b" + w + "s?\\b", "i").test(t), r.id + " [" + a.id + "] still says " + w + ": " + t);
+        });
+      });
+    });
+  }));
+  assert.ok(checked > 0, "no bracketed swap found");
+  const pasta = Engine.adaptRecipe(byId["pasta-in-rose-sauce-with-chicken"], { allergens: ["milk"], ageMonths: 24 }, data);
+  assert.ok(pasta.steps.some((s) => /coconut milk and the drained pasta/i.test(s)), "the cream step names coconut milk");
+});
+
 test("steps: a recipe with no swap keeps its steps identical", () => {
   const r = byId["banana-oat-muffins"];
   const res = Engine.adaptRecipe(r, { allergens: [], ageMonths: 24 }, data);
@@ -963,7 +989,7 @@ const Server = require(path.join(__dirname, "..", "server", "server.js"));
 let fullCorpus = seedRecipes.concat(importation.imported);
 try { fullCorpus = fullCorpus.concat(readRoot("data/generated/generated-recipes.json")); } catch (e) {}
 
-/* --- B : rapport de gaps --- */
+/* --- B: gap report --- */
 
 test("gaps: an 18-month recipe does not count as usable at 6 months", () => {
   const cases = Gaps.analyse(fullCorpus);

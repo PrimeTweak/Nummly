@@ -33,41 +33,6 @@ struct OnboardingFlow: View {
     }
 }
 
-/// The demo and the week again, for the child already saved. No name asked,
-/// no progress, no offer.
-struct ReplayDemo: View {
-    @Environment(AppState.self) private var app
-    let done: () -> Void
-    @State private var step = 0
-    @State private var draft = ChildProfile.blank
-
-    var body: some View {
-        ZStack {
-            Tone.canvas.ignoresSafeArea()
-            switch step {
-            case 0: LiveDemoStep(draft: $draft, progress: nil, next: { step = 1 })
-            default: WeekStep(draft: draft, name: draft.firstName, progress: nil, back: { step = 0 }, next: done)
-            }
-        }
-        .animation(.soft(0.28), value: step)
-        .onAppear { draft = app.activeProfile }
-        /* A close button where a bar would put it, without a bar pushing the
-         * demo down. */
-        .overlay(alignment: .topTrailing) {
-            Button(role: .close, action: done) {
-                Image(systemName: "xmark")
-                    .scaledFont(Type.heading, weight: .semibold)
-                    .foregroundStyle(Tone.text)
-                    .frame(width: Layout.tap, height: Layout.tap)
-            }
-            .buttonStyle(.plain)
-            .glass(Circle())
-            .padding(.trailing, 16)
-            .accessibilityLabel(Text("Close"))
-        }
-    }
-}
-
 // MARK: - Shared pieces
 
 /// Four short bars: where the parent is, without a sentence to read.
@@ -90,12 +55,12 @@ private struct OnboardingProgress: View {
 /// The way back on the left, the progress in the middle. The draft lives in
 /// the flow, so going back loses nothing.
 private struct OnboardingHeader: View {
-    let progress: Int?
+    let progress: Int
     var back: (() -> Void)? = nil
 
     var body: some View {
         ZStack {
-            if let progress { OnboardingProgress(step: progress) }
+            OnboardingProgress(step: progress)
             HStack {
                 if let back { BackButton(action: back) }
                 Spacer(minLength: 0)
@@ -141,8 +106,7 @@ private struct LiveDemoStep: View {
     @Environment(AppState.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var draft: ChildProfile
-    /// Nil in the replay, where no progress is made.
-    let progress: Int?
+    let progress: Int
     let next: () -> Void
 
     /// The recipe Miette turned the card to; nil keeps the first one.
@@ -867,8 +831,7 @@ private struct WeekStep: View {
     @Environment(AppState.self) private var app
     let draft: ChildProfile
     let name: String
-    /// Nil in the replay, where no progress is made.
-    let progress: Int?
+    let progress: Int
     let back: () -> Void
     let next: () -> Void
 
