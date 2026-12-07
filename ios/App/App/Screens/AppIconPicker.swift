@@ -1,5 +1,5 @@
-// AppIconPicker.swift The face on the Home Screen: the classic icon, its
-// night version, Miette or a buddy.
+// AppIconPicker.swift The face on the Home Screen: the classic icon, free, and
+// ten Premium colourways of the same bitten n.
 
 import SwiftUI
 import UIKit
@@ -10,29 +10,28 @@ struct AppIconPicker: View {
     @State private var current = UIApplication.shared.alternateIconName
     @State private var showPaywall = false
 
-    /// The asset names, nil for the main icon.
-    private enum Choice: CaseIterable, Identifiable {
-        case classic, night, miette, strawberry, broccoli, blueberry
+    /// The raw value names the icon set and its preview image.
+    private enum Choice: String, CaseIterable, Identifiable {
+        case classic = "Classic", night = "Night", cream = "Cream", sage = "Sage", honey = "Honey",
+             berry = "Berry", ocean = "Ocean", mono = "Mono", sunset = "Sunset", gold = "Gold", retro = "Retro"
 
         var id: Self { self }
-        var asset: String? {
-            switch self {
-            case .classic: return nil
-            case .night: return "AppIcon-Night"
-            case .miette: return "AppIcon-Miette"
-            case .strawberry: return "AppIcon-Strawberry"
-            case .broccoli: return "AppIcon-Broccoli"
-            case .blueberry: return "AppIcon-Blueberry"
-            }
-        }
+        /// The asset names, nil for the main icon.
+        var asset: String? { self == .classic ? nil : "AppIcon-" + rawValue }
+        var preview: String { "IconPreview" + rawValue }
         var name: String {
             switch self {
             case .classic: return String(localized: "Classic")
             case .night: return String(localized: "Night")
-            case .miette: return Buddy.miette.name
-            case .strawberry: return Buddy.strawberry.name
-            case .broccoli: return Buddy.broccoli.name
-            case .blueberry: return Buddy.blueberry.name
+            case .cream: return String(localized: "Cream")
+            case .sage: return String(localized: "Sage")
+            case .honey: return String(localized: "Honey")
+            case .berry: return String(localized: "Berry")
+            case .ocean: return String(localized: "Ocean")
+            case .mono: return String(localized: "Mono")
+            case .sunset: return String(localized: "Sunset")
+            case .gold: return String(localized: "Gold")
+            case .retro: return String(localized: "Retro")
             }
         }
     }
@@ -68,9 +67,6 @@ struct AppIconPicker: View {
                     }
                 }
                 .padding(.top, 22)
-
-                MietteSays(pose: .delighted, line: String(localized: "Ooh, pick me! I’ll wave from your Home Screen."), size: 58)
-                    .padding(.top, 30)
             }
             .padding(.horizontal, Layout.gutter)
             .padding(.top, 24)
@@ -84,7 +80,8 @@ struct AppIconPicker: View {
     private func tile(_ c: Choice) -> some View {
         let chosen = current == c.asset
         return VStack(spacing: 8) {
-            preview(c)
+            Image(c.preview)
+                .resizable()
                 .frame(width: 84, height: 84)
                 .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .overlay {
@@ -102,26 +99,6 @@ struct AppIconPicker: View {
         }
         .frame(maxWidth: .infinity)
         .accessibilityAddTraits(chosen ? [.isSelected] : [])
-    }
-
-    @ViewBuilder
-    private func preview(_ c: Choice) -> some View {
-        switch c {
-        case .classic: Image("IconPreviewClassic").resizable()
-        case .night: Image("IconPreviewNight").resizable()
-        case .miette: art(Buddy.miette, MietteArt.rgb(0xFFF6EE), MietteArt.rgb(0xFFD9C6))
-        case .strawberry: art(.strawberry, MietteArt.rgb(0xFFE6EC), MietteArt.rgb(0xF6AFC0))
-        case .broccoli: art(.broccoli, MietteArt.rgb(0xEAF7E1), MietteArt.rgb(0xB7DE9C))
-        case .blueberry: art(.blueberry, MietteArt.rgb(0xE9ECFF), MietteArt.rgb(0xB3BCF3))
-        }
-    }
-
-    /// The same drawing and colours as the icon file itself.
-    private func art(_ b: Buddy, _ top: Color, _ bottom: Color) -> some View {
-        ZStack {
-            LinearGradient(colors: [top, bottom], startPoint: .topLeading, endPoint: .bottomTrailing)
-            BuddyView(buddy: b, size: 66).offset(y: 3)
-        }
     }
 
     /// Without the subscription only the classic icon changes.
