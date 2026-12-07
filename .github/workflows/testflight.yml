@@ -39,7 +39,7 @@ jobs:
 
     steps:
       # The whole history, without file contents: the build number is the commit count.
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           fetch-depth: 0
           filter: blob:none
@@ -112,7 +112,7 @@ jobs:
           done
 
       - name: Install Node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: '22'
 
@@ -231,6 +231,70 @@ jobs:
           if [ -z "$ipa" ]; then echo "::error::No signed IPA was exported."; exit 1; fi
           echo "IPA=$ipa" >> "$GITHUB_ENV"
           ls -lh build/export
+
+      # What App Review receives, read back from the signed IPA before it leaves: the build
+      # tools, the Info.plist, the entitlements, the bundled files and test-only strings.
+      # A warning marks what docs/APP-STORE.md says must not ship.
+      - name: Inspect the App Store IPA
+        run: |
+          work="$RUNNER_TEMP/ipa"
+          rm -rf "$work"
+          mkdir -p "$work"
+          unzip -q "$IPA" -d "$work"
+          app=$(find "$work/Payload" -maxdepth 1 -name '*.app' -print -quit)
+          exe="$app/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")"
+
+          echo "::group::Size"
+          ls -lh "$IPA"
+          du -sh "$app"
+          echo "::endgroup::"
+
+          echo "::group::Info.plist (DTXcode and DTSDKName name the tools)"
+          plutil -p "$app/Info.plist"
+          echo "::endgroup::"
+          for key in ITSAppUsesNonExemptEncryption NSCameraUsageDescription NummlyServerURL; do
+            if ! /usr/libexec/PlistBuddy -c "Print :$key" "$app/Info.plist" > /dev/null 2>&1; then
+              echo "::warning::$key is missing from the Info.plist."
+            fi
+          done
+
+          echo "::group::Entitlements"
+          for bundle in "$app" "$app"/PlugIns/*.appex; do
+            [ -d "$bundle" ] || continue
+            echo "${bundle##*/}"
+            codesign -d --entitlements - --xml "$bundle" 2> /dev/null | plutil -p - || echo "(none)"
+          done
+          echo "::endgroup::"
+          entitlements=$(codesign -d --entitlements - --xml "$app" 2> /dev/null | plutil -convert xml1 -o - - 2> /dev/null || true)
+          if grep -q 'in-app-payments' <<< "$entitlements"; then
+            echo "::warning::The app asks for the Apple Pay entitlement (in-app-payments)."
+          fi
+          if grep -A1 'get-task-allow' <<< "$entitlements" | grep -q '<true/>'; then
+            echo "::warning::The app is signed for debugging (get-task-allow)."
+          fi
+
+          echo "::group::Files, without the recipe bodies and the images"
+          (cd "$app" && find . -type f ! -path './Bundled/recipes/*' ! -name '*.png' ! -name '*.jpg' | sort)
+          echo "::endgroup::"
+          free=$(python3 -c "import json; print(len(json.load(open('dist/manifest.json'))['free']))")
+          bodies=$(find "$app/Bundled/recipes" -name '*.json' 2> /dev/null | wc -l | tr -d ' ' || true)
+          echo "Recipe bodies bundled: $bodies (free recipes: $free)"
+          if [ "$bodies" -gt "$free" ]; then
+            echo "::warning::The app bundles $bodies recipe bodies; only the $free free ones belong in it."
+          fi
+          if find "$app" -name '*.storekit' | grep -q .; then
+            echo "::warning::A StoreKit configuration file is in the app."
+          fi
+
+          echo "::group::Strings in the executable"
+          for text in "Turn on Premium" "This test build" "Sideloaded builds only" "nummly.example" "localhost"; do
+            count=$(strings -a "$exe" | grep -c -F "$text" || true)
+            echo "$text: $count"
+            if [ "$count" -gt 0 ]; then
+              echo "::warning::The executable holds \"$text\"."
+            fi
+          done
+          echo "::endgroup::"
 
       - name: Upload to App Store Connect
         run: |

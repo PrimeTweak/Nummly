@@ -1,19 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  The App Store build only, passed to the TestFlight archive through
-  NUMMLY_APP_ENTITLEMENTS. Sign in with Apple and the App Group the widget
-  reads need a profile from the paid developer account; a sideloaded build
-  signs with App.entitlements instead.
+  The App Store build only, through NUMMLY_APP_ENTITLEMENTS: Sign in with Apple,
+  the widget's App Group and the age range need the paid account's profile.
 -->
 <plist version="1.0">
 <dict>
-  <key>com.apple.developer.in-app-payments</key>
-  <array/>
   <key>com.apple.developer.applesignin</key>
   <array>
     <string>Default</string>
   </array>
+  <key>com.apple.developer.declared-age-range</key>
+  <true/>
   <key>com.apple.security.application-groups</key>
   <array>
     <string>group.ca.nummly.app</string>

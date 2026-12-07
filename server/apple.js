@@ -152,6 +152,8 @@ function readNotification(signedPayload, options) {
   if (!envelope.ok) return envelope;
   const type = envelope.payload.notificationType;
   if (typeof type !== "string") return refuse("not a notification");
+  /* Any other type is acknowledged and changes nothing. RESCIND_CONSENT among
+   * them: it names an app transaction, which no account here holds. */
   if (!Object.prototype.hasOwnProperty.call(STATUS_BY_NOTIFICATION, type))
     return { ok: true, ignored: type };
 
@@ -166,7 +168,8 @@ function readNotification(signedPayload, options) {
     ok: true, type: type, subtype: envelope.payload.subtype || null,
     status: STATUS_BY_NOTIFICATION[type] || state.status,
     periodEnd: state.periodEnd, product: state.product,
-    transaction: state.transaction, environment: data.environment || state.environment
+    transaction: state.transaction, environment: data.environment || state.environment,
+    signedAt: typeof envelope.payload.signedDate === "number" ? envelope.payload.signedDate : 0
   };
 }
 

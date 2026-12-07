@@ -2,6 +2,8 @@
 
 import SwiftUI
 import UIKit
+import AuthenticationServices
+import DeclaredAgeRange
 
 @main
 @MainActor
@@ -17,11 +19,22 @@ struct NummlyApp: App {
                  * cannot return to Auto and sheets do not inherit it. */
                 .appTheme(app.theme)
                 .tint(Tone.brand)
-                .task { await app.start() }
+                .task {
+                    await app.start()
+                    await app.checkAppleCredential()
+                }
                 /* Back from the background or past midnight, the day marker
                  * and the hero follow the calendar. */
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { app.refreshPlan() }
+                    if phase == .active {
+                        app.refreshPlan()
+                        Task { await app.checkAppleCredential() }
+                    }
+                }
+                /* Sign in with Apple stopped for Nummly in the iPhone's settings. */
+                .onReceive(NotificationCenter.default.publisher(
+                    for: ASAuthorizationAppleIDProvider.credentialRevokedNotification)) { _ in
+                    Task { await app.checkAppleCredential() }
                 }
                 .onReceive(NotificationCenter.default.publisher(
                     for: UIApplication.significantTimeChangeNotification)) { _ in
@@ -34,6 +47,7 @@ struct NummlyApp: App {
 
 struct RootView: View {
     @Environment(AppState.self) private var app
+    @Environment(\.requestAgeRange) private var requestAgeRange
     /* No path and no sheet at the root: each tab owns its own (TabStack). */
 
     /// True until the launch animation has had time to play.
@@ -62,6 +76,8 @@ struct RootView: View {
              * as timed in Mark.swift. */
             try? await Task.sleep(for: .milliseconds(1500))
             launchPlayed = true
+            /* After the launch animation, which the system sheet would cover. */
+            await AgeSignal.request(requestAgeRange)
         }
     }
 

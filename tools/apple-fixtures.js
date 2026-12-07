@@ -61,10 +61,10 @@ function transaction(changes) {
     expiresDate: FAR, signedDate: signedDate
   }, changes || {});
 }
-function notification(type, signedTransactionInfo) {
+function notification(type, signedTransactionInfo, at) {
   const data = { bundleId: Apple.BUNDLE_ID, environment: "Sandbox" };
   if (signedTransactionInfo) data.signedTransactionInfo = signedTransactionInfo;
-  return sign({ notificationType: type, data: data, signedDate: signedDate }, "leaf");
+  return sign({ notificationType: type, data: data, signedDate: at || signedDate }, "leaf");
 }
 
 const active = sign(transaction(), "leaf");
@@ -86,7 +86,12 @@ const fixtures = {
   notifications: {
     renewed: notification("DID_RENEW", active),
     refunded: notification("REFUND", active),
-    test: notification("TEST", null)
+    /* Thirty seconds later, inside the allowed clock skew: newer than the rest from the start. */
+    refundedLater: notification("REFUND", active, signedDate + 30 * 1000),
+    test: notification("TEST", null),
+    /* A parent withdrew consent: the notice carries appData, no transaction. */
+    rescindConsent: sign({ notificationType: "RESCIND_CONSENT", signedDate: signedDate,
+                           appData: { bundleId: Apple.BUNDLE_ID, environment: "Sandbox" } }, "leaf")
   }
 };
 

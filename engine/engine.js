@@ -37,7 +37,7 @@
   /* Brings the step text in line with the adapted ingredient list: a swapped
    * ingredient takes its replacement's name, an omitted one is marked as
    * left out. Longest name first, so "cow's milk" is matched before "milk". */
-  function rewriteSteps(steps, ingredients) {
+  function rewriteSteps(steps, ingredients, catalogue) {
     if (!steps || !steps.length) return steps;
 
     var changed = ingredients
@@ -59,10 +59,37 @@
             ? i.toName.charAt(0).toUpperCase() + i.toName.slice(1)
             : i.toName.charAt(0).toLowerCase() + i.toName.slice(1);
         });
+        if (i.status === "swapped") text = rewriteDoneness(text, i, catalogue);
       });
 
       return typeof step === "string" ? text : Object.assign({}, step, { text: text });
     });
+  }
+
+  /* Fish is done when it flakes or turns opaque; a replacement that is safe only
+   * at a core temperature brings its own cue from the catalogue, and a step
+   * that still says "the fish" names the replacement. */
+  function rewriteDoneness(text, item, catalogue) {
+    var def = catalogue && catalogue[item.to];
+    if (!def || !def.doneness) return text;
+    var original = catalogue[item.id];
+    if (original && original.doneness) return text;
+    var name = plainName(item.toName).toLowerCase();
+    var cue = new RegExp("\\b((?:the )?" + escapeRegExp(name) + "(?: inside)?|(?:the )?(?:flesh|fish)|it) " +
+      "(?:is opaque(?: all the way through)?(?: and flakes easily)?|flakes easily)" +
+      "(?: with a fork)?(?: and no pink remains at the centre)?", "gi");
+    text = text.replace(cue, function (found, subject) {
+      var who = /^(?:the )?(?:flesh|fish)$/i.test(subject) ? "the " + name : subject;
+      if (subject[0] !== subject[0].toLowerCase()) who = who.charAt(0).toUpperCase() + who.slice(1);
+      return who + " " + def.doneness;
+    });
+    text = text.replace(/\bno pink remains(?: at the centre)?/gi, "the " + name + " " + def.doneness);
+    if (original && original.allergens.indexOf("fish") !== -1) {
+      text = text.replace(/\bthe fish\b(?!\s+sauce)/gi, function (found) {
+        return (found[0] === "T" ? "The " : "the ") + name;
+      });
+    }
+    return text;
   }
 
   /* How a step names an ingredient: the full catalogue name when the text has
@@ -412,7 +439,17 @@
         }
       }
 
-      if (item.status === "swapped") measure(item);
+      if (item.status === "swapped") {
+        measure(item);
+        var done = catalogue[item.to].doneness;
+        if (done && !(def && def.doneness)) {
+          result.alerts.push({
+            level: "caution",
+            message: item.toName + " replaces " + item.name + ": cook it until it " + done +
+              ". The times in the steps were written for the " + item.name.toLowerCase() + "."
+          });
+        }
+      }
       result.ingredients.push(item);
     });
 
@@ -425,7 +462,7 @@
     result.remainingAllergens = allergensOf(result.ingredients, catalogue);
     /* The steps as written stay available beside the adapted ones. */
     result.stepsOriginal = recipe.steps;
-    result.steps = rewriteSteps(recipe.steps, result.ingredients);
+    result.steps = rewriteSteps(recipe.steps, result.ingredients, catalogue);
 
     return result;
   }

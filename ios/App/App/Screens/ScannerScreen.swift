@@ -504,7 +504,8 @@ struct ProductSheet: View {
     private func headline(_ v: ProductVerdict) -> String {
         let who = firstName.isEmpty ? String(localized: "your child") : firstName
         switch v.status {
-        case .safe: return String(format: String(localized: "Good for %@"), who)
+        /* Read from a shared database that can lag the package: never a promise. */
+        case .safe: return String(localized: "Nothing to avoid listed")
         case .avoid: return String(format: String(localized: "Not for %@"), who)
         case .uncertain: return String(localized: "Check the label")
         case .unreadable: return String(localized: "Nothing to read")
@@ -1032,7 +1033,7 @@ struct VerdictBadge: View {
 
     private var phrase: String {
         switch status {
-        case .safe: return String(format: String(localized: "Good for %@"), firstName)
+        case .safe: return String(localized: "Nothing to avoid listed")
         case .avoid: return String(format: String(localized: "Not for %@"), firstName)
         case .uncertain: return String(localized: "Check the label")
         case .unreadable: return String(localized: "Nothing to read")

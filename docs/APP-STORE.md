@@ -1,10 +1,8 @@
 # Publishing Nummly on the App Store
 
-Everything in the code is done. What remains lives on Railway, in Draw
-Things and in App Store Connect, and nobody can do it in your place.
-This file replaces the older `ios/APP-STORE-REVIEW.md`, which described a
-test account, a collected e-mail and a `ContenuLocal.swift` that no longer
-exist.
+What remains lives on Railway, in Draw Things, on GitHub and in App Store
+Connect, and nobody can do it in your place. The values below assume the
+pre-submission audit of build 246 and its fixes in build 247.
 
 ## 1. Railway — the server
 
@@ -16,21 +14,24 @@ Keep one replica and attach a volume mounted at `/data`. Variables:
     NODE_ENV                  production
     DATA_DIR                  /data — accounts, ratings and the product cache
     CLIENT_IP_HEADER          x-real-ip — the client's address, set by Railway
-    NUMMLY_CONTACT            your real e-mail address (the legal pages show it)
+    NUMMLY_CONTACT            your real e-mail address
     NUMMLY_PRIVACY_OFFICER    your name and role, e.g. "Jane Doe, founder"
     ADMIN_TOKEN               the same phrase as in secrets.txt
     APPLE_TEAM_ID             your team id (Membership details)
     APPLE_SIGNIN_KEY_ID       the id of a key with Sign in with Apple enabled
     APPLE_SIGNIN_KEY          that key's .p8 contents
 
-The last three let Delete account revoke the sign-in at Apple, as Apple
-asks. Without them the account and its ratings are still deleted.
-
-Never set `ALLOW_INSECURE_LOGIN`. In production the server refuses to start
-without `DATA_DIR`.
-
-Without NUMMLY_CONTACT the pages show contact@nummly.example — make sure that
-address exists, or set the variable.
+  - NUMMLY_CONTACT appears on the legal pages and in the app's Settings ›
+    Help › Write to us. Without it the pages show contact@nummly.example and
+    the app shows no Write to us row.
+  - CLIENT_IP_HEADER is not optional: without it the address comes from
+    X-Forwarded-For, which the client writes, and every rate limit can be
+    dodged.
+  - The last three let Delete account revoke the sign-in at Apple, as Apple
+    asks. They also seal Apple's refresh token at rest. Without them the
+    account and its ratings are still deleted.
+  - Never set `ALLOW_INSECURE_LOGIN`. In production the server refuses to
+    start with it, and refuses to start without `DATA_DIR`.
 
 Networking → Generate Domain must give `nummly-production.up.railway.app`:
 the app, the cycle and the Open Food Facts user agent use that address, and
@@ -38,141 +39,289 @@ a test checks that every file names the same one. Another address means
 changing `NummlyServerURL` in `ios/project.yml` and following the test.
 
 The spending limit on the workspace Usage page covers Germily too: at the
-hard limit Railway stops both services. Photos are most of the traffic.
+hard limit Railway stops both services. Photos are most of the traffic. The
+server limits each address to 300 API reads a minute; photos are not counted.
+
+The server deletes expired sessions, and Apple notices for a transaction no
+account holds a month after its period ends, at start and once a day.
 
 ## 2. Draw Things — one question to settle BEFORE submitting
 
 Open Draw Things and read the name of the selected model.
   - FLUX.1 [schnell], SDXL, SD 1.5: commercial use permitted. Nothing to do.
-  - FLUX.1 [dev]: NON-commercial. The 55 photos must be regenerated with
+  - FLUX.1 [dev]: NON-commercial. The photos must be regenerated with
     [schnell] — PHOTOS.command does it, one night on the Mac.
 
-## 3. App Store Connect — the app
+## 3. GitHub — the repository stays private
 
-  - Privacy Policy URL: https://nummly-production.up.railway.app/privacy
-  - Support URL: https://nummly-production.up.railway.app/terms (or your own site)
-  - Description: end it with this line — Apple requires it for a
-    subscription that uses the standard EULA:
-      Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
-    (or put https://nummly-production.up.railway.app/terms in the EULA field)
-  - App Privacy questionnaire: two types, both linked to the user, used for
-    App Functionality, never for tracking — Identifiers → User ID (the Sign
-    in with Apple identifier) and User Content → Other User Content (the
-    ratings). Nothing else: no analytics, purchases are Apple's. Do NOT tick
-    "Health & Fitness": a parent's stated food preference is not a health
-    record, and the tick invites a heavier review for nothing.
-  - Age rating 4+. Primary category Food & Drink, secondary Lifestyle.
-    Do NOT submit to the Kids category — the app is for parents. Never
-    write "for children" in the title, subtitle or screenshots; write "for
-    parents" or "for the family".
-  - Screenshots: iPhone 6.7" and 6.1" (iPhone only). Put the scanner and
-    the offline mode in the FIRST TWO: a reviewer looks at screenshots
-    before opening the app, and those two cannot be a website.
+Settings › General › Danger Zone must read "Private". The repository holds
+every paid recipe body, and the test builds (`release.yml`) bundle all of
+them with the Premium switch. Never publish a "Release Nummly" draft.
 
-## 4. App Store Connect — the subscription
+## 4. App Store Connect — the app
 
-  - One subscription group.
+### App information
+
+| Field | English (U.S., Canada) | French (Canada) |
+|---|---|---|
+| Name | Nummly | Nummly |
+| Subtitle | Allergy-friendly family meals | Repas adaptés aux allergies |
+| Keywords | allergy,recipes,toddler,baby food,meal plan,dairy free,egg free,nut free,picky eater,grocery,scanner | allergies,recettes,bambin,bébé,menu,sans lactose,sans oeufs,sans noix,épicerie,famille,scanner |
+| Privacy Policy URL | https://nummly-production.up.railway.app/en/privacy | https://nummly-production.up.railway.app/fr/privacy |
+| Support URL | https://nummly-production.up.railway.app/en/terms | https://nummly-production.up.railway.app/fr/terms |
+
+  - Categories: Food & Drink, then Lifestyle. Never the Kids category.
+  - License Agreement: paste the text of /en/terms (it holds the clauses
+    Apple requires), and end the description with the terms link.
+  - Copyright: © 2026 followed by your legal name.
+  - Content rights: yes — Open Food Facts data (ODbL), credited in the app.
+  - Availability: Canada and the United States; manual release.
+  - Description, to adapt: "Nummly plans a week of meals and snacks for your
+    family and adapts each recipe to your child's food allergies and age.
+    Swaps come from fixed tables, never from AI. Scan a package to check its
+    ingredient list. Everything about your child stays on your phone.
+    Nummly is not medical advice." Never "for kids" or "for children" in the
+    name, subtitle or screenshots, and never "guaranteed allergen-free".
+
+### App Privacy
+
+Data collection: yes. Four types, none used for tracking:
+
+| Category › type | Linked to the user | Purpose |
+|---|---|---|
+| Identifiers › User ID | Yes | App Functionality |
+| Purchases › Purchase History | Yes | App Functionality |
+| User Content › Other User Content | Yes | App Functionality |
+| Search History › Search History | No | App Functionality |
+
+  - User ID is the Sign in with Apple identifier; Purchase History is the
+    subscription's transaction, product and status, linked to the account;
+    Other User Content is the star ratings; Search History is the scanned
+    barcodes, kept in the product cache by product, never by user.
+  - Everything else: not collected. Leave Health & Fitness unticked: the
+    allergies, the child's age and the age range iOS shares are processed
+    on the device only, which Apple does not count as collection.
+  - `ios/App/App/PrivacyInfo.xcprivacy` declares the same four types.
+
+### Age rating
+
+Expected result: 13+.
+
+| Question | Answer |
+|---|---|
+| Parental Controls | No |
+| Age Assurance | No |
+| Unrestricted Web Access | No |
+| User-Generated Content | No |
+| Social Media | No |
+| Messaging and Chat | No |
+| Shared Location | No |
+| Advertising | No |
+| Profanity or Crude Humor | None |
+| Horror/Fear Themes | None |
+| Alcohol, Tobacco, or Drug Use or References | None |
+| Dating and Relationships | No |
+| Medical or Treatment Information | Infrequent |
+| Health or Wellness Topics | Yes |
+| Sexual content, nudity, violence, gambling, contests, loot boxes | None |
+
+Medical or Treatment Information is the allergy substitution guide and the
+"call 911" instruction; Frequent would give 16+, also defensible. In Texas a
+rating changed after launch counts as a significant change: set it right
+the first time.
+
+### Export compliance
+
+The app uses only the system's HTTPS and CryptoKit's SHA-256 for the
+sign-in nonce: exempt, no documentation. `ITSAppUsesNonExemptEncryption` is
+false in `ios/project.yml`, so the question does not come back each build.
+
+### Screenshots
+
+iPhone 6.9" (1320 × 2868; an iPhone Pro Max produces it). Fictional data,
+the child named Emma, no price or discount in the images. Put the scanner
+and the offline use in the first two: a reviewer looks at screenshots
+before opening the app, and those two cannot be a website. Check the sizes
+on Apple's Screenshot specifications page the day you upload.
+
+## 5. App Store Connect — the subscription
+
+  - Before anything: the Paid Applications agreement, banking and tax
+    information active, or the purchase fails during review.
+  - One subscription group, "Nummly Premium", display names in English and
+    French.
   - Products, with exactly these identifiers:
       ca.nummly.sub.monthly   (1 month)
       ca.nummly.sub.yearly    (1 year)
-  - Introductory offer: 7 days free on each — the app says so.
-  - Each product needs a review screenshot (the app's paywall is enough)
-    and must be SUBMITTED together with the binary — a pending IAP not
-    attached to the build rejects the build.
-  - Product localisations: French and English.
+  - Introductory offer: 7 days free on each. The app shows the trial only
+    to an Apple account that can still have it.
+  - Family Sharing: the test configuration turns it on. Once on in App
+    Store Connect it cannot be turned off; decide before.
+  - Each product needs a review screenshot (the purchase screen) and must
+    be SUBMITTED with the binary — a pending purchase not attached to the
+    build rejects the build.
+  - App Store Server Notifications, version 2, production and sandbox:
+      https://nummly-production.up.railway.app/api/webhook/apple
+    The same address acknowledges RESCIND_CONSENT, the notice a parent's
+    withdrawn consent sends in Texas.
 
-## 5. Review notes — paste into App Store Connect
+## 6. Sign in with Apple and the age range
 
-    What the app does
-    Nummly adapts recipes to a child's food allergies and age. The
-    adaptation engine is deterministic: versioned tables decide every
-    substitution, never a language model.
+  - Certificates, Identifiers & Profiles › Identifiers › ca.nummly.app: tick
+    Sign in with Apple and Declared Age Range. The archive signs with
+    `ios/App/App/Store.entitlements`, which asks for both.
+  - In the same Sign in with Apple configuration, Server-to-Server
+    Notification Endpoint:
+      https://nummly-production.up.railway.app/api/webhook/apple-id
+    A user who stops using Sign in with Apple with Nummly, or deletes their
+    Apple Account, loses the account and its ratings there; the app ends its
+    session when iOS reports the sign-in revoked.
+  - Where an age-assurance law applies, the app asks iOS for the age range
+    once per launch and keeps the answer on the phone. What a minor's range
+    changes is the lawyer's question (section 11).
 
-    Optional account
-    Sign in with Apple is optional and only counts a parent's recipe
-    ratings once in the shared ranking; it asks for no name and no email.
-    Everything else works without it. Family tab → gear → Account → Delete
-    account removes the account and its ratings. The subscription is
-    StoreKit 2, with Restore Purchases on the same screen, visible without
-    subscribing.
+## 7. Review notes — paste into App Review Information
 
-    Five-step walkthrough
-    1. On first launch, tap an allergen in the demo and watch the recipe
-       adapt; then enter a first name and an age (try 9 months) and tick
-       Milk and Eggs.
-    2. Recipes tab: the week, one meal and one snack a day. Open a recipe:
-       every replaced ingredient is named, with the reason.
-    3. Scan tab: point at any packaged food barcode. The app reads the
-       ingredient list and returns a verdict. Test codes: [three common
-       Canadian products you have verified yourself in Open Food Facts].
-    4. Family tab → gear → Subscription: in-app purchase, two durations,
-       Restore Purchases beside them.
-    5. Put the device in airplane mode and reopen: everything already
-       downloaded stays usable. That is the main use case — checking a
-       recipe in a grocery aisle, often without signal.
-
-    Native, not a website
-    Camera barcode reading (AVFoundation), full offline use, profiles
-    stored on the device, StoreKit 2, haptics. No web view.
-
-    Medical content
-    The app shows a notice on the week, in About and in the Terms: it is
-    not medical advice and an allergist's plan takes precedence. Allergen
-    tables follow Health Canada's priority allergen list.
-
-    Product data
-    Open Food Facts (ODbL) is consulted at scan time; attribution is shown
-    on every product sheet.
-
-Pick three real Canadian barcodes, verify them in Open Food Facts the day
-you submit, and put them in the notes. A scanner that finds nothing during
+Fill the three brackets: three barcodes verified in Open Food Facts the day
+you submit, your e-mail and your phone. The server's product cache starts
+empty, so each code is looked up live; a scanner that finds nothing during
 review reads as a broken scanner.
 
-## 6. The three likely rejections, and the answer
+    Who Nummly is for
+    Nummly is for parents and caregivers of young children with food
+    allergies. It plans a week of meals and snacks and adapts every recipe,
+    on the device, to the child's avoided allergens and age. The
+    substitutions come from fixed, versioned tables covering Health Canada's
+    11 priority allergens; no language model makes a safety decision. It is
+    not a generic recipe collection: the adaptation engine, the per-child
+    verdicts, the allergen-aware shopping list and the barcode check are the
+    product.
+
+    No account is needed
+    Everything works without signing in. Sign in with Apple is optional and
+    only makes a parent's star ratings count once in the shared Top rated
+    ranking. It asks for no name and no email. To delete it: Family tab >
+    gear > Account > Delete account. This removes the account and its
+    ratings and revokes Sign in with Apple. The confirmation says that
+    deleting the account does not cancel a subscription, and offers Manage
+    subscription.
+
+    What stays on the device
+    A child's first name, age, allergens, notes and first-tastes log are
+    stored only on the iPhone. The server receives the optional Sign in with
+    Apple identifier, star ratings with an age band, the subscription
+    status, and scanned barcodes to look up the product. There are no
+    analytics, no ads and no tracking. AI tools were used only to draft
+    recipe text and illustrations before publication; no user data is sent
+    to any AI service.
+
+    How to test
+    1. First launch: tap an allergen in the live demo and watch the recipe
+       adapt. Then pick an age (try 9 months) and tick Milk and Eggs. The
+       first name is optional.
+    2. Recipes tab: one meal and one snack per day. Open a recipe: each
+       replaced ingredient shows what it replaces and the ratio. Tap Start
+       cooking for the step-by-step mode. When chicken replaces fish, the
+       steps give a safe core temperature instead of the fish's cue.
+    3. Scan tab (needs a connection): point the camera at a packaged food
+       barcode. Test barcodes: [three barcodes]. The verdict says what the
+       listed ingredients contain and asks the parent to check the package.
+       A "may contain" line is shown to the parent, never decided for them.
+    4. Subscription: Family tab > gear > See plans, or the card under the
+       week. Monthly and Yearly plans in one group, with a 7-day free trial
+       for eligible Apple accounts. The amount billed is the largest price
+       on the screen. Restore Purchases, Terms and Privacy are on the same
+       screen. A subscription opens last week and next week, Top rated,
+       swapping a dish, alternate app icons, the widget and the first-tastes
+       log.
+    5. Offline: after the first launch with a connection, turn on Airplane
+       Mode and reopen. The downloaded week, recipes, shopping list, cooking
+       mode and an active subscription keep working. Looking up a new
+       barcode needs a connection.
+    6. Widget: long-press the Home Screen, tap +, choose Nummly.
+
+    Safety notices
+    Every recipe page and the About screen state that Nummly is not medical
+    advice and that an allergist's plan takes precedence. The recipe
+    ingredients and the shopping list remind the parent to check the label
+    of every package. About and First tastes say to call 911 at signs of a
+    severe reaction. Nothing in the app or on the store page claims a
+    product or recipe is guaranteed allergen-free.
+
+    Product data
+    Open Food Facts (ODbL), credited on every product sheet.
+
+    Backend
+    https://nummly-production.up.railway.app stays online for the whole
+    review.
+
+    Contact
+    [e-mail] · [phone]
+
+## 8. The likely rejections, and the answer
 
   - 4.2 Minimum functionality — the classic risk for an app that looks
     like a site. The answer is a demonstration, not an argument: the
-    scanner and offline mode in the first two screenshots and in the notes.
-  - 3.1.1 In-app purchase — no path to a web checkout anywhere. The
-    subscription goes through StoreKit only (test it on the device), and
-    no text says "cheaper on our site". Restore must be visible unsubscribed.
+    scanner and offline use in the first two screenshots and in the notes.
+  - 3.1.1 and 3.1.2 In-app purchase — no path to a web checkout anywhere,
+    no text that says "cheaper on our site", Restore visible without a
+    subscription, and the amount billed more prominent than the trial.
   - 1.4.1 Physical safety — an allergy app touches safety. What helps: the
-    notices, no promise of diagnosis, and "read the label" whenever an
-    ingredient is not recognised. Never write "guaranteed allergen-free"
-    anywhere — not in the app, not on the store page.
+    notices, no promise of diagnosis, "check the label" wherever a package
+    is involved, and a core temperature wherever a swap changes how a
+    protein is cooked.
 
-## 7. The binary
+## 9. The binary
 
   - Actions → TestFlight Nummly builds, signs and uploads it.
     It needs four repository secrets: APPLE_TEAM_ID, ASC_KEY_ID,
     ASC_ISSUER_ID and ASC_KEY_P8 (an App Store Connect API key with the
     Admin role, which cloud-managed signing needs).
-  - The App ID ca.nummly.app has Sign in with Apple ticked (Certificates,
-    Identifiers & Profiles → Identifiers): the archive signs with
-    ios/App/App/Store.entitlements, which asks for it.
+  - Before uploading, the step "Inspect the App Store IPA" prints what App
+    Review will receive: the Info.plist with the Xcode and SDK versions, the
+    entitlements of the app and the widget, the bundled files, and strings
+    only a test build should hold. Each problem is a yellow warning on the
+    run's summary; read them before submitting.
   - The version is typed at launch, or MARKETING_VERSION in ios/project.yml
     when left empty; the build number is the commit count.
-  - TestFlight first: install, open the scanner, buy in the sandbox,
-    restore, airplane mode, Sign in with Apple, a rating, Delete account.
-    If one fails, the cause is in App Store Connect.
+  - TestFlight first, with an external group, so the build goes through
+    Beta App Review before the real submission: install, open the scanner,
+    buy in the sandbox, restore, airplane mode, Sign in with Apple, a
+    rating, Delete account.
 
-## 8. Before every submission
+## 10. Before every submission
 
   - [ ] node tests/test.js passes in full
+  - [ ] The "Inspect the App Store IPA" step shows no warning
   - [ ] The in-app purchases are submitted WITH the version
   - [ ] Prices and durations shown match App Store Connect
-  - [ ] Airplane mode: the app opens and stays usable
+  - [ ] Airplane mode: the app opens and stays usable, Premium included
   - [ ] The camera text says exactly what the camera is for
   - [ ] No web payment link in the app
   - [ ] Screenshots show the scanner and offline use
-  - [ ] The medical notice is visible on the week without scrolling
+  - [ ] The medical notice is on every recipe page and in About, and at
+        the end of the week on the Recipes tab
   - [ ] Open Food Facts attribution is visible on the product sheet
   - [ ] The three test barcodes in the notes resolve today
+  - [ ] The legal pages show your contact and your name, not placeholders
 
-## 9. Open items
+## 11. Open items
 
 Known to be pending, in the order they unblock each other.
 
+  - [ ] **Contact and privacy officer.** On 6 December 2026 the live pages
+        showed placeholders for NUMMLY_PRIVACY_OFFICER and NUMMLY_CONTACT.
+        Set both on Railway (section 1).
+  - [ ] **Legal review.** A Québec lawyer reads the Terms and the Privacy
+        Policy before submission, with the fifteen questions of the audit.
+        Pending answers that change the app: what to do when the age range
+        says a minor, what counts as a significant change, and whether a
+        child's data stays in the iCloud device backup.
+  - [ ] **Law 25 documents.** A governance policy, a privacy impact
+        assessment for hosting in the United States, an incident register.
+  - [ ] **Privacy Policy, both languages.** Say that the age range iOS may
+        share stays on the phone, and that a withdrawn Sign in with Apple
+        deletes the account.
   - [ ] **Offline product pack.** Run PACK.command once, then ship the pack
         in the app. Until then every scan goes to the server, and the legal
         pages say so.
@@ -181,20 +330,8 @@ Known to be pending, in the order they unblock each other.
         CC0; the Canadian Open Food Facts set kept as a separate file, ODbL),
         the Terms' "Product scanning" section, and About › Licences (add
         USDA FoodData Central, CC0).
-  - [ ] **Contact address.** On 6 December 2026 the live pages showed
-        placeholders for NUMMLY_PRIVACY_OFFICER and NUMMLY_CONTACT. Set both
-        on Railway (section 1), then add "Write to us" to Settings › Help with
-        the same address.
   - [ ] **Railway region.** Confirm it (section 1 says US East) and name it
         under "Where data is held", in both languages.
-  - [ ] **Server retention.** An expired session record is deleted only when
-        presented again, and an Apple notice for a transaction no account
-        holds is never deleted. A periodic sweep would bound both.
   - [ ] **Notice of changes.** The terms promise 30 days' written notice
         before a change that affects a subscription: decide how it reaches
         subscribers.
-  - [ ] **Trial wording on the Recipes tab.** Its upsell says "Try 7 days
-        free" even to an Apple account that cannot have the trial; the offer
-        and the paywall already follow Subscription.trialDays.
-  - [ ] **Legal review.** A Québec lawyer reads the Terms and the Privacy
-        Policy before submission.

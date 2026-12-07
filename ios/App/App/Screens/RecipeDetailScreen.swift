@@ -150,6 +150,8 @@ struct RecipeDetailScreen: View {
                     Divider().overlay(Tone.hairline).padding(.leading, 78)
                 }
             }
+            LabelReminder()
+                .padding(.top, 12)
         }
     }
 
@@ -513,5 +515,21 @@ struct SubstitutionRuleSheet: View {
         Rectangle().fill(Tone.hairline)
             .frame(height: 1)
             .padding(.vertical, 16)
+    }
+}
+
+/// The recipe names an ingredient; only its package says what it holds today.
+/// Under the ingredients and on the shopping list.
+struct LabelReminder: View {
+    var body: some View {
+        Label {
+            Text("Check the label of every package you buy: makers change their recipes.")
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "doc.text.magnifyingglass")
+        }
+        .scaledFont(Type.note)
+        .foregroundStyle(Tone.text2)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

@@ -68,6 +68,8 @@ targets:
         - fr
         - en
         NummlyServerURL: https://nummly-production.up.railway.app
+        # HTTPS and hashing through Apple's own frameworks only: exempt.
+        ITSAppUsesNonExemptEncryption: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ca.nummly.app

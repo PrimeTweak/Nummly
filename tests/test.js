@@ -209,6 +209,27 @@ test("steps: a swapped name with brackets is renamed in every step", () => {
   assert.ok(pasta.steps.some((s) => /coconut milk and the drained pasta/i.test(s)), "the cream step names coconut milk");
 });
 
+test("steps: chicken replacing seafood is cooked to a core temperature, never to a fish cue", () => {
+  const corpus = readRoot("dist/catalogue.json").map((c) =>
+    Object.assign({}, c, readRoot("dist/recipes/" + c.id + ".json")));
+  const fishCue = /flakes? easily|\bopaque\b|\bthe fish\b(?!\s+sauce)/i;
+  let checked = 0;
+  for (const allergen of ["fish", "shellfish"])
+    for (const recipe of corpus) {
+      const r = Engine.adaptRecipe(recipe, { allergens: [allergen], ageMonths: 24 }, data);
+      if (!r.ingredients.some((i) => i.status === "swapped" && i.to === "chicken")) continue;
+      checked++;
+      r.steps.forEach((s) => assert(!fishCue.test(s), recipe.id + ": " + s));
+      if (recipe.steps.some((s) => /flakes easily|opaque|no pink remains/i.test(s)))
+        assert(r.steps.some((s) => s.indexOf("74 °C (165 °F)") !== -1), recipe.id + " lost its doneness cue");
+      assert(r.alerts.some((a) => a.level === "caution" && a.message.indexOf("74 °C") !== -1),
+        recipe.id + " carries no cooking note");
+    }
+  assert(checked >= 18, "only " + checked + " recipes swap seafood for chicken");
+  const kept = Engine.adaptRecipe(corpus.find((c) => c.id === "baked-fish-nuggets"), { allergens: [], ageMonths: 24 }, data);
+  assert(kept.steps.some((s) => /flakes easily/.test(s)), "a recipe that keeps its fish lost the fish's cue");
+});
+
 test("steps: a recipe with no swap keeps its steps identical", () => {
   const r = byId["banana-oat-muffins"];
   const res = Engine.adaptRecipe(r, { allergens: [], ageMonths: 24 }, data);
@@ -1611,14 +1632,14 @@ async function testServer(db, options) {
     return new Promise((res) => {
       const r = http.request(base + route, { method: method, headers: headers || {}, agent: false }, (resp) => {
         let d = ""; resp.on("data", (c) => d += c);
-        resp.on("end", () => { let j = null; try { j = JSON.parse(d); } catch (e) {} res({ status: resp.statusCode, json: j }); });
+        resp.on("end", () => { let j = null; try { j = JSON.parse(d); } catch (e) {} res({ status: resp.statusCode, json: j, headers: resp.headers }); });
       });
       r.on("error", () => res({ status: -1, json: null }));
       if (body) r.write(body);
       r.end();
     });
   }
-  return { S: S, call: call, port: srv.address().port,
+  return { S: S, call: call, port: srv.address().port, dir: dir,
            close: () => { if (srv.closeAllConnections) srv.closeAllConnections(); srv.close(); } };
 }
 
@@ -2575,6 +2596,86 @@ test("server: in production it refuses to start without DATA_DIR", () => {
   assert(/DATA_DIR/.test(r.stderr), "the refusal does not name DATA_DIR");
 });
 
+test("server: in production it refuses to start with sign-in by e-mail alone", () => {
+  const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "nummly-insecure-"));
+  const env = Object.assign({}, process.env, { NODE_ENV: "production", PORT: "0", DATA_DIR: dir, ALLOW_INSECURE_LOGIN: "1" });
+  const r = require("child_process").spawnSync(process.execPath,
+    [path.join(__dirname, "..", "server", "server.js")], { env: env, encoding: "utf8", timeout: 10000 });
+  assert.equal(r.status, 1, "the server started with ALLOW_INSECURE_LOGIN in production");
+  assert(/ALLOW_INSECURE_LOGIN/.test(r.stderr), "the refusal does not name ALLOW_INSECURE_LOGIN");
+});
+
+test("server: every answer carries the transport and framing headers, the legal pages included", async () => {
+  const t = await testServer();
+  for (const route of ["/api/catalogue", "/privacy", "/fr/terms"]) {
+    const h = (await t.call("GET", route)).headers;
+    assert(/max-age=\d+/.test(h["strict-transport-security"] || ""), route + " has no HSTS");
+    assert.equal(h["referrer-policy"], "no-referrer", route);
+    assert(/default-src 'none'/.test(h["content-security-policy"] || ""), route + " has no CSP");
+    assert(/frame-ancestors 'none'/.test(h["content-security-policy"] || ""), route + " can be framed");
+  }
+  t.close();
+});
+
+test("server: one address reading the API too fast is told to slow down", async () => {
+  const t = await testServer();
+  const statuses = [];
+  for (let i = 0; i < 6; i++) {
+    const batch = await Promise.all(Array.from({ length: 50 }, () => t.call("GET", "/api/catalogue")));
+    batch.forEach((r) => statuses.push(r.status));
+  }
+  assert(statuses.every((s) => s === 200), "a read under the limit was refused");
+  assert.equal((await t.call("GET", "/api/catalogue")).status, 429, "read 301 in a minute was served");
+  t.close();
+});
+
+test("ratings: a rating for a recipe the catalogue does not hold is refused", async () => {
+  const t = await testServer(null, { allowInsecureLogin: true });
+  const login = await t.call("POST", "/api/login", JSON.stringify({ email: "parent@example.com" }));
+  const auth = { authorization: "Bearer " + login.json.token };
+  const r = await t.call("POST", "/api/rating", JSON.stringify({ recipe: "no-such-recipe", rating: 5, ageMonths: 9 }), auth);
+  assert.equal(r.status, 400);
+  const ids = Array.from({ length: 250 }, (_, i) => "r" + i).join(",");
+  const many = await t.call("GET", "/api/ratings?ids=" + ids);
+  assert(Object.keys(many.json).length <= 200, "one read answered more than 200 ids");
+  t.close();
+});
+
+test("server: the daily sweep removes expired sessions and month-old orphan notices, nothing else", async () => {
+  const S0 = require("../server/server.js");
+  const now = Date.now(), day = 864e5;
+  const t = await testServer({
+    accounts: { "x@y.z": { id: "x@y.z" } },
+    tokens: { old: { account: "x@y.z", issuedAt: now - S0._TOKEN_TTL_MS - 1000 },
+              fresh: { account: "x@y.z", issuedAt: now } },
+    appleOrphans: {
+      gone: { status: "ended", periodEnd: new Date(now - 31 * day).toISOString() },
+      kept: { status: "active", periodEnd: new Date(now - 5 * day).toISOString() }
+    }
+  });
+  assert.equal(t.S._sweepAccounts(now), 2);
+  const db = JSON.parse(fs.readFileSync(path.join(t.dir, "accounts.json"), "utf8"));
+  assert.deepEqual(Object.keys(db.tokens), ["fresh"]);
+  assert.deepEqual(Object.keys(db.appleOrphans), ["kept"]);
+  t.close();
+});
+
+test("server: the manifest names the contact address once one is set, never a placeholder", async () => {
+  const t = await testServer();
+  const before = process.env.NUMMLY_CONTACT;
+  try {
+    delete process.env.NUMMLY_CONTACT;
+    assert.equal((await t.call("GET", "/api/manifest")).json.contact, null);
+    process.env.NUMMLY_CONTACT = "not an address";
+    assert.equal((await t.call("GET", "/api/manifest")).json.contact, null);
+    process.env.NUMMLY_CONTACT = " help@example.com ";
+    assert.equal((await t.call("GET", "/api/manifest")).json.contact, "help@example.com");
+  } finally {
+    if (before === undefined) delete process.env.NUMMLY_CONTACT; else process.env.NUMMLY_CONTACT = before;
+  }
+  t.close();
+});
+
 test("server address: every file names the same server", () => {
   const text = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
   const m = text("ios/project.yml").match(/NummlyServerURL:\s*(\S+)/);
@@ -2621,6 +2722,23 @@ test("server: an Apple notification is verified before it is believed", async ()
   const forged = signed.slice(0, at) + (signed[at] === "A" ? "B" : "A") + signed.slice(at + 1);
   assert.equal((await post(forged)).status, 400, "a notification with a broken signature");
   assert.equal((await post(receipts.receipts.active)).status, 400, "a transaction is not a notification");
+  const rescind = await post(receipts.notifications.rescindConsent);
+  assert.equal(rescind.status, 200, "a withdrawn consent must be acknowledged, or Apple sends it again");
+  assert.equal(rescind.json.ignored, "RESCIND_CONSENT");
+  t.close();
+});
+
+test("wall: a refund Apple announced closes a receipt that still reads active; an older notice changes nothing", async () => {
+  const t = await testServer(null, { allowInsecureLogin: false, apple: testRoot });
+  const paid = read("../dist/catalogue.json").find((c) => !c.free);
+  const body = () => t.call("GET", "/api/recipes?ids=" + paid.id, null,
+    { authorization: "Bearer " + receipts.receipts.active });
+  const post = (signedPayload) => t.call("POST", "/api/webhook/apple", JSON.stringify({ signedPayload }));
+  assert.equal((await body()).status, 200);
+  assert.equal((await post(receipts.notifications.refundedLater)).status, 200);
+  assert.equal((await body()).status, 402, "a refunded purchase still opens paid bodies");
+  assert.equal((await post(receipts.notifications.renewed)).json.stale, true, "a notice older than the refund was believed");
+  assert.equal((await body()).status, 402, "an older renewal reopened a refunded purchase");
   t.close();
 });
 
@@ -2720,6 +2838,9 @@ test("account deletion: the account, its sessions and its ratings go, and Apple 
   const rated = await t.call("POST", "/api/rating", JSON.stringify({ recipe: recipe, rating: 5, ageMonths: 12 }), auth);
   assert.equal(calls[0].url, "https://appleid.apple.com/auth/token");
   assert.equal(calls[0].body.code, "code-1");
+  const stored = JSON.parse(fs.readFileSync(path.join(t.dir, "accounts.json"), "utf8"));
+  const kept = Object.values(stored.accounts)[0].appleRefreshToken;
+  assert(/^v1:/.test(kept) && kept.indexOf("refresh-1") === -1, "Apple's refresh token rests in clear");
 
   assert.equal((await t.call("DELETE", "/api/account", null, auth)).status, 200);
   assert.equal(calls[1].url, "https://appleid.apple.com/auth/revoke");
@@ -2732,6 +2853,32 @@ test("account deletion: the account, its sessions and its ratings go, and Apple 
   const left = (await t.call("GET", "/api/ratings?ids=" + recipe)).json[recipe];
   assert.equal(left.votes, rated.json.aggregate.votes - 1, "the account's rating stayed in the ranking");
   assert.equal((await t.call("DELETE", "/api/account")).status, 401, "deletion without a session");
+  t.close();
+});
+
+test("sign in with Apple: a notice that the user left Sign in with Apple deletes the account; a forged one does not", async () => {
+  const A = appleIdentity();
+  const t = await testServer(null, A.options);
+  const s = await t.call("POST", "/api/auth/apple", JSON.stringify({
+    identityToken: A.token({ nonce: nonceHash("w1"), sub: "001234.gone" }), nonce: "w1" }));
+  const auth = { authorization: "Bearer " + s.json.token };
+  const recipe = read("../dist/catalogue.json")[3].id;
+  const rated = await t.call("POST", "/api/rating", JSON.stringify({ recipe: recipe, rating: 4, ageMonths: 12 }), auth);
+  const notice = (type, claims, kid) => t.call("POST", "/api/webhook/apple-id", JSON.stringify({
+    payload: A.token(Object.assign({ events: JSON.stringify({ type: type, sub: "001234.gone", event_time: Date.now() }) }, claims), kid) }));
+
+  assert.equal((await notice("consent-revoked", {}, "other-key")).status, 400, "a notice under a key Apple never published");
+  assert.equal((await notice("consent-revoked", { aud: "com.other.app" })).status, 400, "a notice for another app");
+  assert.equal((await notice("email-disabled")).json.ignored, "email-disabled");
+  assert.equal((await t.call("GET", "/api/me", null, auth)).json.signedIn, true, "a refused or ignored notice touched the account");
+
+  const gone = await notice("consent-revoked");
+  assert.equal(gone.status, 200);
+  assert.equal(gone.json.removed, true);
+  assert.equal((await t.call("GET", "/api/me", null, auth)).json.signedIn, false, "the session outlived the account");
+  assert.equal((await t.call("GET", "/api/ratings?ids=" + recipe)).json[recipe].votes, rated.json.aggregate.votes - 1,
+    "the account's rating stayed in the ranking");
+  assert.equal((await notice("account-deleted")).json.removed, false, "a repeated notice is answered, with nothing left to remove");
   t.close();
 });
 

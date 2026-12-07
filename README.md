@@ -66,5 +66,5 @@ Verified on thousands of profile × age combinations by the test suite.
 The codebase, file names and base UI strings are English. French is a
 translation (`ios/App/App/Localization/fr.lproj`).
 
-Recipe content and safety messages are still French — see `README-fr.md`
-for why, and what it would take to change.
+Recipe content and the engine's safety messages are English only: the
+French interface shows them as written.

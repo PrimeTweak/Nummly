@@ -134,7 +134,6 @@
 "Dark" = "Dark";
 "Tonight" = "Tonight";
 "Not this one for %@" = "Not this one for %@";
-"Good for %@" = "Good for %@";
 "Not for %@" = "Not for %@";
 "contains %@" = "contains %@";
 "This product" = "This product";
@@ -240,7 +239,6 @@
 "Drag a recipe here from another day, or cook something you already know." = "Drag a recipe here from another day, or cook something you already know.";
 "Getting this week ready" = "Getting this week ready";
 "Nothing planned" = "Nothing planned";
-"Try 7 days free" = "Try 7 days free";
 "What does your child avoid?" = "What does your child avoid?";
 "Offline" = "Offline";
 "Check the pantry" = "Check the pantry";
@@ -292,7 +290,6 @@
 "Last week stays open, and everything you save stays yours — all adapted to %@" = "Last week stays open, and everything you save stays yours — all adapted to %@";
 "Last week stays open" = "Last week stays open";
 "Fourteen new recipes are open this week." = "Fourteen new recipes are open this week.";
-"Fourteen new recipes for %@ this week." = "Fourteen new recipes for %@ this week.";
 "Check the label" = "Check the label";
 "Tap to read" = "Tap to read";
 "This recipe has moved on" = "This recipe has moved on";
@@ -378,17 +375,11 @@
 "Yearly" = "Yearly";
 "Monthly" = "Monthly";
 "Weekly" = "Weekly";
-"%@ a year" = "%@ a year";
-"%@ a month" = "%@ a month";
-"%@ a week" = "%@ a week";
 "Best value" = "Best value";
-"Start %lld days free" = "Start %lld days free";
 "%@, charged to your Apple account. Renews automatically unless cancelled at least 24 hours before the period ends." = "%@, charged to your Apple account. Renews automatically unless cancelled at least 24 hours before the period ends.";
-"Then %@, charged to your Apple account. Renews automatically unless cancelled at least 24 hours before the period ends." = "Then %@, charged to your Apple account. Renews automatically unless cancelled at least 24 hours before the period ends.";
 "Not now — keep the free week" = "Not now — keep the free week";
 "Subscriptions aren’t available right now." = "Subscriptions aren’t available right now.";
 "The App Store didn’t answer. Check your connection, then try again." = "The App Store didn’t answer. Check your connection, then try again.";
-"%lld days free, then %@/%@" = "%lld days free, then %@/%@";
 "%@’s buddy" = "%@’s buddy";
 "Hi %@! I’ll be on your recipes." = "Hi %@! I’ll be on your recipes.";
 "Try them all on. Premium keeps the one you pick." = "Try them all on. Premium keeps the one you pick.";
@@ -529,3 +520,12 @@
 "In this step" = "In this step";
 "of %lld min" = "of %lld min";
 "%lld min timer" = "%lld min timer";
+"Nothing to avoid listed" = "Nothing to avoid listed";
+"Check the label of every package you buy: makers change their recipes." = "Check the label of every package you buy: makers change their recipes.";
+"per year" = "per year";
+"per month" = "per month";
+"per week" = "per week";
+"%1$lld days free, then %2$@, charged to your Apple account. Renews automatically unless cancelled at least 24 hours before the period ends." = "%1$lld days free, then %2$@, charged to your Apple account. Renews automatically unless cancelled at least 24 hours before the period ends.";
+"%1$@/%2$@ after %3$lld days free" = "%1$@/%2$@ after %3$lld days free";
+"Deleting the account does not cancel the subscription: Apple bills it until you cancel it." = "Deleting the account does not cancel the subscription: Apple bills it until you cancel it.";
+"Write to us" = "Write to us";

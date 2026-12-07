@@ -23,12 +23,12 @@ enum WeeklyReminder {
     }
 
     /// Asks for permission, then schedules; returns false when refused.
-    static func enable(firstName: String) async -> Bool {
+    static func enable() async -> Bool {
         let center = UNUserNotificationCenter.current()
         let ok = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
         guard ok else { enabled = false; return false }
         enabled = true
-        await schedule(firstName: firstName)
+        await schedule()
         return true
     }
 
@@ -37,15 +37,14 @@ enum WeeklyReminder {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [identifier])
     }
 
-    /// Every Monday at eight, local time. Repeats until removed.
-    static func schedule(firstName: String) async {
+    /// Every Monday at eight, local time. Repeats until removed. No first name:
+    /// the notification shows on a locked screen.
+    static func schedule() async {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [identifier])
         let content = UNMutableNotificationContent()
         content.title = String(localized: "New week, new recipes")
-        content.body = firstName.isEmpty
-            ? String(localized: "Fourteen new recipes are open this week.")
-            : String(format: String(localized: "Fourteen new recipes for %@ this week."), firstName)
+        content.body = String(localized: "Fourteen new recipes are open this week.")
         content.sound = .default
         var date = DateComponents()
         date.weekday = 2

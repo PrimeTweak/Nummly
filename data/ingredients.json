@@ -385,7 +385,8 @@
     "allergens": [],
     "roles": [
       "protein"
-    ]
+    ],
+    "doneness": "shows no pink and reaches 74 °C (165 °F) in the centre"
   },
   "ground_turkey": {
     "name": "Ground turkey",

@@ -39,10 +39,8 @@ async function downloadKeys() {
   return r.json();
 }
 
-/* The token must be Apple's, for this app, unexpired, and carry the hash of
- * the nonce the app drew for this sign-in: a token seen once cannot be
- * replayed by someone else. */
-async function verifyIdentityToken(token, nonce, options) {
+/* Signed by one of Apple's keys, issued by Apple, for this app, unexpired. */
+async function verifySigned(token, options) {
   const parts = String(token || "").split(".");
   if (parts.length !== 3) return refuse("not a signed token");
   const header = readJson(parts[0]);
@@ -63,9 +61,33 @@ async function verifyIdentityToken(token, nonce, options) {
   const audiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
   if (audiences.indexOf(options.audience) === -1) return refuse("unexpected audience");
   if (!(Number(payload.exp) * 1000 > Date.now())) return refuse("expired");
-  if (!nonce || payload.nonce !== sha256(nonce)) return refuse("nonce mismatch");
-  if (typeof payload.sub !== "string" || !payload.sub) return refuse("no subject");
-  return { ok: true, subject: payload.sub };
+  return { ok: true, payload: payload };
+}
+
+/* The token must also carry the hash of the nonce the app drew for this
+ * sign-in: a token seen once cannot be replayed by someone else. */
+async function verifyIdentityToken(token, nonce, options) {
+  const v = await verifySigned(token, options);
+  if (!v.ok) return v;
+  if (!nonce || v.payload.nonce !== sha256(nonce)) return refuse("nonce mismatch");
+  if (typeof v.payload.sub !== "string" || !v.payload.sub) return refuse("no subject");
+  return { ok: true, subject: v.payload.sub };
+}
+
+/* A server-to-server notice: a user stopped using Sign in with Apple with
+ * this app, deleted their Apple Account, or changed their e-mail relay.
+ * `events` arrives as a JSON string; an object is read too. */
+async function verifyNotification(token, options) {
+  const v = await verifySigned(token, options);
+  if (!v.ok) return v;
+  let event = v.payload.events;
+  if (typeof event === "string") {
+    try { event = JSON.parse(event); } catch (e) { return refuse("unreadable event"); }
+  }
+  if (Array.isArray(event)) event = event[0];
+  if (!event || typeof event.type !== "string") return refuse("no event");
+  if (typeof event.sub !== "string" || !event.sub) return refuse("no subject");
+  return { ok: true, type: event.type, subject: event.sub };
 }
 
 /* Token revocation needs a Sign in with Apple key: APPLE_TEAM_ID,
@@ -114,6 +136,7 @@ function postForm(url, body) {
 
 module.exports = {
   ISSUER: ISSUER, keyStore: keyStore, downloadKeys: downloadKeys,
-  verifyIdentityToken: verifyIdentityToken, revocationSettings: revocationSettings,
+  verifyIdentityToken: verifyIdentityToken, verifyNotification: verifyNotification,
+  revocationSettings: revocationSettings,
   refreshTokenFor: refreshTokenFor, revoke: revoke, postForm: postForm
 };

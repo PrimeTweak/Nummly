@@ -25,7 +25,7 @@ final class Subscription {
         guard let price = displayPrice else { return nil }
         let period = displayPeriod ?? String(localized: "month")
         guard let days = trialDays else { return "\(price)/\(period)" }
-        return String(format: String(localized: "%lld days free, then %@/%@"), days, price, period)
+        return String(format: String(localized: "%1$@/%2$@ after %3$lld days free"), price, period, days)
     }
 
     /// The renewal period of the cheapest plan, in words.

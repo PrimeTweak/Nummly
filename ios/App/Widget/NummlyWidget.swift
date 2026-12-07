@@ -136,9 +136,11 @@ struct TodayView: View {
                 HStack(spacing: 7) {
                     badge.frame(width: 28, height: 28)
                     VStack(alignment: .leading, spacing: 0) {
+                        /* Redacted on a locked screen and in StandBy. */
                         Text(verbatim: snap.childName)
                             .font(.system(size: 13, weight: .heavy))
                             .foregroundStyle(Palette.ink)
+                            .privacySensitive()
                         Text(day.date, format: .dateTime.weekday(.wide))
                             .font(.system(size: 11))
                             .foregroundStyle(Palette.ink2)

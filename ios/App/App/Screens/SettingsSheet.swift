@@ -136,8 +136,18 @@ struct SettingsSheet: View {
         }
         .confirmationDialog("Delete your account?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete account", role: .destructive) { Task { await app.deleteAccount() } }
+            if app.subscription.activeOnDevice {
+                Button("Manage subscription") { showManage = true }
+            }
         } message: {
-            Text("Your ratings leave the shared ranking. Profiles and saved recipes stay on this phone.")
+            /* Apple bills the subscription, not the account: deleting one leaves the other. */
+            if app.subscription.activeOnDevice {
+                Text("Your ratings leave the shared ranking. Profiles and saved recipes stay on this phone.")
+                    + Text(verbatim: " ")
+                    + Text("Deleting the account does not cancel the subscription: Apple bills it until you cancel it.")
+            } else {
+                Text("Your ratings leave the shared ranking. Profiles and saved recipes stay on this phone.")
+            }
         }
     }
 
@@ -151,7 +161,7 @@ struct SettingsSheet: View {
                     set: { on in
                         Task {
                             if on {
-                                reminderOn = await WeeklyReminder.enable(firstName: app.activeProfile.firstName)
+                                reminderOn = await WeeklyReminder.enable()
                             } else {
                                 WeeklyReminder.disable()
                                 reminderOn = false
@@ -211,6 +221,14 @@ struct SettingsSheet: View {
                 IconRow(symbol: "info", tint: Tone.greyFill, title: "About") { Chevron() }
             }
             .buttonStyle(.plain)
+            /* The address the server's legal pages show, kept from the last sync. */
+            if let address = app.contactAddress, let mail = URL(string: "mailto:" + address) {
+                RowDivider()
+                Link(destination: mail) {
+                    IconRow(symbol: "envelope.fill", tint: Tone.brandFill, title: "Write to us", detail: address) { Chevron() }
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 
@@ -266,24 +284,20 @@ private struct PremiumCard: View {
                 perk("face.smiling.inverse", String(localized: "A buddy for each child"))
             }
             .padding(.top, 12)
-            HStack(spacing: 14) {
-                Button(action: open) {
-                    Text(cta)
-                        .scaledFont(Type.body, weight: .semibold)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: Layout.tapTarget)
-                }
-                .buttonStyle(PrimaryButton())
-                if app.subscription.trialDays != nil {
-                    Button(action: open) {
-                        Text("See plans")
-                            .scaledFont(Type.secondary, weight: .semibold)
-                            .foregroundStyle(Tone.upsellText2)
-                            .tapArea(18, .vertical)
-                    }
-                    .buttonStyle(.plain)
-                }
+            /* The App Store's price, with the trial only when this account can have it. */
+            if let priceLine = app.subscription.priceLine {
+                Text(priceLine)
+                    .scaledFont(Type.caption)
+                    .foregroundStyle(Tone.upsellText2)
+                    .padding(.top, 12)
             }
+            Button(action: open) {
+                Text("See plans")
+                    .scaledFont(Type.body, weight: .semibold)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: Layout.tapTarget)
+            }
+            .buttonStyle(PrimaryButton())
             .padding(.top, 14)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -292,12 +306,6 @@ private struct PremiumCard: View {
             Miette(pose: .star, size: 84).padding(.top, 6).padding(.trailing, 4)
         }
         .background(Tone.upsellField, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-    }
-
-    /// The trial, when this Apple account can still have it.
-    private var cta: String {
-        guard let days = app.subscription.trialDays else { return String(localized: "See plans") }
-        return String(format: String(localized: "Start %lld days free"), days)
     }
 
     private func perk(_ symbol: String, _ title: String) -> some View {

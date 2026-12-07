@@ -34,9 +34,10 @@ struct AppleSignInButton: View {
                       let token = String(data: data, encoding: .utf8) else { return }
                 let code = credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
                 let drawn = nonce
+                let user = credential.user
                 Task {
                     isWorking = true
-                    await app.signIn(identityToken: token, nonce: drawn, authorizationCode: code)
+                    await app.signIn(identityToken: token, nonce: drawn, authorizationCode: code, appleUser: user)
                     isWorking = false
                 }
             case .failure(let error):

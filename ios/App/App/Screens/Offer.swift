@@ -156,19 +156,16 @@ struct PurchasePanel: View {
         return p.price / months
     }
 
-    private var cta: String {
-        guard let days = app.subscription.trialDays else { return String(localized: "Subscribe") }
-        return String(format: String(localized: "Start %lld days free"), days)
-    }
-
-    /// Price, period, who charges and how it renews, for the plan picked.
+    /// Price, period, who charges and how it renews, for the plan picked. The
+    /// trial, when this Apple account can have it, is said here and only here.
     private var terms: String? {
         guard let p = chosen, let unit = p.subscription?.subscriptionPeriod.unit,
               let period = Subscription.word(for: unit) else { return nil }
         let price = "\(p.displayPrice)/\(period)"
-        return app.subscription.trialDays == nil
-            ? String(format: String(localized: "%@, charged to your Apple account. Renews automatically unless cancelled at least 24 hours before the period ends."), price)
-            : String(format: String(localized: "Then %@, charged to your Apple account. Renews automatically unless cancelled at least 24 hours before the period ends."), price)
+        guard let days = app.subscription.trialDays else {
+            return String(format: String(localized: "%@, charged to your Apple account. Renews automatically unless cancelled at least 24 hours before the period ends."), price)
+        }
+        return String(format: String(localized: "%1$lld days free, then %2$@, charged to your Apple account. Renews automatically unless cancelled at least 24 hours before the period ends."), days, price)
     }
 
     var body: some View {
@@ -188,7 +185,7 @@ struct PurchasePanel: View {
 
                 Button { Task { await buy() } } label: {
                     ZStack {
-                        if isWorking { ProgressView().tint(Tone.onFill) } else { Text(cta) }
+                        if isWorking { ProgressView().tint(Tone.onFill) } else { Text("Subscribe") }
                     }
                     .scaledFont(Type.heading, weight: .semibold)
                     .frame(maxWidth: .infinity)
@@ -296,7 +293,8 @@ struct PurchasePanel: View {
     }
 }
 
-/// One plan: its period, its price, and a badge on the one worth most.
+/// One plan: its period, its price, and a badge on the one worth most. The
+/// amount billed is the largest price on the screen.
 private struct PlanTile: View {
     let product: Product
     let selected: Bool
@@ -305,14 +303,22 @@ private struct PlanTile: View {
 
     var body: some View {
         Button(action: pick) {
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(name)
-                    .scaledFont(Type.body, weight: .bold)
-                    .foregroundStyle(Tone.text)
-                Text(price)
-                    .scaledFont(Type.secondary)
+                    .scaledFont(Type.secondary, weight: .semibold)
                     .foregroundStyle(Tone.text2)
+                Text(product.displayPrice)
+                    .scaledFont(Type.title)
+                    .foregroundStyle(Tone.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                if let per {
+                    Text(per)
+                        .scaledFont(Type.caption)
+                        .foregroundStyle(Tone.text2)
+                }
             }
+            .accessibilityElement(children: .combine)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(13)
             .background(selected ? Tone.brand.opacity(0.07) : Tone.surface,
@@ -352,13 +358,13 @@ private struct PlanTile: View {
         }
     }
 
-    private var price: String {
-        guard let unit else { return product.displayPrice }
+    private var per: String? {
+        guard let unit else { return nil }
         switch unit {
-        case .year: return String(format: String(localized: "%@ a year"), product.displayPrice)
-        case .month: return String(format: String(localized: "%@ a month"), product.displayPrice)
-        case .week: return String(format: String(localized: "%@ a week"), product.displayPrice)
-        default: return product.displayPrice
+        case .year: return String(localized: "per year")
+        case .month: return String(localized: "per month")
+        case .week: return String(localized: "per week")
+        default: return nil
         }
     }
 }

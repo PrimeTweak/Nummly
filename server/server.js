@@ -20,6 +20,8 @@ const PORT = process.env.PORT || 8787;
 const DATA_DIR = process.env.DATA_DIR || __dirname;
 const ACCOUNTS_FILE = path.join(DATA_DIR, "accounts.json");
 const GRACE_DAYS = 3;   /* access is not cut the second a payment fails */
+/* A session token expires after thirty days. */
+const TOKEN_TTL_MS = 30 * 24 * 3600 * 1000;
 
 /* ---------- accounts, kept in one file ----------
  * accounts[id] = { id, createdAt, appleSubscription?, appleRefreshToken? } and
@@ -34,9 +36,63 @@ function writeAccounts(db) {
   fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
   fs.renameSync(tmp, ACCOUNTS_FILE);
 }
+/* Every change reads the file fresh and writes it back with no wait in
+ * between, so a request that waited on Apple cannot overwrite another's. */
+function updateAccounts(change) {
+  const db = readAccounts();
+  const result = change(db);
+  writeAccounts(db);
+  return result;
+}
+/* An account, its sessions and its ratings. True when there was one. */
+function removeAccount(id) {
+  Ratings.removeVoter(voterKey(id));
+  return updateAccounts(function (db) {
+    Object.keys(db.tokens).forEach(function (k) { if (db.tokens[k].account === id) delete db.tokens[k]; });
+    const existed = !!db.accounts[id];
+    delete db.accounts[id];
+    return existed;
+  });
+}
 
-/* A session token expires after thirty days. */
-const TOKEN_TTL_MS = 30 * 24 * 3600 * 1000;
+/* Expired sessions go, and so does a notice Apple sent for a transaction no
+ * account holds, a month after its period ended. Run at start and daily. */
+const ORPHAN_KEEP_MS = 30 * 864e5;
+function sweepAccounts(now) {
+  const at = now || Date.now();
+  return updateAccounts(function (db) {
+    let removed = 0;
+    Object.keys(db.tokens || {}).forEach(function (k) {
+      if (at - (db.tokens[k].issuedAt || 0) > TOKEN_TTL_MS) { delete db.tokens[k]; removed++; }
+    });
+    Object.keys(db.appleOrphans || {}).forEach(function (k) {
+      const o = db.appleOrphans[k];
+      const end = new Date(o.periodEnd || o.at || 0).getTime();
+      if (!(end + ORPHAN_KEEP_MS > at)) { delete db.appleOrphans[k]; removed++; }
+    });
+    return removed;
+  });
+}
+/* Apple's refresh token is sealed with a key derived from the Sign in with
+ * Apple key: a copy of accounts.json alone opens nothing. */
+function tokenKey(r) {
+  return Buffer.from(crypto.hkdfSync("sha256", String(r.privateKey), "nummly", "refresh-token", 32));
+}
+function sealToken(text, r) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", tokenKey(r), iv);
+  const body = Buffer.concat([cipher.update(String(text), "utf8"), cipher.final()]);
+  return "v1:" + Buffer.concat([iv, cipher.getAuthTag(), body]).toString("base64url");
+}
+/* A token stored before sealing existed is returned as it is. */
+function openToken(stored, r) {
+  if (String(stored).indexOf("v1:") !== 0) return stored;
+  const raw = Buffer.from(String(stored).slice(3), "base64url");
+  const decipher = crypto.createDecipheriv("aes-256-gcm", tokenKey(r), raw.subarray(0, 12));
+  decipher.setAuthTag(raw.subarray(12, 28));
+  return Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]).toString("utf8");
+}
+
 /* 254 characters is the most an address can be; anything longer is not
  * an address, it is a payload. */
 function normaliseEmail(c) { return String(c || "").trim().toLowerCase().slice(0, 254); }
@@ -283,18 +339,34 @@ function accountFromRequest(req, db, apple) {
   const auth = req.headers.authorization || "";
   const token = auth.replace(/^Bearer\s+/i, "").trim();
   if (!token) return null;
-  if ((token.match(/\./g) || []).length === 2) return accountFromReceipt(token, apple);
+  if ((token.match(/\./g) || []).length === 2) return accountFromReceipt(token, apple, db);
   const id = validToken(db, token);
   return id ? db.accounts[id] || null : null;
 }
 
-function accountFromReceipt(jws, apple) {
+function accountFromReceipt(jws, apple, db) {
   const v = Apple.verifyJWS(jws, apple);
   if (!v.ok) return null;
   const state = Apple.subscriptionFrom(v.payload, apple);
   if (!state.ok) return null;
+  /* What the server heard since this receipt was signed wins: a refund or an
+   * expiry Apple announced closes a receipt that still reads as active. */
+  const known = knownSubscription(db, state.transaction);
+  if (known && (known.signedAt || 0) >= (v.payload.signedDate || 0) && !activeFrom(known)) return null;
   return { id: null, fromReceipt: true,
            appleSubscription: { status: state.status, periodEnd: state.periodEnd } };
+}
+
+/* The latest state the server holds for a transaction: on the account that
+ * holds it, or set aside when no account does yet. */
+function knownSubscription(db, transaction) {
+  if (!transaction || !db) return null;
+  const holder = Object.keys(db.accounts || {}).find(function (id) {
+    const a = db.accounts[id].appleSubscription;
+    return a && a.transaction === transaction;
+  });
+  if (holder) return db.accounts[holder].appleSubscription;
+  return (db.appleOrphans || {})[transaction] || null;
 }
 
 /* One lookup in flight per code: simultaneous scans of one product share a
@@ -416,7 +488,10 @@ function legalPage(req, res, en, fr) {
   const lang = String(req.headers["accept-language"] || "");
   const page = /^\s*fr\b|,\s*fr\b/i.test(lang) && !/^\s*en\b/i.test(lang) ? fr : en;
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8",
-                       "Cache-Control": "public, max-age=3600", "Vary": "Accept-Language" });
+                       "Cache-Control": "public, max-age=3600", "Vary": "Accept-Language",
+                       /* The pages carry their own styles and nothing else. */
+                       "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; " +
+                         "frame-ancestors 'none'; base-uri 'none'; form-action 'none'" });
   res.end(page);
 }
 
@@ -424,9 +499,12 @@ const routes = {
   /* Public: the pool's catalogue — every card, no body. */
   "GET /api/manifest": function (req, res, ctx) {
     const m = loadManifest();
+    /* The address the legal pages show, for the app's Write to us; never the placeholder. */
+    const contact = String(process.env.NUMMLY_CONTACT || "").trim();
     json(res, 200, {
       subscribed: subscriptionActive(ctx.account),
-      rotationWeeks: m.rotationWeeks || 16
+      rotationWeeks: m.rotationWeeks || 16,
+      contact: /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(contact) ? contact : null
     });
   },
 
@@ -483,6 +561,9 @@ const routes = {
       return json(res, 429, { error: "too many requests" });
     }
     const body = await jsonBody(req);
+    if (typeof body.recipe !== "string" || !loadCatalogue().byId[body.recipe]) {
+      return json(res, 400, { error: "unknown recipe" });
+    }
     const r = body.rating === null
       ? Ratings.removeRating(body.recipe, voterKey(ctx.account.id))
       : Ratings.rate(body.recipe, voterKey(ctx.account.id), body.rating, body.ageMonths);
@@ -493,7 +574,7 @@ const routes = {
   /* Aggregates for a list of recipes, plus the account's own rating.
    * Other people's ratings are never exposed, only the totals. */
   "GET /api/ratings": function (req, res, ctx) {
-    const ids = (ctx.url.searchParams.get("ids") || "").split(",").filter(Boolean);
+    const ids = (ctx.url.searchParams.get("ids") || "").split(",").filter(Boolean).slice(0, 200);
     if (!ids.length) return json(res, 200, {});
     json(res, 200, Ratings.aggregates(ids, ctx.account && ctx.account.id ? voterKey(ctx.account.id) : null));
   },
@@ -551,21 +632,29 @@ const routes = {
       return json(res, 200, { ok: true, subscribed: activeFrom(state), status: state.status });
     }
 
-    const db = ctx.db;
-    /* One Apple transaction cannot serve two accounts. */
-    const owner = Object.keys(db.accounts).find(function (id) {
-      const a = db.accounts[id].appleSubscription;
-      return a && a.transaction === state.transaction && id !== ctx.account.id;
+    const id = ctx.account.id;
+    const out = updateAccounts(function (db) {
+      if (!db.accounts[id]) return { status: 401, body: { error: "sign-in required" } };
+      /* One Apple transaction cannot serve two accounts. */
+      const owner = Object.keys(db.accounts).find(function (other) {
+        const a = db.accounts[other].appleSubscription;
+        return a && a.transaction === state.transaction && other !== id;
+      });
+      if (owner) return { status: 409, body: { error: "this transaction is already linked to another account" } };
+      /* A notice Apple sent after this receipt was signed keeps its word. */
+      const known = knownSubscription(db, state.transaction);
+      const signedAt = v.payload.signedDate || 0;
+      db.accounts[id].appleSubscription = known && (known.signedAt || 0) > signedAt
+        ? Object.assign({ product: state.product, transaction: state.transaction,
+                          environment: state.environment }, known)
+        : { status: state.status, periodEnd: state.periodEnd, product: state.product,
+            transaction: state.transaction, environment: state.environment,
+            signedAt: signedAt, updatedAt: new Date().toISOString() };
+      if (db.appleOrphans) delete db.appleOrphans[state.transaction];
+      return { status: 200, body: { ok: true, subscribed: subscriptionActive(db.accounts[id]),
+                                    status: db.accounts[id].appleSubscription.status } };
     });
-    if (owner) return json(res, 409, { error: "this transaction is already linked to another account" });
-
-    db.accounts[ctx.account.id].appleSubscription = {
-      status: state.status, periodEnd: state.periodEnd, product: state.product,
-      transaction: state.transaction, environment: state.environment,
-      updatedAt: new Date().toISOString()
-    };
-    writeAccounts(db);
-    json(res, 200, { ok: true, subscribed: subscriptionActive(db.accounts[ctx.account.id]), status: state.status });
+    json(res, out.status, out.body);
   },
 
   /* App Store Server Notifications V2: renewals, refunds, expirations. The
@@ -576,25 +665,29 @@ const routes = {
     if (!n.ok) return json(res, 400, { error: "notification refused", detail: n.reason });
     if (n.ignored) return json(res, 200, { ignored: n.ignored });
 
-    const db = ctx.db;
-    const holder = Object.keys(db.accounts).find(function (id) {
-      const a = db.accounts[id].appleSubscription;
-      return a && a.transaction === n.transaction;
+    const out = updateAccounts(function (db) {
+      const known = knownSubscription(db, n.transaction);
+      /* Apple may deliver notices out of order: an older one changes nothing. */
+      if (known && (known.signedAt || 0) > n.signedAt) return { ok: true, stale: true };
+      const holder = Object.keys(db.accounts).find(function (id) {
+        const a = db.accounts[id].appleSubscription;
+        return a && a.transaction === n.transaction;
+      });
+      /* No account holds this transaction yet: its state is kept aside. */
+      if (!holder) {
+        db.appleOrphans = db.appleOrphans || {};
+        db.appleOrphans[n.transaction] = { status: n.status, periodEnd: n.periodEnd, signedAt: n.signedAt,
+                                           at: new Date().toISOString() };
+        return { ok: true, pendingLink: n.transaction };
+      }
+      db.accounts[holder].appleSubscription = {
+        status: n.status, periodEnd: n.periodEnd, product: n.product,
+        transaction: n.transaction, environment: n.environment, signedAt: n.signedAt,
+        updatedAt: new Date().toISOString(), lastNotification: n.type
+      };
+      return { ok: true, status: n.status };
     });
-    /* No account holds this transaction yet: its state is kept aside. */
-    if (!holder) {
-      db.appleOrphans = db.appleOrphans || {};
-      db.appleOrphans[n.transaction] = { status: n.status, periodEnd: n.periodEnd, at: new Date().toISOString() };
-      writeAccounts(db);
-      return json(res, 200, { ok: true, pendingLink: n.transaction });
-    }
-    db.accounts[holder].appleSubscription = {
-      status: n.status, periodEnd: n.periodEnd, product: n.product,
-      transaction: n.transaction, environment: n.environment,
-      updatedAt: new Date().toISOString(), lastNotification: n.type
-    };
-    writeAccounts(db);
-    json(res, 200, { ok: true, status: n.status });
+    json(res, 200, out);
   },
 
   /* The products found since the seed, for the cycle to fold into the
@@ -626,11 +719,11 @@ const routes = {
     const body = await jsonBody(req);
     const email = normaliseEmail(body.email);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(res, 400, { error: "invalid email" });
-    const db = ctx.db;
-    if (!db.accounts[email]) db.accounts[email] = { id: email, createdAt: new Date().toISOString() };
-    const token = openSession(db, email);
-    writeAccounts(db);
-    json(res, 200, { token: token, subscribed: subscriptionActive(db.accounts[email]) });
+    const out = updateAccounts(function (db) {
+      if (!db.accounts[email]) db.accounts[email] = { id: email, createdAt: new Date().toISOString() };
+      return { token: openSession(db, email), subscribed: subscriptionActive(db.accounts[email]) };
+    });
+    json(res, 200, out);
   },
 
   /* Sign in with Apple: the app sends the identity token, the nonce it drew,
@@ -647,43 +740,57 @@ const routes = {
     }
     if (!v.ok) return json(res, 401, { error: "sign-in refused", detail: v.reason });
 
-    const db = ctx.db;
     const id = "apple:" + v.subject;
-    if (!db.accounts[id]) db.accounts[id] = { id: id, createdAt: new Date().toISOString() };
     const r = ctx.appleId.revocation;
+    let refresh = null;
     if (r && typeof body.authorizationCode === "string" && body.authorizationCode) {
-      try {
-        const refresh = await AppleID.refreshTokenFor(body.authorizationCode, r, ctx.appleId.post);
-        if (refresh) db.accounts[id].appleRefreshToken = refresh;
-      } catch (e) { /* the account opens anyway; only revocation is lost */ }
+      try { refresh = await AppleID.refreshTokenFor(body.authorizationCode, r, ctx.appleId.post); }
+      catch (e) { /* the account opens anyway; only revocation is lost */ }
     }
-    const token = openSession(db, id);
-    writeAccounts(db);
-    json(res, 200, { token: token, subscribed: subscriptionActive(db.accounts[id]) });
+    const out = updateAccounts(function (db) {
+      if (!db.accounts[id]) db.accounts[id] = { id: id, createdAt: new Date().toISOString() };
+      if (refresh) db.accounts[id].appleRefreshToken = sealToken(refresh, r);
+      return { token: openSession(db, id), subscribed: subscriptionActive(db.accounts[id]) };
+    });
+    json(res, 200, out);
   },
 
   /* Deletes the account, its sessions and its ratings, and tells Apple to
    * forget the sign-in when the server holds a key for that. */
   "DELETE /api/account": async function (req, res, ctx) {
     if (!ctx.account || !ctx.account.id) return json(res, 401, { error: "sign-in required" });
-    const db = ctx.db;
     const id = ctx.account.id;
     const r = ctx.appleId.revocation;
     if (r && ctx.account.appleRefreshToken) {
-      try { await AppleID.revoke(ctx.account.appleRefreshToken, r, ctx.appleId.post); }
+      try { await AppleID.revoke(openToken(ctx.account.appleRefreshToken, r), r, ctx.appleId.post); }
       catch (e) { /* the data goes regardless */ }
     }
-    Ratings.removeVoter(voterKey(id));
-    Object.keys(db.tokens).forEach(function (k) { if (db.tokens[k].account === id) delete db.tokens[k]; });
-    delete db.accounts[id];
-    writeAccounts(db);
+    removeAccount(id);
     json(res, 200, { ok: true });
+  },
+
+  /* Sign in with Apple's server-to-server notices. A user who stops using
+   * Sign in with Apple with Nummly, or deletes their Apple Account, loses the
+   * account here as if they had deleted it in the app. */
+  "POST /api/webhook/apple-id": async function (req, res, ctx) {
+    const body = await jsonBody(req);
+    let v;
+    try {
+      v = await AppleID.verifyNotification(body.payload, { keyFor: ctx.appleId.keyFor, audience: Apple.BUNDLE_ID });
+    } catch (e) {
+      return json(res, 503, { error: "Apple's keys are unreachable, try again shortly" });
+    }
+    if (!v.ok) return json(res, 400, { error: "notification refused", detail: v.reason });
+    if (["consent-revoked", "account-delete", "account-deleted"].indexOf(v.type) === -1) {
+      return json(res, 200, { ignored: v.type });
+    }
+    json(res, 200, { ok: true, removed: removeAccount("apple:" + v.subject) });
   },
 
   "POST /api/logout": async function (req, res, ctx) {
     const auth = (req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
     const key = auth ? hashToken(auth) : "";
-    if (key && ctx.db.tokens[key]) { delete ctx.db.tokens[key]; writeAccounts(ctx.db); }
+    if (key && ctx.db.tokens[key]) updateAccounts(function (db) { delete db.tokens[key]; });
     json(res, 200, { ok: true });
   }
 };
@@ -724,7 +831,7 @@ function serveStatic(res, pathname) {
     const ext = path.extname(rel).toLowerCase();
     if (ALLOWED_IMAGE_EXT.indexOf(ext) === -1 || rel.indexOf("\0") !== -1) { res.writeHead(404); return res.end(); }
     const target = path.normalize(path.join(root, rel));
-    if (target.indexOf(path.join(root, "images")) !== 0) { res.writeHead(403); return res.end(); }
+    if (target.indexOf(path.join(root, "images") + path.sep) !== 0) { res.writeHead(403); return res.end(); }
     return fs.readFile(target, function (err, data) {
       if (err) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { "Content-Type": TYPES[ext] || "application/octet-stream",
@@ -756,8 +863,15 @@ function fail(req, res, err) {
   json(res, 500, { error: "internal error" });
 }
 
+/* Every API read an address may make in a minute: far above what a phone
+ * syncing needs, far below what a scraper wants. Photos are not counted. */
+const READS_PER_MINUTE = 300;
+
 async function handle(req, res, settings) {
   res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Strict-Transport-Security", "max-age=31536000");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
   let url, pathname;
   try {
     url = new URL(req.url, "http://x");
@@ -766,9 +880,14 @@ async function handle(req, res, settings) {
   if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
   const route = routes[req.method + " " + url.pathname];
   if (!route) return serveStatic(res, pathname);
+  const client = clientAddress(req, settings.clientIPHeader);
+  if (req.method === "GET" && url.pathname.indexOf("/api/") === 0 &&
+      !rateLimit("read:" + client, READS_PER_MINUTE)) {
+    return json(res, 429, { error: "too many requests" });
+  }
   const db = readAccounts();
   await route(req, res, {
-    db: db, url: url, client: clientAddress(req, settings.clientIPHeader),
+    db: db, url: url, client: client,
     account: accountFromRequest(req, db, settings.apple),
     apple: settings.apple, appleId: settings.appleId, insecureLogin: settings.insecureLogin
   });
@@ -806,6 +925,13 @@ if (require.main === module) {
     console.error("DATA_DIR must point to a persistent disk in production. The server did not start.");
     process.exit(1);
   }
+  /* Sign-in by e-mail alone is for a developer's own machine, never a live service. */
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_INSECURE_LOGIN === "1") {
+    console.error("ALLOW_INSECURE_LOGIN is set in production. The server did not start.");
+    process.exit(1);
+  }
+  sweepAccounts();
+  setInterval(sweepAccounts, 864e5).unref();
   createServer().listen(PORT, function () {
     console.log("Nummly server listening on http://localhost:" + PORT);
   });
@@ -815,5 +941,5 @@ module.exports = { createServer: createServer, canReadBody: canReadBody,
                    subscriptionActive: subscriptionActive, routes: routes,
                    /* Exposed for the tests only. */
                    _ProductCache: ProductCache, _OffBudget: OffBudget,
-                   _MAX_BODY: MAX_BODY, _TOKEN_TTL_MS: TOKEN_TTL_MS,
+                   _MAX_BODY: MAX_BODY, _TOKEN_TTL_MS: TOKEN_TTL_MS, _sweepAccounts: sweepAccounts,
                    _hashToken: hashToken };

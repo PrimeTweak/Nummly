@@ -500,7 +500,7 @@ extension RecipesScreen {
                     }
 
                     /* Solid, in the action colour. */
-                    Text("Try 7 days free")
+                    Text("See plans")
                         .scaledFont(Type.caption, weight: .semibold)
                         .foregroundStyle(.white)
                         .padding(.horizontal, 15)

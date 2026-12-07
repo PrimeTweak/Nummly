@@ -2,6 +2,7 @@
 
 import Foundation
 import Observation
+import AuthenticationServices
 
 @MainActor
 @Observable
@@ -375,8 +376,13 @@ final class AppState {
     /// the paid recipes.
     private var serverSubscribed = false
 
-    /// Whether this phone opens what the subscription opens.
-    var subscribed: Bool { testPass || serverSubscribed }
+    /// Whether this phone opens what the subscription opens: the server's
+    /// answer, or the purchase StoreKit verified on this phone, which holds
+    /// offline. The server still decides which bodies it sends.
+    var subscribed: Bool { testPass || serverSubscribed || subscription.activeOnDevice }
+
+    /// Where parents write to: the server's contact address, kept for offline.
+    private(set) var contactAddress: String? = UserDefaults.standard.string(forKey: "contactAddress")
 
     /// Test builds only: the subscription opened on this phone, with the
     /// bodies shipped in the app. Declared outside the condition so that
@@ -534,6 +540,10 @@ final class AppState {
         do {
             let manifest = try await remote.manifest(token: token)
             if let a = manifest.subscribed { serverSubscribed = a }
+            if let c = manifest.contact, c != contactAddress {
+                contactAddress = c
+                UserDefaults.standard.set(c, forKey: "contactAddress")
+            }
             if let r = manifest.rotationWeeks, r != sequence.rotationWeeks {
                 sequence = RecipeSequence(seed: sequence.seed, epoch: sequence.epoch, rotationWeeks: r)
             }
@@ -912,13 +922,18 @@ final class AppState {
     /// What went wrong with the last sign-in or deletion.
     var accountMessage: String?
 
+    /// Apple's identifier for this user and app, kept to ask Apple whether
+    /// the sign-in still stands.
+    private static let appleUserKey = "nummly.appleUser"
+
     /// Opens a session from Sign in with Apple, then sends the notes kept on
     /// this phone so they join the shared ranking.
-    func signIn(identityToken: String, nonce: String, authorizationCode: String?) async {
+    func signIn(identityToken: String, nonce: String, authorizationCode: String?, appleUser: String) async {
         do {
             let session = try await remote.signIn(identityToken: identityToken, nonce: nonce,
                                                   authorizationCode: authorizationCode)
             subscription.setToken(session.token)
+            Keychain.write(appleUser, for: Self.appleUserKey)
             accountMessage = nil
             for (id, note) in local.readLocalRatings().prefix(50) {
                 _ = try? await remote.rate(id, note: note, ageMonths: activeProfile.ageMonths, token: session.token)
@@ -934,7 +949,20 @@ final class AppState {
     func signOut() async {
         if let token = subscription.serverToken { try? await remote.signOut(token: token) }
         subscription.clearToken()
+        Keychain.delete(Self.appleUserKey)
         accountMessage = nil
+        await loadRatings()
+    }
+
+    /// Sign in with Apple can be stopped for Nummly in the iPhone's settings;
+    /// the session here ends with it. The server hears it from Apple and
+    /// deletes the account.
+    func checkAppleCredential() async {
+        guard signedIn, let user = Keychain.read(Self.appleUserKey) else { return }
+        let state = try? await ASAuthorizationAppleIDProvider().credentialState(forUserID: user)
+        guard state == .revoked || state == .notFound else { return }
+        subscription.clearToken()
+        Keychain.delete(Self.appleUserKey)
         await loadRatings()
     }
 
@@ -945,6 +973,7 @@ final class AppState {
         do {
             try await remote.deleteAccount(token: token)
             subscription.clearToken()
+            Keychain.delete(Self.appleUserKey)
             accountMessage = nil
             await loadRatings()
         } catch {

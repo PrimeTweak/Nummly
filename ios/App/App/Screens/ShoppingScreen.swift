@@ -88,6 +88,11 @@ struct ShoppingScreen: View {
                             .transition(.move(edge: .top).combined(with: .opacity))
                     }
                     progress(reader)
+                    if !items.isEmpty {
+                        LabelReminder()
+                            .padding(.horizontal, Layout.gutter)
+                            .padding(.top, 12)
+                    }
                     if byAisle.count > 1 {
                         aisleChips
                     }

@@ -343,6 +343,8 @@ struct ChildProfile: Codable, Hashable, Identifiable, Sendable {
 struct ManifestResponse: Codable, Sendable {
     let subscribed: Bool?
     let rotationWeeks: Int?
+    /// The address the legal pages show; absent until the server has one.
+    let contact: String?
 }
 
 /// An array that keeps what decodes and drops what does not: one bad element

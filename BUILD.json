@@ -1,5 +1,5 @@
 {
-  "build": 246,
+  "build": 247,
   "date": "2026-12-07",
   "carries": [
     "PHOTOS. A run of 104 photos stopped for one prompt: the convention checker found the framing by keyword and matched 'angle' inside 'flatbread tri-ANGLE-s' — the dish's own name — then reported it as a framing with no distance. The framing is the fourth part of every prompt by construction; the checker reads it there, on word boundaries",
@@ -210,6 +210,22 @@
     "the demo replay is gone from Settings: once a child is set up, every recipe already shows its swaps",
     "cook mode: the 21 cooking gestures are redrawn as scenes (enamel pot, cast-iron skillet, ceramic bowl, gas flames, soft steam) and Miette moves to each one's beat: she hops with the knife, backflips with the pancake, spins with the spoon, shivers at the fridge, naps while the dish rests and pops out of the pot under the lid. The scene fills the warm stage instead of a 210-point square",
     "the scenes are drawn from the approved preview's own numbers: the Swift drawing, translated line for line and rendered next to the preview at the same instants, matches it scene for scene. Under Reduce Motion each scene holds one still frame, every part in place and Miette upright",
-    "the old 64-point drawings and their model are gone; StepAnimation.swift keeps the verb table and the view, StepScenes.swift holds the scenes"
+    "the old 64-point drawings and their model are gone; StepAnimation.swift keeps the verb table and the view, StepScenes.swift holds the scenes",
+    "pre-submission audit, build 246: 36 findings, NO-GO. This build carries the fixes approved in lots 0, 1, 2 (code and docs), 3, 4 and 6; the legal lot and the TestFlight rehearsal stay with the developer",
+    "FOOD SAFETY. When chicken replaced fish, 28 steps in 18 recipes kept the fish's doneness cue — 'until the chicken flakes easily with a fork'. Chicken does not flake: a parent following the step could serve it undercooked. The catalogue gives chicken its own cue, and the engine rewrites the fish's cue to it: 'shows no pink and reaches 74 °C (165 °F) in the centre'. Each swap also adds a note that the step times were written for the fish. A test runs every published recipe without fish and without shellfish and finds no fish cue left",
+    "the scanner no longer says 'Good for Emma' from a shared database that can lag the package. It says 'Nothing to avoid listed', above the line that asks to check the package",
+    "the recipe's ingredients and the shopping list remind the parent to check the label of every package bought",
+    "the purchase screen: the amount billed is its largest price, 22 points against 13 before, and the button says Subscribe. The trial is said once, in the terms line, only to an Apple account that can have it. The card under the week said 'Try 7 days free' to everyone, without a price; it says See plans under the App Store's price. The Settings card did the same and now does too",
+    "a subscriber offline kept nothing of Premium: access waited for the server's answer, which never came in a grocery aisle. The purchase StoreKit verified on the phone opens it too; the server still decides which bodies it sends",
+    "Delete account says that Apple keeps billing a subscription until it is cancelled, and offers Manage subscription when one is active",
+    "Help has Write to us, with the address the legal pages show, sent by the server once NUMMLY_CONTACT is set and kept for offline; never the placeholder",
+    "the privacy manifest declares Purchase History and Search History, the App Store entitlements drop Apple Pay, which nothing used, and the export compliance key is in project.yml, so XcodeGen keeps it",
+    "the server refuses to start in production with ALLOW_INSECURE_LOGIN",
+    "server: account writes re-read the file and write it back in one step, after any call to Apple; a notice Apple signed after a receipt wins over it, so a refunded purchase used as a bearer stops opening paid bodies; a notice older than the one held is ignored; expired sessions and month-old orphan notices are swept at start and daily; Apple's refresh token is sealed at rest; a rating must name a catalogue recipe; one read asks for 200 ids at most; 300 API reads a minute per address; HSTS, no-referrer and a CSP on every answer; the photo path check compares with a separator",
+    "Sign in with Apple: the app asks Apple at launch and on return whether the sign-in still stands, and listens for its revocation; a revoked sign-in ends the session. The server takes Apple's server-to-server notices: consent-revoked and account-deleted delete the account and its ratings",
+    "where an age-assurance law applies, the app asks iOS for the age range once per launch, after the launch animation, and keeps the answer on the phone. What a minor's range changes waits for the lawyer. RESCIND_CONSENT is acknowledged; nothing here is tied to an app transaction",
+    "the child's first name is hidden in the widget on a locked screen and in StandBy, and the Monday notification no longer carries it",
+    "docs/APP-STORE.md holds the audit's values: four App Privacy types, the 13+ questionnaire, export compliance, the listing, 6.9-inch screenshots, the new review notes, the two Apple notification addresses and the IPA inspection; the README no longer cites a README-fr.md that does not exist",
+    "the workflows arrive in the chat: the TestFlight one reads the signed IPA back before uploading it, and every action is pinned to a commit"
   ]
 }

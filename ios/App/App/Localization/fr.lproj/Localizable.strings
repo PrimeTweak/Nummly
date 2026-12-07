@@ -134,7 +134,6 @@
 "Dark" = "Sombre";
 "Tonight" = "Ce soir";
 "Not this one for %@" = "Pas celle-ci pour %@";
-"Good for %@" = "Bon pour %@";
 "Not for %@" = "Pas pour %@";
 "contains %@" = "contient %@";
 "This product" = "Ce produit";
@@ -240,7 +239,6 @@
 "Drag a recipe here from another day, or cook something you already know." = "Glissez une recette ici depuis un autre jour, ou cuisinez quelque chose que vous connaissez.";
 "Getting this week ready" = "On prépare la semaine";
 "Nothing planned" = "Rien de prévu";
-"Try 7 days free" = "Essayer 7 jours gratuits";
 "What does your child avoid?" = "Que doit éviter votre enfant ?";
 "Offline" = "Hors ligne";
 "Check the pantry" = "Vérifier le garde-manger";
@@ -292,7 +290,6 @@
 "Last week stays open, and everything you save stays yours — all adapted to %@" = "La semaine passée reste ouverte, et tout ce que vous enregistrez vous reste — adapté à %@";
 "Last week stays open" = "La semaine passée reste ouverte";
 "Fourteen new recipes are open this week." = "Quatorze nouvelles recettes sont ouvertes cette semaine.";
-"Fourteen new recipes for %@ this week." = "Quatorze nouvelles recettes pour %@ cette semaine.";
 "Check the label" = "Vérifiez l’étiquette";
 "Tap to read" = "À lire";
 "This recipe has moved on" = "Cette recette n’est plus là";
@@ -378,17 +375,11 @@
 "Yearly" = "Annuel";
 "Monthly" = "Mensuel";
 "Weekly" = "Hebdomadaire";
-"%@ a year" = "%@ par année";
-"%@ a month" = "%@ par mois";
-"%@ a week" = "%@ par semaine";
 "Best value" = "Meilleur prix";
-"Start %lld days free" = "Commencer %lld jours gratuits";
 "%@, charged to your Apple account. Renews automatically unless cancelled at least 24 hours before the period ends." = "%@, facturé à votre compte Apple. Se renouvelle automatiquement sauf annulation au moins 24 heures avant la fin de la période.";
-"Then %@, charged to your Apple account. Renews automatically unless cancelled at least 24 hours before the period ends." = "Puis %@, facturé à votre compte Apple. Se renouvelle automatiquement sauf annulation au moins 24 heures avant la fin de la période.";
 "Not now — keep the free week" = "Pas maintenant — garder la semaine gratuite";
 "Subscriptions aren’t available right now." = "Les abonnements ne sont pas disponibles pour l’instant.";
 "The App Store didn’t answer. Check your connection, then try again." = "L’App Store n’a pas répondu. Vérifiez votre connexion, puis réessayez.";
-"%lld days free, then %@/%@" = "%lld jours gratuits, puis %@/%@";
 "%@’s buddy" = "Le compagnon de %@";
 "Hi %@! I’ll be on your recipes." = "Salut %@ ! Je serai sur tes recettes.";
 "Try them all on. Premium keeps the one you pick." = "Essayez-les tous. Premium garde celui que vous choisissez.";
@@ -529,3 +520,12 @@
 "In this step" = "Dans cette étape";
 "of %lld min" = "sur %lld min";
 "%lld min timer" = "Minuterie de %lld min";
+"Nothing to avoid listed" = "Rien à éviter dans la liste";
+"Check the label of every package you buy: makers change their recipes." = "Vérifiez l’étiquette de chaque produit acheté : les fabricants changent leurs recettes.";
+"per year" = "par année";
+"per month" = "par mois";
+"per week" = "par semaine";
+"%1$lld days free, then %2$@, charged to your Apple account. Renews automatically unless cancelled at least 24 hours before the period ends." = "%1$lld jours gratuits, puis %2$@, facturé à votre compte Apple. Se renouvelle automatiquement sauf annulation au moins 24 heures avant la fin de la période.";
+"%1$@/%2$@ after %3$lld days free" = "%1$@/%2$@ après %3$lld jours gratuits";
+"Deleting the account does not cancel the subscription: Apple bills it until you cancel it." = "Supprimer le compte n’annule pas l’abonnement : Apple le facture jusqu’à ce que vous l’annuliez.";
+"Write to us" = "Nous écrire";
