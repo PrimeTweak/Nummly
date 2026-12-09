@@ -1,6 +1,8 @@
 /* The photo review page, served on this Mac only: each new photo beside the
- * one in the app, to use or to keep, and every past generation to bring
- * back. Done publishes the choices and stops the page. */
+ * one in the app, to use or to keep; each photo the automatic check alone
+ * put in the app, to confirm or redo; and every past generation to bring
+ * back. No photo reaches the app without a choice made here. Done publishes
+ * the choices and stops the page. */
 "use strict";
 const fs = require("fs");
 const http = require("http");
@@ -25,21 +27,32 @@ function loadCorpus() {
 const corpus = loadCorpus();
 const byId = {};
 corpus.forEach(function (r) { byId[r.id] = r; });
+const data = { catalogue: read("data/ingredients.json") };
 let changed = 0;
+let confirmed = 0;
 
 /* Read at every request: a photo run may be writing while the page is open. */
 function readManifest() {
   return JSON.parse(fs.readFileSync(MANIFEST, "utf8"));
 }
 
-/* What the page shows of one generation. */
+/* What the page shows of one generation: how it was made, and what the
+ * publication rule says of it, so a doubt is read before the photo is. */
 function view(id, record) {
   const recipe = byId[id];
+  const rule = Images.publishable(Object.assign({ file: "x" }, record), recipe, data,
+                                  { imagesFolder: false, approvedBeforeReview: new Set(["x"]) });
   return {
     generation: record.generation, status: record.status, reason: record.reason || null,
     label: record.label || History.FIRST_LABEL, at: record.at || null,
+    model: record.model ? record.model.name : null, seed: record.seed === undefined ? null : record.seed,
     width: record.width || null, verification: record.verification || null,
-    errors: record.errors || null,
+    errors: record.errors || (rule.ok ? null : rule.errors),
+    /* Doubts about what the photo shows come first; what every older photo
+     * shares (no recorded model) is a note, so it does not bury them. */
+    flags: rule.flags.filter(function (f) { return !/^approved by the automatic check|model was not recorded/.test(f); }),
+    notes: rule.flags.filter(function (f) { return /model was not recorded/.test(f); }),
+    human: Images.isHumanReview(record.reviewedBy),
     current: !!recipe && record.fingerprint === Images.fingerprint(recipe),
     url: "/history/" + encodeURIComponent(id) + "/" + record.generation
   };
@@ -55,14 +68,18 @@ function item(ledger, manifest, id) {
     waiting: (function () { const w = History.waiting(ledger, id); return w ? view(id, w) : null; })(),
     history: records.map(function (r) { return view(id, r); }),
     redo: ledger.redo.indexOf(id) >= 0,
-    older: !!manifest[id] && History.labelOf(manifest[id]) !== History.currentLabel()
+    older: !!manifest[id] && History.isOlder(manifest[id]),
+    /* In the app on the word of the automatic check alone. */
+    unconfirmed: !!manifest[id] && !Images.isHumanReview(manifest[id].reviewedBy)
   };
 }
 
 function state() {
   const ledger = History.load(), manifest = readManifest();
   const ids = Object.keys(ledger.recipes).filter(function (id) { return byId[id]; });
-  return { label: History.currentLabel(), changed: changed, folder: History.DIR,
+  const model = History.currentModel();
+  return { label: History.currentLabel(), model: model && model.name ? model : null,
+           changed: changed, confirmed: confirmed, folder: History.DIR,
            items: ids.map(function (id) { return item(ledger, manifest, id); }) };
 }
 
@@ -91,6 +108,15 @@ function apply(ledger, manifest, id, generation, action) {
       History.promote(ledger, manifest, id, generation);
       fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + "\n");
       changed++;
+      break;
+    case "confirm":
+      if (!manifest[id] || manifest[id].fingerprint !== Images.fingerprint(byId[id])) {
+        throw new Error("this photo was made for other ingredients: Redo instead");
+      }
+      if (History.confirm(ledger, manifest, id)) {
+        fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + "\n");
+        confirmed++;
+      }
       break;
     case "keep":
       History.decline(ledger, id, generation);
@@ -156,14 +182,14 @@ const server = http.createServer(async function (req, res) {
     }
     if (req.method === "POST" && url.pathname === "/api/done") {
       let published = false;
-      if (changed) {
+      if (changed || confirmed) {
         execFileSync(process.execPath, [path.join(__dirname, "publish.js")], { stdio: "inherit" });
         published = true;
       }
       console.log(published
-        ? "  " + changed + " photo(s) changed in the app. What is left: push in GitHub Desktop."
-        : "  No photo changed in the app: nothing to push.");
-      json(res, 200, { published: published, changed: changed });
+        ? "  " + changed + " photo(s) changed in the app, " + confirmed + " confirmed. What is left: push in GitHub Desktop."
+        : "  No photo changed or confirmed: nothing to push.");
+      json(res, 200, { published: published, changed: changed, confirmed: confirmed });
       setTimeout(function () { server.close(); process.exit(0); }, 300);
       return;
     }

@@ -590,7 +590,7 @@ struct AboutScreen: View {
                 notice("shield.lefthalf.filled", Tone.brandFill, "Safety",
                        Settings.medicalDisclaimer + "\n\n" + String(localized: "Signs of a severe reaction: call 911."))
                 notice("photo.fill", Tone.swapFill, "Photos", String(localized:
-                    "Illustrations, sometimes made with AI. The ingredients, the quantities and the verdict come from the recipe, never from a photo."))
+                    "Each recipe photo is either AI-generated or a real photo. Either way, the ingredients, the quantities and the verdict come from the recipe, never from a photo."))
                 notice("lock.fill", Tone.yesFill, "Your data", String(localized:
                     "Profiles stay on this phone. An age band travels with a rating or Top rated; a scanned barcode, only to find the product."))
                 notice("doc.text.fill", Tone.greyFill, "Licences", String(localized:

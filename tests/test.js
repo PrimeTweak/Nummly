@@ -1042,10 +1042,14 @@ test("gaps: a truncated corpus opens a visible gap", () => {
 
 /* --- A : publication --- */
 
-test("publishing: every recipe has a card and a body, and nothing else", () => {
+test("publishing: every recipe with a chosen photo has a card and a body, the others none", () => {
   const r = Publisher.publish();
-  assert.equal(r.catalogue.length, fullCorpus.length, "one card per recipe");
-  assert.equal(Object.keys(r.bodies).length, fullCorpus.length, "one body per recipe");
+  const ids = new Set(r.catalogue.map((c) => c.id));
+  assert.equal(r.catalogue.length + r.photos.heldBack.length, fullCorpus.length,
+               "every recipe is either published or held back");
+  assert.equal(Object.keys(r.bodies).length, r.catalogue.length, "one body per card, and nothing else");
+  r.photos.heldBack.forEach((id) => assert(!ids.has(id) && !r.bodies[id], id + " is held back yet published"));
+  r.catalogue.forEach((c) => assert(c.image && c.thumb, c.id + " is in the app without its photo"));
   assert.equal(r.unknownCategory.length, 0, "neither Meal nor Snack: " + r.unknownCategory);
 });
 
@@ -2159,13 +2163,29 @@ test("photos: every published card ships with a thumbnail, and both files answer
   });
 });
 
-test("photos: a thumbnail is a valid PNG under 500 px on its long side", () => {
+test("photos: a thumbnail is a JPEG under 500 px on its long side", () => {
+  const ImageEngines = require(path.join(__dirname, "..", "generation", "image-engines.js"));
+  const sizeOf = (f) => ImageEngines.imageSize(fs.readFileSync(path.join(__dirname, "..", f)));
   const cat = read("../dist/catalogue.json").filter((c) => c.thumb);
   cat.forEach((c) => {
     const b = fs.readFileSync(path.join(__dirname, "..", c.thumb));
-    assert.equal(b.readUInt32BE(0), 0x89504e47, c.id + ": not a PNG");
-    const w = b.readUInt32BE(16), h = b.readUInt32BE(20);
-    assert(Math.max(w, h) <= 480, c.id + ": thumbnail is " + w + "x" + h);
+    assert(b[0] === 0xff && b[1] === 0xd8, c.id + ": not a JPEG");
+    const s = sizeOf(c.thumb);
+    assert(s && Math.max(s.width, s.height) <= 480, c.id + ": thumbnail is " + JSON.stringify(s));
+  });
+});
+
+test("photos: the app downloads a light JPEG of full width, never the master PNG", () => {
+  const ImageEngines = require(path.join(__dirname, "..", "generation", "image-engines.js"));
+  const manifest = readRoot("generation/images/manifest.json");
+  read("../dist/catalogue.json").filter((c) => c.image).forEach((c) => {
+    assert(/^images\/web\/.+\.jpg$/.test(c.image), c.id + ": the app would download " + c.image);
+    const b = fs.readFileSync(path.join(__dirname, "..", c.image));
+    assert(b[0] === 0xff && b[1] === 0xd8, c.id + ": not a JPEG");
+    assert(b.length < 700 * 1024, c.id + ": " + Math.round(b.length / 1024) + " KB is too heavy for a phone");
+    const s = ImageEngines.imageSize(b);
+    assert(s && s.width >= Images.MIN_WIDTH, c.id + ": " + JSON.stringify(s) + " is narrower than the screen");
+    assert(fs.existsSync(path.join(__dirname, "..", manifest[c.id].file)), c.id + ": the master PNG must stay");
   });
 });
 
@@ -3189,7 +3209,7 @@ test("photos: a new generation waits, replaces the one in the app, and the old o
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "nummly-history-"));
   fs.mkdirSync(path.join(tmp, "generation"), { recursive: true });
   fs.mkdirSync(path.join(tmp, "images", "thumbs"), { recursive: true });
-  ["photo-history.js", "images.js"].forEach(function (f) {
+  ["photo-history.js", "images.js", "image-models.js"].forEach(function (f) {
     fs.copyFileSync(path.join(__dirname, "..", "generation", f), path.join(tmp, "generation", f));
   });
   const home = process.env.HOME;
@@ -3224,6 +3244,9 @@ test("photos: a new generation waits, replaces the one in the app, and the old o
   H.promote(ledger, manifest, "soup", 2);
   assert.equal(manifest.soup.file, "images/soup-bbb-g2.png");
   assert.equal(manifest.soup.generation, 2);
+  assert.equal(manifest.soup.reviewedBy, "photo review page", "a photo in the app was chosen by a person");
+  assert(manifest.soup.reviewedAt, "and when");
+  assert.equal(manifest.soup.engine, "drawthings", "how it was made travels with it");
   assert.equal(fs.readFileSync(path.join(tmp, manifest.soup.file), "utf8"), "two");
   assert(!fs.existsSync(path.join(tmp, "images", "soup-aaa.png")), "the replaced file leaves images/");
   assert(!fs.existsSync(path.join(tmp, "images", "thumbs", "soup-aaa.png")), "and its thumbnail with it");
@@ -3239,7 +3262,279 @@ test("photos: a new generation waits, replaces the one in the app, and the old o
   assert.deepEqual(ledger.redo, ["soup"]);
   H.save(ledger);
   assert.deepEqual(H.load().redo, ["soup"], "the ledger survives a reload");
+
+  /* A photo the automatic check alone put in the app, confirmed by a person. */
+  fs.writeFileSync(path.join(tmp, "images", "stew-ccc.png"), "stew");
+  const older = { stew: { file: "images/stew-ccc.png", fingerprint: "ccc", width: 1408,
+                          reviewedBy: "automatic check (anthropic)", verification: { engine: "anthropic" } } };
+  assert.equal(H.confirm(ledger, older, "stew"), true);
+  assert.equal(older.stew.reviewedBy, "photo review page");
+  assert.equal(H.records(ledger, "stew")[0].reviewedBy, "photo review page", "the history says so too");
+  assert.equal(H.confirm(ledger, older, "stew"), false, "confirming twice changes nothing");
+  assert.throws(function () { H.confirm(ledger, older, "none"); }, /no photo in the app/);
   fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+/* --- Photos: no photo reaches the app without a person, a cleared model,
+ * and ingredients it is true to. --- */
+const ImageModels = require(path.join(__dirname, "..", "generation", "image-models.js"));
+const photoEntry = function (r, extra) {
+  return Object.assign({ file: "images/x.png", fingerprint: Images.fingerprint(r), width: 1408,
+    ingredients: r.ingredients.map((u) => u.id),
+    model: { id: "flux-1-schnell", name: "FLUX.1 [schnell]", raw: "flux_1_schnell_q5p.ckpt" },
+    reviewedBy: "photo review page",
+    verification: { engine: "anthropic", recognized: 3, expected: 5, warnings: [] } }, extra || {});
+};
+
+test("photos: no photo reaches the app without a person choosing it, a first photo included", () => {
+  const r = byId["fluffy-pancakes"];
+  const chosen = Images.publishable(photoEntry(r), r, data, { imagesFolder: false, approvedBeforeReview: new Set() });
+  assert.equal(chosen.ok, true, chosen.errors.join(" / "));
+  const automatic = photoEntry(r, { reviewedBy: "automatic check (anthropic)" });
+  const alone = Images.publishable(automatic, r, data, { imagesFolder: false, approvedBeforeReview: new Set() });
+  assert.equal(alone.ok, false, "the automatic check alone never publishes");
+  assert(alone.errors.some((e) => /a person must choose it/.test(e)));
+  const listed = Images.publishable(automatic, r, data, { imagesFolder: false, approvedBeforeReview: new Set(["images/x.png"]) });
+  assert.equal(listed.ok, true, "a photo of the closed list stays in the app");
+  assert(listed.flags.some((f) => /before a person had to choose/.test(f)), "and waits under To confirm");
+  const unseen = Images.publishable(photoEntry(r, { verification: { engine: "absent", recognized: 2 } }), r, data,
+                                    { imagesFolder: false });
+  assert.equal(unseen.ok, false, "a photo the vision never checked is refused, even one a person chose");
+  const narrow = Images.publishable(photoEntry(r, { width: 1216 }), r, data, { imagesFolder: false });
+  assert.equal(narrow.ok, false);
+  const placeholder = Images.publishable(photoEntry(r, { engine: "simulated" }), r, data, { imagesFolder: false });
+  assert.equal(placeholder.ok, false);
+  const gone = Images.publishable(photoEntry(r, { file: "images/does-not-exist.png" }), r, data);
+  assert(gone.errors.some((e) => /not found on disk/.test(e)), "the disk is the truth, not the manifest");
+});
+
+test("photos: the closed list of photos approved before human review never grows", () => {
+  const list = readRoot("generation/images/approved-before-review.json").files;
+  assert(list.length <= 210, "the list only shrinks: " + list.length + " files");
+  assert.equal(new Set(list).size, list.length, "no file twice");
+});
+
+test("photos: only a model whose licence allows a paid app makes photos", () => {
+  ["flux_1_schnell_q5p.ckpt", "FLUX.1 [schnell] (8-bit)", "flux_2_klein_4b_q8p.ckpt", "FLUX.2 [klein] 4B",
+   "z_image_turbo_1.0_q8p.ckpt", "Qwen Image 2512", "qwen_image_edit_2511_q8p.ckpt", "gpt-image-1"]
+    .forEach((m) => assert.equal(ImageModels.check(m).allowed, true, m + " must be allowed"));
+  ["flux_1_dev_q8p.ckpt", "FLUX.1 Krea [dev]", "flux_1_krea_dev_q8p.ckpt", "flux_2_klein_9b_q8p.ckpt",
+   "FLUX.2 [dev]", "realvisxl_v5.safetensors", "", "simulated"]
+    .forEach((m) => assert.equal(ImageModels.check(m).allowed, false, JSON.stringify(m) + " must be refused"));
+  const r = byId["fluffy-pancakes"];
+  const dev = Images.publishable(photoEntry(r, { model: { raw: "flux_1_dev_q8p.ckpt" } }), r, data, { imagesFolder: false });
+  assert.equal(dev.ok, false, "a published photo is checked again, not only at the draw");
+  const unknown = Images.publishable(photoEntry(r, { model: undefined }), r, data, { imagesFolder: false });
+  assert(unknown.flags.some((f) => /model was not recorded/.test(f)), "a photo of an unrecorded model is flagged");
+});
+
+test("photos: Draw Things' model is read under any key its versions use", () => {
+  const ImageEngines = require(path.join(__dirname, "..", "generation", "image-engines.js"));
+  assert.equal(ImageEngines.modelOf({ model: "flux_2_klein_4b_q8p.ckpt" }), "flux_2_klein_4b_q8p.ckpt");
+  assert.equal(ImageEngines.modelOf({ sd_model_checkpoint: "z_image_turbo_1.0_q8p.ckpt" }), "z_image_turbo_1.0_q8p.ckpt");
+  assert.equal(ImageEngines.modelOf({}), "");
+  assert.equal(ImageEngines.modelOf(null), "");
+});
+
+test("photos: a photo made for other ingredients stays only if it cannot show a dropped allergen", () => {
+  const r = byId["fluffy-pancakes"];
+  const withButter = photoEntry(r, { fingerprint: "000000000000",
+    ingredients: r.ingredients.map((u) => u.id).filter((id) => id !== "cow_milk").concat(["butter"]) });
+  const withoutMilk = JSON.parse(JSON.stringify(r));
+  withoutMilk.ingredients = withoutMilk.ingredients.filter((u) => u.id !== "cow_milk");
+  const v = Images.publishable(withButter, withoutMilk, data, { imagesFolder: false });
+  assert.equal(v.ok, false, "the old photo may show butter, and the recipe no longer holds milk");
+  assert(v.errors.some((e) => /milk/.test(e)), v.errors.join(" / "));
+
+  const harmless = photoEntry(r, { fingerprint: "000000000000",
+    ingredients: r.ingredients.map((u) => u.id).concat(["cinnamon"]) });
+  const kept = Images.publishable(harmless, r, data, { imagesFolder: false });
+  assert.equal(kept.ok, true, "a dropped spice changes nothing the eye would trust: " + kept.errors.join(" / "));
+  assert(kept.flags.some((f) => /a new photo is due/.test(f)));
+
+  const unknown = Images.publishable(photoEntry(r, { fingerprint: "000000000000", ingredients: undefined }), r, data,
+                                     { imagesFolder: false });
+  assert.equal(unknown.ok, false, "without the list it was made for, a stale photo is refused");
+});
+
+test("photos: every photo in the published catalogue passes the publication rule", () => {
+  const manifest = readRoot("generation/images/manifest.json");
+  const recipes = Object.fromEntries(fullCorpus.map((r) => [r.id, r]));
+  readRoot("dist/catalogue.json").filter((c) => c.image).forEach((c) => {
+    const v = Images.publishable(manifest[c.id], recipes[c.id], data);
+    assert.equal(v.ok, true, c.id + ": " + v.errors.join(" / "));
+    assert.equal(Images.appFilesOf(manifest[c.id].file).image, c.image,
+                 c.id + ": the catalogue shows another photo than the manifest");
+  });
+});
+
+test("photos: a recipe without a chosen photo stays out of the app — card, body and free list", () => {
+  const Publish = require(path.join(__dirname, "..", "tools", "publish.js"));
+  const manifest = readRoot("generation/images/manifest.json");
+  const pancakes = byId["fluffy-pancakes"], soup = byId["squash-and-coconut-soup"];
+  const bare = seedRecipes.find((r) => r.id !== pancakes.id && r.id !== soup.id);
+  const out = Publish.publish({ corpus: [pancakes, soup, bare],
+    publishing: { free: [pancakes.id, soup.id] },
+    images: { [pancakes.id]: manifest[pancakes.id],
+              [soup.id]: photoEntry(soup, { reviewedBy: "automatic check (anthropic)" }) },
+    approvedBeforeReview: Images.approvedBeforeReview() });
+  assert.deepEqual(out.catalogue.map((c) => c.id), [pancakes.id], "only the recipe with a chosen photo is in the app");
+  assert.deepEqual(Object.keys(out.bodies), [pancakes.id], "a held-back recipe has no body to download");
+  assert.deepEqual(out.photos.heldBack.sort(), [soup.id, bare.id].sort());
+  assert(/a person must choose it/.test(out.photos.refused[0].errors.join(" ")), "the refusal says why");
+  assert.deepEqual(out.photos.none, [bare.id]);
+  assert.deepEqual(out.manifest.free, [pancakes.id], "a held-back free recipe leaves the free list");
+  assert.deepEqual(out.photos.freeHeldBack, [soup.id]);
+});
+
+test("photos: a recipe with no photo is never stuck — a turned-down first photo gets another try", () => {
+  const Cycle = require(path.join(__dirname, "..", "tools", "cycle.js"));
+  const Redo = require(path.join(__dirname, "..", "tools", "photos-redo.js"));
+  const ledger = { recipes: { soup: [{ generation: 1, status: "rejected", fingerprint: "aaa" }],
+                              stew: [{ generation: 1, status: "waiting", fingerprint: "bbb" }],
+                              pie:  [{ generation: 2, status: "rejected", fingerprint: "ccc" }] },
+                   redo: ["soup"] };
+  assert.equal(Cycle.alreadyDecided({ id: "soup", state: "missing", fingerprint: "aaa" }, ledger), false,
+               "held back for lack of a photo: photographed again");
+  assert.equal(Cycle.alreadyDecided({ id: "stew", state: "missing", fingerprint: "bbb" }, ledger), true,
+               "a photo already waits: not twice");
+  assert.equal(Cycle.alreadyDecided({ id: "pie", state: "stale", fingerprint: "ccc" }, ledger), true,
+               "a recipe that keeps its photo in the app is settled by a refusal");
+  assert.deepEqual(Redo.queue(ledger, {}, [{ id: "soup" }]), ["soup"], "Redo works for a recipe with no photo too");
+});
+
+test("photos: the photo runs never put a photo in the app themselves", () => {
+  const src = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+  ["tools/cycle.js", "tools/photos-redo.js"].forEach((f) => {
+    assert(!/manifest\[[^\]]+\]\s*=/.test(src(f)), f + " writes a manifest entry");
+    assert(!/manifest\.json"\s*,/.test(src(f)), f + " writes the manifest file");
+  });
+  assert(!/recordLive/.test(src("generation/photo-history.js")), "no path publishes a photo straight away");
+});
+
+test("photos: the app and the terms say each photo is AI-generated or a real photo", () => {
+  const src = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+  const about = "Each recipe photo is either AI-generated or a real photo.";
+  assert(src("ios/App/App/Screens/SettingsSheet.swift").includes(about), "About says it");
+  assert(src("ios/App/App/Localization/en.lproj/Localizable.strings").includes(about));
+  assert(src("ios/App/App/Localization/fr.lproj/Localizable.strings")
+    .includes("Chaque photo de recette est soit générée par IA, soit une vraie photo."), "in French too");
+  const legal = src("server/legal-pages.js");
+  assert(legal.includes("either generated with artificial intelligence or a real"), "the terms, in English");
+  assert(legal.includes("soit générée par l'intelligence artificielle, soit"), "and in French");
+  assert(!/sometimes made with AI|some created or retouched/.test(src("ios/App/App/Screens/SettingsSheet.swift") + legal),
+         "the old wording is gone");
+});
+
+test("photos: every photo says whether it is AI-generated or real, and a real one needs no model", () => {
+  Object.entries(readRoot("generation/images/manifest.json")).forEach(([id, e]) => {
+    assert(e.origin === "ai" || e.origin === "real", id + ": origin " + e.origin);
+  });
+  const r = byId["fluffy-pancakes"];
+  const taken = Images.publishable(photoEntry(r, { origin: "real", model: undefined, engine: "camera" }), r, data,
+                                   { imagesFolder: false });
+  assert.equal(taken.ok, true, taken.errors.join(" / "));
+  assert(!taken.flags.some((f) => /model/.test(f)), "a real photo has no image model to clear");
+  assert.equal(Images.publishable(photoEntry(r, { origin: "stock" }), r, data, { imagesFolder: false }).ok, false);
+});
+
+test("publishing: losing a fifth of the app's recipes at once stops the publication", () => {
+  const ids = Array.from({ length: 10 }, (_, i) => "r" + i);
+  assert.equal(Publisher.shrinkProblem(ids, ids.slice(1)), null, "one recipe held back is normal");
+  assert(/2 of the 10 recipes/.test(Publisher.shrinkProblem(ids, ids.slice(2))), "two of ten is a fifth: it stops");
+  assert(/10 of the 10/.test(Publisher.shrinkProblem(ids, [])), "an empty catalogue never replaces a full one");
+  assert.equal(Publisher.shrinkProblem([], []), null, "a first publication has nothing to lose");
+});
+
+/* The vision check as it talks to the API, on a stand-in for fetch. */
+const apiAnswer = (status, body, headers) => ({
+  status: status, ok: status >= 200 && status < 300,
+  headers: { get: (k) => (headers || {})[k.toLowerCase()] || null },
+  json: async () => body
+});
+const withFetch = async (answers, fn) => {
+  const sent = [];
+  const saved = { fetch: global.fetch, key: process.env.ANTHROPIC_API_KEY, model: process.env.VISION_MODEL };
+  const delays = Vision.ENGINES.anthropic.retryDelays;
+  global.fetch = async (url, init) => { sent.push({ url: url, init: init }); return answers.shift(); };
+  process.env.ANTHROPIC_API_KEY = "test-key";
+  delete process.env.VISION_MODEL;
+  Vision.ENGINES.anthropic.retryDelays = [1, 1];
+  try { return await fn(sent); }
+  finally {
+    global.fetch = saved.fetch;
+    if (saved.key === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = saved.key;
+    if (saved.model !== undefined) process.env.VISION_MODEL = saved.model;
+    Vision.ENGINES.anthropic.retryDelays = delays;
+  }
+};
+const soupSeen = () => {
+  const r = byId["squash-and-coconut-soup"];
+  return JSON.stringify({ foods: r.ingredients.map((u) => data.catalogue[u.id].name), dish: "a bowl of soup",
+                          readable: true, uncertainties: [] });
+};
+
+test("vision: the check asks Opus 5.5 for a fixed JSON shape, with room to think first", async () => {
+  const r = byId["squash-and-coconut-soup"];
+  await withFetch([apiAnswer(200, { stop_reason: "end_turn",
+      content: [{ type: "thinking", thinking: "" }, { type: "text", text: soupSeen() }] })], async (sent) => {
+    const v = await Vision.verify(Buffer.from("x"), r, data, { engine: Vision.ENGINES.anthropic });
+    assert.equal(v.ok, true, (v.errors || []).join(" / "));
+    assert.equal(v.model, "claude-opus-5-5", "the photo records which model looked");
+    const body = JSON.parse(sent[0].init.body);
+    assert.equal(body.model, "claude-opus-5-5");
+    assert(body.max_tokens >= 8000, "the model thinks before it answers: " + body.max_tokens + " is too little");
+    assert.equal(body.output_config.format.type, "json_schema");
+    const schema = body.output_config.format.schema;
+    assert.equal(schema.additionalProperties, false);
+    assert.deepEqual(schema.required.slice().sort(), ["dish", "foods", "readable", "uncertainties"]);
+    assert(!("temperature" in body) && !("thinking" in body), "nothing the model refuses");
+    assert.equal(sent[0].init.headers["anthropic-version"], "2026-10-21");
+  });
+});
+
+test("vision: a refusal, a cut answer or an API error rejects the photo, never accepts it", async () => {
+  const r = byId["squash-and-coconut-soup"];
+  const cases = [
+    [apiAnswer(200, { stop_reason: "refusal", content: [] }), /declined/],
+    [apiAnswer(200, { stop_reason: "max_tokens", content: [{ type: "text", text: "{\"foods\": [" }] }), /cut short/],
+    [apiAnswer(400, { error: { message: "bad request" } }), /bad request/],
+    [apiAnswer(200, { stop_reason: "end_turn", content: [{ type: "thinking", thinking: "" }] }), /no text/]
+  ];
+  for (const [answer, why] of cases) {
+    await withFetch([answer], async () => {
+      const v = await Vision.verify(Buffer.from("x"), r, data, { engine: Vision.ENGINES.anthropic });
+      assert.equal(v.ok, false);
+      assert(why.test(v.errors.join(" ")), v.errors.join(" / "));
+    });
+  }
+});
+
+test("vision: an overloaded API is asked again, then the photo is rejected, not lost silently", async () => {
+  const r = byId["squash-and-coconut-soup"];
+  const ok = apiAnswer(200, { stop_reason: "end_turn", content: [{ type: "text", text: soupSeen() }] });
+  await withFetch([apiAnswer(529, { error: { message: "overloaded" } }), apiAnswer(429, {}, { "retry-after": "0" }), ok],
+    async (sent) => {
+      const v = await Vision.verify(Buffer.from("x"), r, data, { engine: Vision.ENGINES.anthropic });
+      assert.equal(v.ok, true, "the third try answers");
+      assert.equal(sent.length, 3);
+    });
+  const busy = () => apiAnswer(529, { error: { message: "overloaded" } });
+  await withFetch([busy(), busy(), busy()], async (sent) => {
+    const v = await Vision.verify(Buffer.from("x"), r, data, { engine: Vision.ENGINES.anthropic });
+    assert.equal(v.ok, false);
+    assert(/overloaded/.test(v.errors.join(" ")));
+    assert.equal(sent.length, 3, "two retries, then it stops");
+  });
+});
+
+test("photos: each draw has its own seed, the same every time for the same draw", () => {
+  const a = Images.seedFor("soup", "abc", 1, 1);
+  assert.equal(a, Images.seedFor("soup", "abc", 1, 1), "the same draw, the same seed");
+  const others = [Images.seedFor("soup", "abc", 1, 2), Images.seedFor("soup", "abc", 2, 1),
+                  Images.seedFor("soup", "abd", 1, 1), Images.seedFor("stew", "abc", 1, 1)];
+  others.forEach((s) => assert.notEqual(s, a, "another attempt, generation, ingredient set or recipe draws another image"));
+  [a].concat(others).forEach((s) => assert(Number.isInteger(s) && s >= 0 && s < 2147483647));
 });
 
 Promise.all(pending).then(function () { console.log("\n" + n + " tests."); });

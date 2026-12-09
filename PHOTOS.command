@@ -1,6 +1,8 @@
 #!/bin/bash
 # Double-click this. It generates every missing recipe photo; everything the
 # run needs is checked or asked for first, with a message that says what to do.
+# Every new photo waits for the review page: none reaches the app before a
+# person chooses it.
 cd "$(dirname "$0")"
 
 echo ""
@@ -149,14 +151,13 @@ echo ""
 
 node tools/cycle.js --images-only
 
-# Republishing writes the thumb field into the catalogue; publish.js makes
-# the thumbnails itself.
-node tools/publish.js | head -3
+# Republishing applies the photo rule and says what it refused; publish.js
+# makes the thumbnails itself.
+node tools/publish.js
 
 echo ""
-echo "  Done. Photos in images/, thumbnails in images/thumbs/,"
-echo "  catalogue republished."
-echo "  What is left: push in GitHub Desktop."
+echo "  Done. New photos wait on the review page: nothing reaches"
+echo "  the app until you choose it there."
 echo ""
 offer_review
 read -n 1 -p "  Press any key to close."

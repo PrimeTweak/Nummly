@@ -1,9 +1,24 @@
 #!/usr/bin/env node
-/* Checks Draw Things before a photo run: is it listening, which model is
- * selected, and how many images the run would make. */
+/* Checks Draw Things before a photo run: is it listening, is the selected
+ * model one whose licence allows a paid app, and how many images the run
+ * would make. */
 "use strict";
 
 const BASE = process.env.DRAWTHINGS_URL || "http://127.0.0.1:7860";
+
+/* Asks for the model's name when Draw Things does not give it. Enter keeps
+ * the one typed last time. No window to ask in: nothing is assumed. */
+function typed(previous) {
+  if (!process.stdin.isTTY) return Promise.resolve("");
+  const rl = require("readline").createInterface({ input: process.stdin, output: process.stdout });
+  console.log("");
+  console.log("  Draw Things does not say which model is selected.");
+  console.log("  Look at the Model menu at the top left of Draw Things,");
+  return new Promise(function (resolve) {
+    rl.question("  and type its name here" + (previous ? " (Enter keeps " + previous + ")" : "") + ": ",
+      function (answer) { rl.close(); resolve(answer.trim() || previous || ""); });
+  });
+}
 
 async function ask(route) {
   const controller = new AbortController();
@@ -48,22 +63,29 @@ async function ask(route) {
     process.exit(1);
   }
 
-  /* 2. Which model is selected? */
-  const model = String(status.model || status.sd_model_checkpoint ||
-                        status.sd_model || status.checkpoint || "");
-  if (!model) {
-    notes.push("the model is not exposed by this version of Draw Things");
+  /* 2. Which model is selected, and does its licence allow a paid app? */
+  const ImageModels = require("../generation/image-models.js");
+  const History = require("../generation/photo-history.js");
+  let raw = require("../generation/image-engines.js").modelOf(status);
+  let source = "read";
+  if (!raw) {
+    /* This version of Draw Things does not say: the person running the
+     * photos types it, and it is checked the same way. */
+    const previous = History.currentModel();
+    raw = await typed(previous && previous.source === "declared" ? previous.raw : "");
+    source = "declared";
+  }
+  const cleared = ImageModels.check(raw);
+  if (!cleared.allowed) {
+    problems.push(cleared.reason + ".\n" +
+      "      Only these models make photos for the app (their licence allows it):\n" +
+      ImageModels.names().map(function (n) { return "        " + n; }).join("\n") + "\n" +
+      "      In Draw Things, pick one in the Model menu at the top left.");
   } else {
-    const lower = model.toLowerCase();
-    if (lower.includes("raw")) {
-      problems.push(
-        "the selected model is \"" + model + "\".\n" +
-        "      Raw is the TRAINING checkpoint: 52 steps per image.\n" +
-        "      Krea recommends Turbo for generating — 8 steps, thirteen times\n" +
-        "      faster. Ten images would go from twenty hours to two.");
-    } else {
-      notes.push("model: " + model);
-    }
+    History.setModel({ id: cleared.id, name: cleared.name, licence: cleared.licence,
+                       raw: raw, source: source });
+    notes.push("model: " + cleared.name + " (" + cleared.licence + ")" +
+               (source === "declared" ? ", as typed" : ""));
   }
 
   /* 3. How many images would run, and what does that cost? */

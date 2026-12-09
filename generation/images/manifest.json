@@ -1,6 +1,7 @@
 {
   "banana-oat-muffins": {
     "file": "images/banana-oat-muffins-afa858dedf07.png",
+    "origin": "ai",
     "fingerprint": "afa858dedf07",
     "width": 1408,
     "height": 1408,
@@ -19,10 +20,21 @@
         "only one ingredient recognised out of 8 — normal for a baked dish, the dish itself was identified",
         "the vision hesitates on: possible banana or spice inside batter (not visible, only inferred from color)"
       ]
-    }
+    },
+    "ingredients": [
+      "mashed_banana",
+      "wheat_flour",
+      "rolled_oats",
+      "egg",
+      "cow_milk",
+      "canola_oil",
+      "baking_powder",
+      "cinnamon"
+    ]
   },
   "fluffy-pancakes": {
     "file": "images/fluffy-pancakes-3f38cb47e869.png",
+    "origin": "ai",
     "fingerprint": "3f38cb47e869",
     "width": 1408,
     "height": 1408,
@@ -40,10 +52,18 @@
         "no raw ingredient visible — normal for a cooked dish, the dish itself was identified",
         "the vision hesitates on: possible whole wheat or buckwheat flour based on color and texture"
       ]
-    }
+    },
+    "ingredients": [
+      "wheat_flour",
+      "cow_milk",
+      "egg",
+      "canola_oil",
+      "baking_powder"
+    ]
   },
   "date-energy-bites": {
     "file": "images/date-energy-bites-ac096890077d.png",
+    "origin": "ai",
     "fingerprint": "ac096890077d",
     "width": 1408,
     "height": 1408,
@@ -65,10 +85,18 @@
       "warnings": [
         "the vision hesitates on: raisin or dried cranberry, peanut butter or almond butter, flaxseed or sesame seed"
       ]
-    }
+    },
+    "ingredients": [
+      "dates",
+      "peanut_butter",
+      "rolled_oats",
+      "chia_seeds",
+      "vanilla"
+    ]
   },
   "mac-and-cheese-with-hidden-squash": {
     "file": "images/mac-and-cheese-with-hidden-squash-469210f77621.png",
+    "origin": "ai",
     "fingerprint": "469210f77621",
     "width": 1408,
     "height": 1408,
@@ -88,10 +116,20 @@
       "warnings": [
         "the vision hesitates on: butternut squash or sweet potato, type of cheese (cheddar or colby)"
       ]
-    }
+    },
+    "ingredients": [
+      "wheat_pasta",
+      "cheddar",
+      "cow_milk",
+      "butternut_squash",
+      "butter",
+      "wheat_flour",
+      "salt"
+    ]
   },
   "turkey-and-apple-meatballs": {
     "file": "images/turkey-and-apple-meatballs-b391f838a623.png",
+    "origin": "ai",
     "fingerprint": "b391f838a623",
     "width": 1408,
     "height": 1408,
@@ -110,10 +148,20 @@
       "warnings": [
         "the vision hesitates on: type of meat (pork, veal, turkey?), possible onion or herb inside meatballs, fruits in background tray (apple, tomato?)"
       ]
-    }
+    },
+    "ingredients": [
+      "ground_turkey",
+      "apple",
+      "egg",
+      "breadcrumbs",
+      "dijon_mustard",
+      "garlic",
+      "salt"
+    ]
   },
   "vanilla-rice-pudding": {
     "file": "images/vanilla-rice-pudding-e61848422858.png",
+    "origin": "ai",
     "fingerprint": "e61848422858",
     "width": 1408,
     "height": 1408,
@@ -131,10 +179,18 @@
       "warnings": [
         "the vision hesitates on: rice pudding vs plain cooked rice, possible sugar or cream mixed in"
       ]
-    }
+    },
+    "ingredients": [
+      "rice",
+      "cow_milk",
+      "maple_syrup",
+      "vanilla",
+      "cinnamon"
+    ]
   },
   "mango-banana-smoothie": {
     "file": "images/mango-banana-smoothie-457ae7636f2c.png",
+    "origin": "ai",
     "fingerprint": "457ae7636f2c",
     "width": 1408,
     "height": 1408,
@@ -154,10 +210,18 @@
       "warnings": [
         "the vision hesitates on: exact fruits blended are uncertain, could contain yogurt, could contain pineapple"
       ]
-    }
+    },
+    "ingredients": [
+      "mango",
+      "banana",
+      "plain_yogurt",
+      "cow_milk",
+      "chia_seeds"
+    ]
   },
   "chewy-granola-bars": {
     "file": "images/chewy-granola-bars-f996855da0de.png",
+    "origin": "ai",
     "fingerprint": "f996855da0de",
     "width": 1408,
     "height": 1408,
@@ -177,10 +241,20 @@
       "warnings": [
         "the vision hesitates on: dried cranberry or dried cherry (small red-orange pieces), binding agent unclear: honey, peanut butter, or syrup"
       ]
-    }
+    },
+    "ingredients": [
+      "rolled_oats",
+      "peanut_butter",
+      "honey",
+      "raisins",
+      "walnuts",
+      "canola_oil",
+      "cinnamon"
+    ]
   },
   "vanilla-chia-pudding": {
     "file": "images/vanilla-chia-pudding-2b8f2630f91b.png",
+    "origin": "ai",
     "fingerprint": "2b8f2630f91b",
     "width": 1408,
     "height": 1408,
@@ -199,10 +273,18 @@
       "warnings": [
         "the vision hesitates on: the liquid base could be dairy milk, plant-based milk, or yogurt"
       ]
-    }
+    },
+    "ingredients": [
+      "chia_seeds",
+      "cow_milk",
+      "maple_syrup",
+      "vanilla",
+      "blueberries"
+    ]
   },
   "yogurt-dip-with-vegetable-sticks": {
     "file": "images/yogurt-dip-with-vegetable-sticks-a8e08ac6f465.png",
+    "origin": "ai",
     "fingerprint": "a8e08ac6f465",
     "width": 1408,
     "height": 1408,
@@ -222,10 +304,18 @@
       "warnings": [
         "the vision hesitates on: the dip could be tzatziki, ranch, or sour cream-based, the herb mixed into the dip is not clearly identifiable"
       ]
-    }
+    },
+    "ingredients": [
+      "greek_yogurt",
+      "cucumber",
+      "lemon_juice",
+      "garlic",
+      "raw_carrot"
+    ]
   },
   "banana-bread": {
     "file": "images/banana-bread-6927dd39a965.png",
+    "origin": "ai",
     "fingerprint": "6927dd39a965",
     "width": 1408,
     "height": 1408,
@@ -244,10 +334,21 @@
       "warnings": [
         "the vision hesitates on: walnut, cream cheese"
       ]
-    }
+    },
+    "ingredients": [
+      "mashed_banana",
+      "wheat_flour",
+      "egg",
+      "butter",
+      "sugar",
+      "baking_powder",
+      "baking_soda",
+      "vanilla"
+    ]
   },
   "lentil-shepherds-pie": {
     "file": "images/lentil-shepherds-pie-3b9b83f06c66.png",
+    "origin": "ai",
     "fingerprint": "3b9b83f06c66",
     "width": 1408,
     "height": 1408,
@@ -267,10 +368,21 @@
       "warnings": [
         "the vision hesitates on: onion, turnip"
       ]
-    }
+    },
+    "ingredients": [
+      "lentils",
+      "potato",
+      "carrot",
+      "onion",
+      "green_peas",
+      "tomato_paste",
+      "olive_oil",
+      "vegetable_broth"
+    ]
   },
   "creamy-shrimp-and-pea-risotto": {
     "file": "images/creamy-shrimp-and-pea-risotto-e99de6a80299.png",
+    "origin": "ai",
     "fingerprint": "e99de6a80299",
     "width": 1408,
     "height": 1408,
@@ -290,10 +402,21 @@
       "warnings": [
         "the vision hesitates on: the rice could be arborio risotto-style or regular long-grain rice, possible butter or oil not distinctly visible"
       ]
-    }
+    },
+    "ingredients": [
+      "rice",
+      "shrimp",
+      "green_peas",
+      "onion",
+      "garlic",
+      "unsalted_broth",
+      "olive_oil",
+      "parmesan"
+    ]
   },
   "soft-apricot-granola": {
     "file": "images/soft-apricot-granola-0edfd222ff92.png",
+    "origin": "ai",
     "fingerprint": "0edfd222ff92",
     "width": 1408,
     "height": 1408,
@@ -312,10 +435,19 @@
       "warnings": [
         "the vision hesitates on: some darker pieces could be dried cranberry rather than raisin"
       ]
-    }
+    },
+    "ingredients": [
+      "rolled_oats",
+      "dried_apricots",
+      "maple_syrup",
+      "canola_oil",
+      "ground_flaxseed",
+      "cinnamon"
+    ]
   },
   "mild-chicken-quesadillas": {
     "file": "images/mild-chicken-quesadillas-481a1a79575f.png",
+    "origin": "ai",
     "fingerprint": "481a1a79575f",
     "width": 1408,
     "height": 1408,
@@ -337,10 +469,18 @@
       "warnings": [
         "the vision hesitates on: the protein could be pork rather than chicken, yellow bell pepper or onion"
       ]
-    }
+    },
+    "ingredients": [
+      "flour_tortillas",
+      "chicken",
+      "cheddar",
+      "bell_pepper",
+      "canola_oil"
+    ]
   },
   "tomato-alphabet-soup": {
     "file": "images/tomato-alphabet-soup-81c7913f347a.png",
+    "origin": "ai",
     "fingerprint": "81c7913f347a",
     "width": 1408,
     "height": 1408,
@@ -360,10 +500,20 @@
       "warnings": [
         "the vision hesitates on: celery, diced tomato vs crushed tomato, other small pasta shape"
       ]
-    }
+    },
+    "ingredients": [
+      "wheat_pasta",
+      "crushed_tomatoes",
+      "carrot",
+      "onion",
+      "unsalted_broth",
+      "olive_oil",
+      "basil"
+    ]
   },
   "carrot-and-maple-muffins": {
     "file": "images/carrot-and-maple-muffins-3cfe324cd690.png",
+    "origin": "ai",
     "fingerprint": "3cfe324cd690",
     "width": 1408,
     "height": 1408,
@@ -382,10 +532,21 @@
       "warnings": [
         "the vision hesitates on: walnut, cinnamon, oat, whole wheat flour, raisin"
       ]
-    }
+    },
+    "ingredients": [
+      "wheat_flour",
+      "carrot",
+      "egg",
+      "applesauce",
+      "canola_oil",
+      "maple_syrup",
+      "baking_powder",
+      "cinnamon"
+    ]
   },
   "apple-and-date-cinnamon-sauce": {
     "file": "images/apple-and-date-cinnamon-sauce-cda50745aea1.png",
+    "origin": "ai",
     "fingerprint": "cda50745aea1",
     "width": 1408,
     "height": 1408,
@@ -406,10 +567,18 @@
       "warnings": [
         "the vision hesitates on: kidney bean or date (the dark oval pieces could be medjool dates or cooked kidney beans), the brown sauce could be caramel, apple butter, or a spiced syrup, cinnamon is inferred from color but not confirmed"
       ]
-    }
+    },
+    "ingredients": [
+      "apple",
+      "dates",
+      "water",
+      "cinnamon",
+      "lemon_juice"
+    ]
   },
   "salmon-sweet-potato-patties": {
     "file": "images/salmon-sweet-potato-patties-622d906ff50e.png",
+    "origin": "ai",
     "fingerprint": "622d906ff50e",
     "width": 1408,
     "height": 1408,
@@ -429,10 +598,22 @@
       "warnings": [
         "the vision hesitates on: could contain egg or mayonnaise as binder, green herb could be chive instead of green onion"
       ]
-    }
+    },
+    "ingredients": [
+      "salmon",
+      "sweet_potato",
+      "egg",
+      "breadcrumbs",
+      "green_onion",
+      "dill",
+      "lemon_juice",
+      "canola_oil",
+      "plain_yogurt"
+    ]
   },
   "oat-banana-bites": {
     "file": "images/oat-banana-bites-6e77add52485.png",
+    "origin": "ai",
     "fingerprint": "6e77add52485",
     "width": 1408,
     "height": 1408,
@@ -450,10 +631,20 @@
       "warnings": [
         "the vision hesitates on: binding agent unclear (could be peanut butter, almond butter, honey, or banana), inner crumb texture suggests possible use of almond flour or oat flour"
       ]
-    }
+    },
+    "ingredients": [
+      "rolled_oats",
+      "mashed_banana",
+      "peanut_butter",
+      "maple_syrup",
+      "cinnamon",
+      "chia_seeds",
+      "raisins"
+    ]
   },
   "salmon-sweet-potato-sheet-pan": {
     "file": "images/salmon-sweet-potato-sheet-pan-33cb41bdc181.png",
+    "origin": "ai",
     "fingerprint": "33cb41bdc181",
     "width": 1408,
     "height": 1408,
@@ -472,10 +663,22 @@
       "warnings": [
         "the vision hesitates on: seasoning or herb on salmon difficult to identify precisely"
       ]
-    }
+    },
+    "ingredients": [
+      "salmon",
+      "sweet_potato",
+      "broccoli",
+      "olive_oil",
+      "garlic",
+      "lemon_juice",
+      "paprika",
+      "salt",
+      "dill"
+    ]
   },
   "chickpea-sweet-potato-patties": {
     "file": "images/chickpea-sweet-potato-patties-90ab634ca662.png",
+    "origin": "ai",
     "fingerprint": "90ab634ca662",
     "width": 1408,
     "height": 1408,
@@ -496,10 +699,20 @@
       "warnings": [
         "the vision hesitates on: exact herb variety (parsley, cilantro, or spinach), possible sweet potato in the mixture, exact grain (quinoa or couscous or breadcrumb)"
       ]
-    }
+    },
+    "ingredients": [
+      "chickpeas",
+      "sweet_potato",
+      "chickpea_flour",
+      "cumin",
+      "turmeric",
+      "olive_oil",
+      "lemon_juice"
+    ]
   },
   "crispy-tofu-with-sweet-maple-sauce": {
     "file": "images/crispy-tofu-with-sweet-maple-sauce-47beb4b32a8c.png",
+    "origin": "ai",
     "fingerprint": "47beb4b32a8c",
     "width": 1408,
     "height": 1408,
@@ -516,10 +729,20 @@
       "warnings": [
         "only one ingredient recognised out of 7 — normal for a baked dish, the dish itself was identified"
       ]
-    }
+    },
+    "ingredients": [
+      "firm_tofu",
+      "cornstarch",
+      "soy_sauce",
+      "maple_syrup",
+      "canola_oil",
+      "garlic",
+      "ginger"
+    ]
   },
   "sweet-potato-chickpea-patties": {
     "file": "images/sweet-potato-chickpea-patties-fb11134592c0.png",
+    "origin": "ai",
     "fingerprint": "fb11134592c0",
     "width": 1408,
     "height": 1408,
@@ -538,10 +761,21 @@
       "warnings": [
         "the vision hesitates on: exact spices used, possible sweet potato or squash in mixture, exact herb (parsley or cilantro)"
       ]
-    }
+    },
+    "ingredients": [
+      "sweet_potato",
+      "chickpeas",
+      "chickpea_flour",
+      "egg",
+      "cumin",
+      "paprika",
+      "olive_oil",
+      "salt"
+    ]
   },
   "banana-oat-blueberry-muffins": {
     "file": "images/banana-oat-blueberry-muffins-216163ead925.png",
+    "origin": "ai",
     "fingerprint": "216163ead925",
     "width": 1408,
     "height": 1408,
@@ -561,10 +795,24 @@
         "only one ingredient recognised out of 11 — normal for a baked dish, the dish itself was identified",
         "the vision hesitates on: sugar topping (granulated sugar or glaze), type of flour used in batter"
       ]
-    }
+    },
+    "ingredients": [
+      "mashed_banana",
+      "oat_flour",
+      "rolled_oats",
+      "egg",
+      "plain_yogurt",
+      "canola_oil",
+      "maple_syrup",
+      "baking_powder",
+      "cinnamon",
+      "vanilla",
+      "blueberries"
+    ]
   },
   "lentil-sweet-potato-patties": {
     "file": "images/lentil-sweet-potato-patties-a897a56b8b9a.png",
+    "origin": "ai",
     "fingerprint": "a897a56b8b9a",
     "width": 1408,
     "height": 1408,
@@ -585,10 +833,21 @@
         "only one ingredient recognised out of 8 — normal for a baked dish, the dish itself was identified",
         "the vision hesitates on: exact legume variety (lentil vs small bean), possible sweet potato instead of carrot, possible quinoa in the mix"
       ]
-    }
+    },
+    "ingredients": [
+      "sweet_potato",
+      "lentils",
+      "egg",
+      "oat_flour",
+      "cumin",
+      "turmeric",
+      "olive_oil",
+      "garlic"
+    ]
   },
   "banana-oat-blender-muffins": {
     "file": "images/banana-oat-blender-muffins-9443d4db3f87.png",
+    "origin": "ai",
     "fingerprint": "9443d4db3f87",
     "width": 1408,
     "height": 1408,
@@ -607,10 +866,21 @@
         "only one ingredient recognised out of 8 — normal for a baked dish, the dish itself was identified",
         "the vision hesitates on: banana, cinnamon, brown sugar, honey"
       ]
-    }
+    },
+    "ingredients": [
+      "mashed_banana",
+      "rolled_oats",
+      "egg",
+      "canola_oil",
+      "baking_powder",
+      "cinnamon",
+      "vanilla",
+      "applesauce"
+    ]
   },
   "banana-chickpea-yogurt-muffins": {
     "file": "images/banana-chickpea-yogurt-muffins-eb2f155fcaef.png",
+    "origin": "ai",
     "fingerprint": "eb2f155fcaef",
     "width": 1408,
     "height": 1408,
@@ -630,10 +900,21 @@
       "warnings": [
         "the vision hesitates on: exact mix-ins not visible (banana vs plain oat), possible nutmeg or spice blend, possible brown sugar topping"
       ]
-    }
+    },
+    "ingredients": [
+      "mashed_banana",
+      "plain_yogurt",
+      "chickpea_flour",
+      "oat_flour",
+      "canola_oil",
+      "baking_powder",
+      "cinnamon",
+      "vanilla"
+    ]
   },
   "cucumber-ricotta-pita-rounds": {
     "file": "images/cucumber-ricotta-pita-rounds-edf60f4ec30d.png",
+    "origin": "ai",
     "fingerprint": "edf60f4ec30d",
     "width": 1408,
     "height": 1408,
@@ -654,10 +935,19 @@
       "warnings": [
         "the vision hesitates on: cream cheese or ricotta or labneh, olive oil or another liquid drizzle"
       ]
-    }
+    },
+    "ingredients": [
+      "pita",
+      "ricotta",
+      "cucumber",
+      "lemon_juice",
+      "dill",
+      "olive_oil"
+    ]
   },
   "turkey-rice-bowl-with-roasted-vegetables": {
     "file": "images/turkey-rice-bowl-with-roasted-vegetables-0f6c32bafb20.png",
+    "origin": "ai",
     "fingerprint": "0f6c32bafb20",
     "width": 1408,
     "height": 1408,
@@ -679,10 +969,25 @@
       "warnings": [
         "the vision hesitates on: ground meat type (pork, turkey, or beef), chicken (could be pork)"
       ]
-    }
+    },
+    "ingredients": [
+      "brown_rice",
+      "water",
+      "ground_turkey",
+      "zucchini",
+      "red_pepper",
+      "olive_oil",
+      "garlic",
+      "cumin",
+      "paprika",
+      "tamari",
+      "salt",
+      "lemon_juice"
+    ]
   },
   "blueberry-banana-chickpea-muffins": {
     "file": "images/blueberry-banana-chickpea-muffins-cfd75531678a.png",
+    "origin": "ai",
     "fingerprint": "cfd75531678a",
     "width": 1408,
     "height": 1408,
@@ -701,10 +1006,21 @@
         "no raw ingredient visible — normal for a cooked dish, the dish itself was identified",
         "the vision hesitates on: type of flour used (all-purpose, whole wheat, oat), possible sugar topping on surface"
       ]
-    }
+    },
+    "ingredients": [
+      "mashed_banana",
+      "chickpea_flour",
+      "egg",
+      "plain_yogurt",
+      "canola_oil",
+      "blueberries",
+      "baking_powder",
+      "vanilla"
+    ]
   },
   "blueberry-chickpea-flour-muffins": {
     "file": "images/blueberry-chickpea-flour-muffins-3cc22c2458e4.png",
+    "origin": "ai",
     "fingerprint": "3cc22c2458e4",
     "width": 1408,
     "height": 1408,
@@ -723,10 +1039,21 @@
         "no raw ingredient visible — normal for a cooked dish, the dish itself was identified",
         "the vision hesitates on: sugar topping possibly present on muffin tops"
       ]
-    }
+    },
+    "ingredients": [
+      "chickpea_flour",
+      "baking_powder",
+      "cinnamon",
+      "egg",
+      "mashed_banana",
+      "canola_oil",
+      "vanilla",
+      "blueberries"
+    ]
   },
   "mini-cheesy-sweet-potato-muffins": {
     "file": "images/mini-cheesy-sweet-potato-muffins-ec8746e58d8e.png",
+    "origin": "ai",
     "fingerprint": "ec8746e58d8e",
     "width": 1408,
     "height": 1408,
@@ -746,10 +1073,21 @@
         "only one ingredient recognised out of 8 — normal for a baked dish, the dish itself was identified",
         "the vision hesitates on: exact spices used (cinnamon, nutmeg, ginger), presence of banana or pumpkin contributing to orange color"
       ]
-    }
+    },
+    "ingredients": [
+      "sweet_potato",
+      "wheat_flour",
+      "baking_powder",
+      "egg",
+      "cow_milk",
+      "canola_oil",
+      "cheddar",
+      "salt"
+    ]
   },
   "mini-sweet-potato-oat-muffins": {
     "file": "images/mini-sweet-potato-oat-muffins-6c589c028645.png",
+    "origin": "ai",
     "fingerprint": "6c589c028645",
     "width": 1408,
     "height": 1408,
@@ -768,10 +1106,23 @@
       "warnings": [
         "the vision hesitates on: carrot or sweet potato (orange chunks visible — could be either or both)"
       ]
-    }
+    },
+    "ingredients": [
+      "sweet_potato",
+      "oat_flour",
+      "rolled_oats",
+      "baking_powder",
+      "cinnamon",
+      "egg",
+      "maple_syrup",
+      "canola_oil",
+      "cow_milk",
+      "vanilla"
+    ]
   },
   "chicken-couscous": {
     "file": "images/chicken-couscous-e0964b7bd23f.png",
+    "origin": "ai",
     "fingerprint": "e0964b7bd23f",
     "width": 1408,
     "height": 1408,
@@ -791,10 +1142,20 @@
       "warnings": [
         "the vision hesitates on: the meat could be turkey rather than chicken, the pale chunks could be turnip or potato rather than onion"
       ]
-    }
+    },
+    "ingredients": [
+      "couscous",
+      "chicken",
+      "onion",
+      "garlic",
+      "unsalted_broth",
+      "olive_oil",
+      "carrot"
+    ]
   },
   "creamy-salmon-pasta": {
     "file": "images/creamy-salmon-pasta-db395547b6e9.png",
+    "origin": "ai",
     "fingerprint": "db395547b6e9",
     "width": 1408,
     "height": 1408,
@@ -813,10 +1174,19 @@
       "warnings": [
         "the vision hesitates on: exact type of cream sauce (could include butter, parmesan, or bechamel)"
       ]
-    }
+    },
+    "ingredients": [
+      "wheat_pasta",
+      "salmon",
+      "heavy_cream",
+      "garlic",
+      "olive_oil",
+      "parmesan"
+    ]
   },
   "banana-oat-pancakes": {
     "file": "images/banana-oat-pancakes-bf4c2dd36cae.png",
+    "origin": "ai",
     "fingerprint": "bf4c2dd36cae",
     "width": 1408,
     "height": 1408,
@@ -835,10 +1205,20 @@
         "only one ingredient recognised out of 7 — normal for a baked dish, the dish itself was identified",
         "the vision hesitates on: exact flour type used in batter (oat flour, whole wheat, or mixed), possible seeds mixed into batter"
       ]
-    }
+    },
+    "ingredients": [
+      "banana",
+      "rolled_oats",
+      "egg",
+      "cow_milk",
+      "baking_powder",
+      "cinnamon",
+      "vanilla"
+    ]
   },
   "vegetable-fried-rice": {
     "file": "images/vegetable-fried-rice-94a31c482bfc.png",
+    "origin": "ai",
     "fingerprint": "94a31c482bfc",
     "width": 1408,
     "height": 1408,
@@ -856,10 +1236,20 @@
       "recognized": 3,
       "expected": 7,
       "warnings": []
-    }
+    },
+    "ingredients": [
+      "rice",
+      "egg",
+      "green_peas",
+      "carrot",
+      "soy_sauce",
+      "canola_oil",
+      "garlic"
+    ]
   },
   "baked-fish-nuggets": {
     "file": "images/baked-fish-nuggets-679ac2e40419.png",
+    "origin": "ai",
     "fingerprint": "679ac2e40419",
     "width": 1408,
     "height": 1408,
@@ -879,10 +1269,19 @@
       "warnings": [
         "the vision hesitates on: exact fish species (cod, haddock, or other white fish), presence of potato inside the cakes, herbs possibly mixed in"
       ]
-    }
+    },
+    "ingredients": [
+      "white_fish",
+      "egg",
+      "breadcrumbs",
+      "onion",
+      "canola_oil",
+      "salt"
+    ]
   },
   "chickpea-cucumber-yogurt-dip-pita": {
     "file": "images/chickpea-cucumber-yogurt-dip-pita-fcb706b491cb.png",
+    "origin": "ai",
     "fingerprint": "fcb706b491cb",
     "width": 1408,
     "height": 1408,
@@ -902,10 +1301,22 @@
       "warnings": [
         "the vision hesitates on: yogurt or white sauce or tzatziki, pita bread or flatbread or crouton"
       ]
-    }
+    },
+    "ingredients": [
+      "chickpeas",
+      "greek_yogurt",
+      "cucumber",
+      "lemon_juice",
+      "olive_oil",
+      "garlic",
+      "cumin",
+      "dill",
+      "pita"
+    ]
   },
   "sweet-potato-oat-patties": {
     "file": "images/sweet-potato-oat-patties-8b839919ccf3.png",
+    "origin": "ai",
     "fingerprint": "8b839919ccf3",
     "width": 1408,
     "height": 1408,
@@ -926,10 +1337,20 @@
         "only one ingredient recognised out of 7 — normal for a baked dish, the dish itself was identified",
         "the vision hesitates on: exact legume used (lentil, chickpea, or bean), possible sweet potato instead of carrot"
       ]
-    }
+    },
+    "ingredients": [
+      "sweet_potato",
+      "rolled_oats",
+      "chickpea_flour",
+      "ground_flaxseed",
+      "water",
+      "cinnamon",
+      "olive_oil"
+    ]
   },
   "turkey-zucchini-quinoa-skillet": {
     "file": "images/turkey-zucchini-quinoa-skillet-7ba1de749a7d.png",
+    "origin": "ai",
     "fingerprint": "7ba1de749a7d",
     "width": 1408,
     "height": 1408,
@@ -949,10 +1370,22 @@
       "warnings": [
         "the vision hesitates on: ground turkey vs ground beef"
       ]
-    }
+    },
+    "ingredients": [
+      "quinoa",
+      "water",
+      "ground_turkey",
+      "zucchini",
+      "carrot",
+      "crushed_tomatoes",
+      "olive_oil",
+      "garlic",
+      "oregano"
+    ]
   },
   "chicken-sweet-potato-rice-bowl": {
     "file": "images/chicken-sweet-potato-rice-bowl-51253c6399ac.png",
+    "origin": "ai",
     "fingerprint": "51253c6399ac",
     "width": 1408,
     "height": 1408,
@@ -973,10 +1406,22 @@
       "warnings": [
         "the vision hesitates on: chicken or pork (meat type uncertain), carrot or sweet potato (some orange pieces could be either)"
       ]
-    }
+    },
+    "ingredients": [
+      "rice",
+      "chicken",
+      "sweet_potato",
+      "carrot",
+      "olive_oil",
+      "garlic",
+      "unsalted_broth",
+      "turmeric",
+      "water"
+    ]
   },
   "turkey-rice-bowl-with-sweet-potato": {
     "file": "images/turkey-rice-bowl-with-sweet-potato-96e4c3e33201.png",
+    "origin": "ai",
     "fingerprint": "96e4c3e33201",
     "width": 1408,
     "height": 1408,
@@ -996,10 +1441,23 @@
       "warnings": [
         "the vision hesitates on: ground meat could be ground turkey, ground pork, or ground chicken"
       ]
-    }
+    },
+    "ingredients": [
+      "rice",
+      "ground_turkey",
+      "sweet_potato",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "cumin",
+      "turmeric",
+      "unsalted_broth",
+      "salt"
+    ]
   },
   "salmon-lentil-spinach-bowl": {
     "file": "images/salmon-lentil-spinach-bowl-ea3134cb39de.png",
+    "origin": "ai",
     "fingerprint": "ea3134cb39de",
     "width": 1408,
     "height": 1408,
@@ -1019,10 +1477,23 @@
       "warnings": [
         "the vision hesitates on: lentil or another small brown legume"
       ]
-    }
+    },
+    "ingredients": [
+      "salmon",
+      "lentils",
+      "spinach",
+      "garlic",
+      "onion",
+      "olive_oil",
+      "lemon_juice",
+      "dill",
+      "salt",
+      "quinoa"
+    ]
   },
   "lentil-zucchini-tomato-pasta": {
     "file": "images/lentil-zucchini-tomato-pasta-b4f90f81c9a3.png",
+    "origin": "ai",
     "fingerprint": "b4f90f81c9a3",
     "width": 1408,
     "height": 1408,
@@ -1042,10 +1513,22 @@
       "warnings": [
         "the vision hesitates on: orzo could be rice"
       ]
-    }
+    },
+    "ingredients": [
+      "rice_pasta",
+      "lentils",
+      "zucchini",
+      "crushed_tomatoes",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "basil_dried",
+      "tomato_paste"
+    ]
   },
   "ground-beef-and-sweet-potato-coconut-bowl": {
     "file": "images/ground-beef-and-sweet-potato-coconut-bowl-2b00b95b1349.png",
+    "origin": "ai",
     "fingerprint": "2b00b95b1349",
     "width": 1408,
     "height": 1408,
@@ -1065,10 +1548,24 @@
       "warnings": [
         "the vision hesitates on: butternut squash instead of sweet potato"
       ]
-    }
+    },
+    "ingredients": [
+      "ground_beef",
+      "sweet_potato",
+      "spinach",
+      "onion",
+      "garlic",
+      "coconut_milk",
+      "vegetable_broth",
+      "tomato_paste",
+      "coconut_oil",
+      "turmeric",
+      "ginger_ground"
+    ]
   },
   "eggplant-lentil-tomato-skillet": {
     "file": "images/eggplant-lentil-tomato-skillet-6e0793275d02.png",
+    "origin": "ai",
     "fingerprint": "6e0793275d02",
     "width": 1408,
     "height": 1408,
@@ -1088,10 +1585,24 @@
       "warnings": [
         "the vision hesitates on: possible carrot or other root vegetable partially visible"
       ]
-    }
+    },
+    "ingredients": [
+      "eggplant",
+      "lentils",
+      "crushed_tomatoes",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "cumin",
+      "paprika",
+      "vegetable_broth",
+      "salt",
+      "lemon_juice"
+    ]
   },
   "pea-and-lentil-coconut-soup": {
     "file": "images/pea-and-lentil-coconut-soup-feead9997505.png",
+    "origin": "ai",
     "fingerprint": "feead9997505",
     "width": 1408,
     "height": 1408,
@@ -1111,10 +1622,25 @@
       "warnings": [
         "the vision hesitates on: small pale chunks could be parsnip or celery root rather than onion"
       ]
-    }
+    },
+    "ingredients": [
+      "green_peas",
+      "lentils",
+      "coconut_milk",
+      "vegetable_broth",
+      "sweet_potato",
+      "onion",
+      "garlic",
+      "ginger",
+      "cumin",
+      "turmeric",
+      "coconut_oil",
+      "lemon_juice"
+    ]
   },
   "zucchini-lentil-tomato-skillet": {
     "file": "images/zucchini-lentil-tomato-skillet-34cb6574e519.png",
+    "origin": "ai",
     "fingerprint": "34cb6574e519",
     "width": 1408,
     "height": 1408,
@@ -1134,10 +1660,23 @@
       "warnings": [
         "the vision hesitates on: garlic (blurred object in background, uncertain)"
       ]
-    }
+    },
+    "ingredients": [
+      "olive_oil",
+      "onion",
+      "garlic",
+      "zucchini",
+      "lentils",
+      "crushed_tomatoes",
+      "vegetable_broth",
+      "cumin",
+      "turmeric",
+      "nutritional_yeast"
+    ]
   },
   "zucchini-chickpea-tomato-skillet": {
     "file": "images/zucchini-chickpea-tomato-skillet-c38931f90b66.png",
+    "origin": "ai",
     "fingerprint": "c38931f90b66",
     "width": 1408,
     "height": 1408,
@@ -1158,10 +1697,23 @@
       "warnings": [
         "the vision hesitates on: spinach or other leafy green partially hidden under chickpeas"
       ]
-    }
+    },
+    "ingredients": [
+      "olive_oil",
+      "onion",
+      "garlic",
+      "zucchini",
+      "chickpeas",
+      "crushed_tomatoes",
+      "cumin",
+      "paprika",
+      "vegetable_broth",
+      "rice"
+    ]
   },
   "salmon-lentil-coconut-soup": {
     "file": "images/salmon-lentil-coconut-soup-ee9dbd7dbbb2.png",
+    "origin": "ai",
     "fingerprint": "ee9dbd7dbbb2",
     "width": 1408,
     "height": 1408,
@@ -1181,10 +1733,25 @@
       "warnings": [
         "the vision hesitates on: carrot or sweet potato (orange cubes could be either or both)"
       ]
-    }
+    },
+    "ingredients": [
+      "salmon",
+      "lentils",
+      "coconut_milk",
+      "vegetable_broth",
+      "sweet_potato",
+      "carrot",
+      "onion",
+      "garlic",
+      "ginger_ground",
+      "turmeric",
+      "olive_oil",
+      "lemon_juice"
+    ]
   },
   "white-bean-and-sweet-potato-coconut-soup": {
     "file": "images/white-bean-and-sweet-potato-coconut-soup-972fca6b3df7.png",
+    "origin": "ai",
     "fingerprint": "972fca6b3df7",
     "width": 1408,
     "height": 1408,
@@ -1204,10 +1771,23 @@
         "only one ingredient recognised out of 10 — normal for a baked dish, the dish itself was identified",
         "the vision hesitates on: type of lentil (green or brown), possible celery or parsnip among vegetables"
       ]
-    }
+    },
+    "ingredients": [
+      "white_beans",
+      "sweet_potato",
+      "coconut_milk",
+      "vegetable_broth",
+      "onion",
+      "garlic",
+      "ginger",
+      "turmeric",
+      "olive_oil",
+      "lemon_juice"
+    ]
   },
   "carrot-and-chickpea-bites": {
     "file": "images/carrot-and-chickpea-bites-6562971c1a78.png",
+    "origin": "ai",
     "fingerprint": "6562971c1a78",
     "width": 1408,
     "height": 1408,
@@ -1226,10 +1806,20 @@
       "warnings": [
         "the vision hesitates on: exact legume variety (chickpea or white bean), possible spices mixed in"
       ]
-    }
+    },
+    "ingredients": [
+      "carrot",
+      "chickpeas",
+      "egg",
+      "chickpea_flour",
+      "cumin",
+      "turmeric",
+      "olive_oil"
+    ]
   },
   "ground-beef-and-vegetable-pasta-skillet": {
     "file": "images/ground-beef-and-vegetable-pasta-skillet-9c61a0a37017.png",
+    "origin": "ai",
     "fingerprint": "9c61a0a37017",
     "width": 1408,
     "height": 1408,
@@ -1250,10 +1840,24 @@
       "warnings": [
         "the vision hesitates on: orzo vs rice, carrot vs yellow pepper"
       ]
-    }
+    },
+    "ingredients": [
+      "ground_beef",
+      "rice_pasta",
+      "crushed_tomatoes",
+      "zucchini",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "oregano",
+      "tomato_paste",
+      "vegetable_broth",
+      "salt"
+    ]
   },
   "ground-beef-stuffed-bell-peppers": {
     "file": "images/ground-beef-stuffed-bell-peppers-d24e6db7cadd.png",
+    "origin": "ai",
     "fingerprint": "d24e6db7cadd",
     "width": 1408,
     "height": 1408,
@@ -1273,10 +1877,25 @@
       "warnings": [
         "the vision hesitates on: onion, tomato sauce"
       ]
-    }
+    },
+    "ingredients": [
+      "ground_beef",
+      "bell_pepper",
+      "rice",
+      "crushed_tomatoes",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "cumin",
+      "paprika",
+      "tomato_paste",
+      "water",
+      "salt"
+    ]
   },
   "zucchini-chicken-quinoa-skillet": {
     "file": "images/zucchini-chicken-quinoa-skillet-efa47b2e1355.png",
+    "origin": "ai",
     "fingerprint": "efa47b2e1355",
     "width": 1408,
     "height": 1408,
@@ -1296,10 +1915,22 @@
       "warnings": [
         "the vision hesitates on: chicken could be pork or turkey, onion could be leek"
       ]
-    }
+    },
+    "ingredients": [
+      "zucchini",
+      "chicken",
+      "quinoa",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "vegetable_broth",
+      "cumin",
+      "turmeric"
+    ]
   },
   "zucchini-white-bean-tomato-skillet": {
     "file": "images/zucchini-white-bean-tomato-skillet-95337a67b34c.png",
+    "origin": "ai",
     "fingerprint": "95337a67b34c",
     "width": 1408,
     "height": 1408,
@@ -1319,10 +1950,23 @@
       "warnings": [
         "the vision hesitates on: rice or barley or farro"
       ]
-    }
+    },
+    "ingredients": [
+      "zucchini",
+      "white_beans",
+      "crushed_tomatoes",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "basil_dried",
+      "oregano",
+      "rice",
+      "water"
+    ]
   },
   "pear-ricotta-rice-cakes": {
     "file": "images/pear-ricotta-rice-cakes-2a26c2388b72.png",
+    "origin": "ai",
     "fingerprint": "2a26c2388b72",
     "width": 1408,
     "height": 1408,
@@ -1342,10 +1986,21 @@
         "only one ingredient recognised out of 8 — normal for a baked dish, the dish itself was identified",
         "the vision hesitates on: the small golden chunks could be potato, apple, or pear, seasoning or spices not clearly identifiable"
       ]
-    }
+    },
+    "ingredients": [
+      "pear",
+      "ricotta",
+      "egg",
+      "rice_flour",
+      "baking_powder",
+      "cinnamon",
+      "vanilla",
+      "canola_oil"
+    ]
   },
   "white-bean-and-spinach-rice-skillet": {
     "file": "images/white-bean-and-spinach-rice-skillet-811fcdf4f471.png",
+    "origin": "ai",
     "fingerprint": "811fcdf4f471",
     "width": 1408,
     "height": 1408,
@@ -1365,10 +2020,23 @@
       "warnings": [
         "the vision hesitates on: cannellini bean or navy bean"
       ]
-    }
+    },
+    "ingredients": [
+      "white_beans",
+      "rice",
+      "spinach",
+      "crushed_tomatoes",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "cumin",
+      "paprika",
+      "vegetable_broth"
+    ]
   },
   "white-bean-and-sweet-potato-coconut-curry": {
     "file": "images/white-bean-and-sweet-potato-coconut-curry-35806836bd83.png",
+    "origin": "ai",
     "fingerprint": "35806836bd83",
     "width": 1408,
     "height": 1408,
@@ -1388,10 +2056,24 @@
       "warnings": [
         "the vision hesitates on: could be cannellini bean or navy bean, tomato may be canned rather than fresh, possible onion mixed in but not clearly visible"
       ]
-    }
+    },
+    "ingredients": [
+      "white_beans",
+      "sweet_potato",
+      "coconut_milk",
+      "crushed_tomatoes",
+      "onion",
+      "garlic",
+      "ginger",
+      "turmeric",
+      "cumin",
+      "coconut_oil",
+      "brown_rice"
+    ]
   },
   "turkey-and-spinach-coconut-curry": {
     "file": "images/turkey-and-spinach-coconut-curry-68413e02f465.png",
+    "origin": "ai",
     "fingerprint": "68413e02f465",
     "width": 1408,
     "height": 1408,
@@ -1413,10 +2095,24 @@
       "warnings": [
         "the vision hesitates on: ground meat species (turkey or pork), chicken or turkey for the sliced piece"
       ]
-    }
+    },
+    "ingredients": [
+      "ground_turkey",
+      "spinach",
+      "sweet_potato",
+      "coconut_milk",
+      "onion",
+      "garlic",
+      "turmeric",
+      "cumin",
+      "ginger_ground",
+      "olive_oil",
+      "rice"
+    ]
   },
   "black-bean-and-sweet-potato-coconut-bowl": {
     "file": "images/black-bean-and-sweet-potato-coconut-bowl-b67b6e47c43b.png",
+    "origin": "ai",
     "fingerprint": "b67b6e47c43b",
     "width": 1408,
     "height": 1408,
@@ -1436,10 +2132,24 @@
       "warnings": [
         "the vision hesitates on: sweet potato or butternut squash"
       ]
-    }
+    },
+    "ingredients": [
+      "black_beans",
+      "sweet_potato",
+      "coconut_milk",
+      "vegetable_broth",
+      "onion",
+      "garlic",
+      "cumin",
+      "turmeric",
+      "olive_oil",
+      "rice",
+      "lime"
+    ]
   },
   "black-bean-and-zucchini-tomato-skillet": {
     "file": "images/black-bean-and-zucchini-tomato-skillet-8a490b9de57a.png",
+    "origin": "ai",
     "fingerprint": "8a490b9de57a",
     "width": 1408,
     "height": 1408,
@@ -1459,10 +2169,24 @@
       "warnings": [
         "the vision hesitates on: liquid or broth mixed into the grains"
       ]
-    }
+    },
+    "ingredients": [
+      "black_beans",
+      "zucchini",
+      "crushed_tomatoes",
+      "onion",
+      "garlic",
+      "bell_pepper",
+      "olive_oil",
+      "cumin",
+      "paprika",
+      "quinoa",
+      "water"
+    ]
   },
   "tofu-and-vegetable-rice-skillet": {
     "file": "images/tofu-and-vegetable-rice-skillet-632c06ee4592.png",
+    "origin": "ai",
     "fingerprint": "632c06ee4592",
     "width": 1408,
     "height": 1408,
@@ -1480,10 +2204,23 @@
       "recognized": 4,
       "expected": 10,
       "warnings": []
-    }
+    },
+    "ingredients": [
+      "tofu",
+      "brown_rice",
+      "zucchini",
+      "carrot",
+      "spinach",
+      "garlic",
+      "tamari",
+      "sesame_seeds",
+      "olive_oil",
+      "vegetable_broth"
+    ]
   },
   "cod-zucchini-rice-skillet": {
     "file": "images/cod-zucchini-rice-skillet-9ade098798af.png",
+    "origin": "ai",
     "fingerprint": "9ade098798af",
     "width": 1408,
     "height": 1408,
@@ -1503,10 +2240,22 @@
       "warnings": [
         "the vision hesitates on: type of white fish (cod, tilapia, or other white-fleshed fish)"
       ]
-    }
+    },
+    "ingredients": [
+      "white_fish",
+      "rice",
+      "zucchini",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "unsalted_broth",
+      "lemon_juice",
+      "dill"
+    ]
   },
   "cod-sweet-potato-spinach-bowl": {
     "file": "images/cod-sweet-potato-spinach-bowl-d4f001bce514.png",
+    "origin": "ai",
     "fingerprint": "d4f001bce514",
     "width": 1408,
     "height": 1408,
@@ -1526,10 +2275,22 @@
       "warnings": [
         "the vision hesitates on: fish variety (cod, halibut, or monkfish), onion or garlic"
       ]
-    }
+    },
+    "ingredients": [
+      "white_fish",
+      "sweet_potato",
+      "spinach",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "turmeric",
+      "vegetable_broth",
+      "lemon_juice"
+    ]
   },
   "turkey-breast-and-butternut-squash-coconut-skillet": {
     "file": "images/turkey-breast-and-butternut-squash-coconut-skillet-a2de47446b1e.png",
+    "origin": "ai",
     "fingerprint": "a2de47446b1e",
     "width": 1408,
     "height": 1408,
@@ -1550,10 +2311,24 @@
       "warnings": [
         "the vision hesitates on: butternut squash or sweet potato, pork or chicken"
       ]
-    }
+    },
+    "ingredients": [
+      "turkey_breast",
+      "butternut_squash",
+      "coconut_milk",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "turmeric",
+      "cumin",
+      "spinach",
+      "rice",
+      "water"
+    ]
   },
   "ground-turkey-and-lentil-stuffed-bell-peppers": {
     "file": "images/ground-turkey-and-lentil-stuffed-bell-peppers-15cea9a373a2.png",
+    "origin": "ai",
     "fingerprint": "15cea9a373a2",
     "width": 1408,
     "height": 1408,
@@ -1572,10 +2347,23 @@
       "warnings": [
         "the vision hesitates on: ground meat could be ground pork, ground beef, or ground turkey, possible onion or garlic mixed in but not distinctly visible"
       ]
-    }
+    },
+    "ingredients": [
+      "ground_turkey",
+      "lentils",
+      "bell_pepper",
+      "crushed_tomatoes",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "cumin",
+      "paprika",
+      "mozzarella"
+    ]
   },
   "cauliflower-chickpea-tomato-skillet": {
     "file": "images/cauliflower-chickpea-tomato-skillet-55e9e9fbd49b.png",
+    "origin": "ai",
     "fingerprint": "55e9e9fbd49b",
     "width": 1408,
     "height": 1408,
@@ -1595,10 +2383,24 @@
       "warnings": [
         "the vision hesitates on: sauce base could include onion or garlic, not visually distinct"
       ]
-    }
+    },
+    "ingredients": [
+      "cauliflower",
+      "chickpeas",
+      "crushed_tomatoes",
+      "onion",
+      "garlic",
+      "tomato_paste",
+      "cumin",
+      "paprika",
+      "olive_oil",
+      "rice",
+      "water"
+    ]
   },
   "blueberry-banana-oat-muffins": {
     "file": "images/blueberry-banana-oat-muffins-2fddc71e8ca7.png",
+    "origin": "ai",
     "fingerprint": "2fddc71e8ca7",
     "width": 1408,
     "height": 1408,
@@ -1618,10 +2420,22 @@
         "no raw ingredient visible — normal for a cooked dish, the dish itself was identified",
         "the vision hesitates on: blackberry (some berries appear darker, could be blackberries rather than blueberries)"
       ]
-    }
+    },
+    "ingredients": [
+      "blueberries",
+      "mashed_banana",
+      "oat_flour",
+      "egg",
+      "canola_oil",
+      "maple_syrup",
+      "baking_powder",
+      "cinnamon",
+      "vanilla"
+    ]
   },
   "banana-blended-chia-mango-cups": {
     "file": "images/banana-blended-chia-mango-cups-d974de926af5.png",
+    "origin": "ai",
     "fingerprint": "d974de926af5",
     "width": 1408,
     "height": 1408,
@@ -1641,10 +2455,19 @@
       "warnings": [
         "the vision hesitates on: mango or pineapple (yellow fruit chunks could be either or both)"
       ]
-    }
+    },
+    "ingredients": [
+      "banana",
+      "mango",
+      "coconut_milk",
+      "chia_seeds",
+      "cinnamon",
+      "vanilla"
+    ]
   },
   "cauliflower-lentil-tomato-skillet": {
     "file": "images/cauliflower-lentil-tomato-skillet-c37eb1939472.png",
+    "origin": "ai",
     "fingerprint": "c37eb1939472",
     "width": 1408,
     "height": 1408,
@@ -1664,10 +2487,25 @@
       "warnings": [
         "the vision hesitates on: seasoning or spices not visually distinguishable, possible onion mixed into the base"
       ]
-    }
+    },
+    "ingredients": [
+      "cauliflower",
+      "lentils",
+      "crushed_tomatoes",
+      "spinach",
+      "onion",
+      "garlic",
+      "paprika",
+      "oregano",
+      "tomato_paste",
+      "olive_oil",
+      "vegetable_broth",
+      "parmesan"
+    ]
   },
   "soft-banana-oat-patties": {
     "file": "images/soft-banana-oat-patties-cb75225afdad.png",
+    "origin": "ai",
     "fingerprint": "cb75225afdad",
     "width": 1408,
     "height": 1408,
@@ -1686,10 +2524,18 @@
       "warnings": [
         "the vision hesitates on: exact fruit or sweetener mixed inside the patties (banana, apple, or both)"
       ]
-    }
+    },
+    "ingredients": [
+      "rolled_oats",
+      "mashed_banana",
+      "applesauce",
+      "canola_oil",
+      "cinnamon"
+    ]
   },
   "sunflower-banana-oat-bites": {
     "file": "images/sunflower-banana-oat-bites-502c9939df03.png",
+    "origin": "ai",
     "fingerprint": "502c9939df03",
     "width": 1408,
     "height": 1408,
@@ -1707,10 +2553,20 @@
       "warnings": [
         "the vision hesitates on: sunflower seed, honey or syrup as binder"
       ]
-    }
+    },
+    "ingredients": [
+      "rolled_oats",
+      "mashed_banana",
+      "sunflower_seed_butter",
+      "maple_syrup",
+      "cinnamon",
+      "vanilla",
+      "raisins"
+    ]
   },
   "banana-avocado-rice-cakes": {
     "file": "images/banana-avocado-rice-cakes-b20f35a29021.png",
+    "origin": "ai",
     "fingerprint": "b20f35a29021",
     "width": 1408,
     "height": 1408,
@@ -1728,10 +2584,19 @@
         "only one ingredient recognised out of 6 — normal for a baked dish, the dish itself was identified",
         "the vision hesitates on: possible added ingredients such as lime juice, salt, or garlic not visually distinguishable"
       ]
-    }
+    },
+    "ingredients": [
+      "mashed_banana",
+      "mashed_avocado",
+      "rice_flour",
+      "coconut_milk",
+      "baking_powder",
+      "canola_oil"
+    ]
   },
   "raspberry-oat-soft-bars": {
     "file": "images/raspberry-oat-soft-bars-2567f5f47904.png",
+    "origin": "ai",
     "fingerprint": "2567f5f47904",
     "width": 1408,
     "height": 1408,
@@ -1750,10 +2615,22 @@
         "only one ingredient recognised out of 9 — normal for a baked dish, the dish itself was identified",
         "the vision hesitates on: possible honey or sugar binder not clearly visible, possible cranberry mixed with raspberries"
       ]
-    }
+    },
+    "ingredients": [
+      "rolled_oats",
+      "oat_flour",
+      "raspberries",
+      "mashed_banana",
+      "applesauce",
+      "coconut_oil",
+      "maple_syrup",
+      "cinnamon",
+      "baking_powder"
+    ]
   },
   "pea-and-chicken-rice-bowl": {
     "file": "images/pea-and-chicken-rice-bowl-0815536fd7d0.png",
+    "origin": "ai",
     "fingerprint": "0815536fd7d0",
     "width": 1408,
     "height": 1408,
@@ -1773,10 +2650,23 @@
       "warnings": [
         "the vision hesitates on: chicken could be turkey or another white meat"
       ]
-    }
+    },
+    "ingredients": [
+      "rice",
+      "chicken",
+      "green_peas",
+      "carrot",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "unsalted_broth",
+      "turmeric",
+      "lemon_juice"
+    ]
   },
   "plum-chia-oat-soft-bars": {
     "file": "images/plum-chia-oat-soft-bars-0d2fda6e3bfa.png",
+    "origin": "ai",
     "fingerprint": "0d2fda6e3bfa",
     "width": 1408,
     "height": 1408,
@@ -1796,10 +2686,21 @@
       "warnings": [
         "the vision hesitates on: type of jam (strawberry, raspberry, or other red fruit), possible cinnamon or spice in the dough"
       ]
-    }
+    },
+    "ingredients": [
+      "plum",
+      "rolled_oats",
+      "oat_flour",
+      "chia_seeds",
+      "mashed_banana",
+      "coconut_oil",
+      "cinnamon",
+      "vanilla"
+    ]
   },
   "carrot-ricotta-rice-cakes": {
     "file": "images/carrot-ricotta-rice-cakes-44967396e2a0.png",
+    "origin": "ai",
     "fingerprint": "44967396e2a0",
     "width": 1408,
     "height": 1408,
@@ -1817,10 +2718,21 @@
       "warnings": [
         "the vision hesitates on: seasoning or spices mixed into the rice, possible onion"
       ]
-    }
+    },
+    "ingredients": [
+      "carrot",
+      "ricotta",
+      "rice_flour",
+      "egg",
+      "parmesan",
+      "garlic",
+      "olive_oil",
+      "dill"
+    ]
   },
   "sweet-potato-coconut-bliss-bites": {
     "file": "images/sweet-potato-coconut-bliss-bites-9d26ef674f53.png",
+    "origin": "ai",
     "fingerprint": "9d26ef674f53",
     "width": 1408,
     "height": 1408,
@@ -1839,10 +2751,20 @@
       "warnings": [
         "the vision hesitates on: pumpkin or sweet potato (orange filling unclear)"
       ]
-    }
+    },
+    "ingredients": [
+      "sweet_potato",
+      "rolled_oats",
+      "coconut_milk",
+      "ground_flaxseed",
+      "coconut_oil",
+      "cinnamon",
+      "vanilla"
+    ]
   },
   "quinoa-chicken-spinach-coconut-bowl": {
     "file": "images/quinoa-chicken-spinach-coconut-bowl-13d2bba7d0cc.png",
+    "origin": "ai",
     "fingerprint": "13d2bba7d0cc",
     "width": 1408,
     "height": 1408,
@@ -1864,10 +2786,23 @@
       "warnings": [
         "the vision hesitates on: chicken or pork (cooked meat pieces are ambiguous), scallion or chive (green stems)"
       ]
-    }
+    },
+    "ingredients": [
+      "quinoa",
+      "water",
+      "chicken",
+      "spinach",
+      "coconut_milk",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "cumin",
+      "turmeric"
+    ]
   },
   "melon-chia-quinoa-bites": {
     "file": "images/melon-chia-quinoa-bites-5fd9a48acbaf.png",
+    "origin": "ai",
     "fingerprint": "5fd9a48acbaf",
     "width": 1408,
     "height": 1408,
@@ -1888,10 +2823,19 @@
         "only one ingredient recognised out of 6 — normal for a baked dish, the dish itself was identified",
         "the vision hesitates on: exact fruit filling (could be apple, apricot, or another pale fruit), fruit in background (mango, orange, or peach uncertain)"
       ]
-    }
+    },
+    "ingredients": [
+      "melon",
+      "quinoa",
+      "chia_seeds",
+      "coconut_milk",
+      "cinnamon",
+      "coconut_oil"
+    ]
   },
   "salmon-lentil-vegetable-patties": {
     "file": "images/salmon-lentil-vegetable-patties-9bcba41dbddf.png",
+    "origin": "ai",
     "fingerprint": "9bcba41dbddf",
     "width": 1408,
     "height": 1408,
@@ -1912,10 +2856,23 @@
         "vision named \"breadcrumb\"; the recipe holds a look-alike",
         "the vision hesitates on: exact fish species (could be trout rather than salmon), type of lentil (green or brown)"
       ]
-    }
+    },
+    "ingredients": [
+      "salmon",
+      "lentils",
+      "egg",
+      "zucchini",
+      "carrot",
+      "oat_flour",
+      "garlic",
+      "dill",
+      "lemon_juice",
+      "olive_oil"
+    ]
   },
   "oat-and-apple-breakfast-bites": {
     "file": "images/oat-and-apple-breakfast-bites-08309d5b726b.png",
+    "origin": "ai",
     "fingerprint": "08309d5b726b",
     "width": 1408,
     "height": 1408,
@@ -1934,10 +2891,20 @@
       "warnings": [
         "the vision hesitates on: cinnamon (visible as brown speckling, inferred from color and texture), possible banana or date as binder (not clearly visible)"
       ]
-    }
+    },
+    "ingredients": [
+      "rolled_oats",
+      "applesauce",
+      "mashed_banana",
+      "canola_oil",
+      "cinnamon",
+      "baking_powder",
+      "apple"
+    ]
   },
   "carrot-coconut-chia-cups": {
     "file": "images/carrot-coconut-chia-cups-e25959211be0.png",
+    "origin": "ai",
     "fingerprint": "e25959211be0",
     "width": 1408,
     "height": 1408,
@@ -1958,10 +2925,19 @@
         "vision named \"milk\"; the recipe holds a look-alike",
         "the vision hesitates on: the orange element could be carrot or sweet potato or pumpkin, liquid base could be water instead of milk"
       ]
-    }
+    },
+    "ingredients": [
+      "coconut_milk",
+      "carrot",
+      "chia_seeds",
+      "maple_syrup",
+      "cinnamon",
+      "vanilla"
+    ]
   },
   "plum-coconut-yogurt-swirl-cups": {
     "file": "images/plum-coconut-yogurt-swirl-cups-f877ec500b2a.png",
+    "origin": "ai",
     "fingerprint": "f877ec500b2a",
     "width": 1408,
     "height": 1408,
@@ -1980,10 +2956,19 @@
         "vision named \"yogurt\"; the recipe holds a look-alike",
         "the vision hesitates on: fruit could be nectarine instead of plum, swirl could be fruit coulis or syrup"
       ]
-    }
+    },
+    "ingredients": [
+      "plum",
+      "coconut_yogurt",
+      "chia_seeds",
+      "maple_syrup",
+      "cinnamon",
+      "water"
+    ]
   },
   "banana-coconut-chia-pudding-cups": {
     "file": "images/banana-coconut-chia-pudding-cups-22e69b5dd534.png",
+    "origin": "ai",
     "fingerprint": "22e69b5dd534",
     "width": 1408,
     "height": 1408,
@@ -2002,10 +2987,19 @@
         "vision named \"milk\"; the recipe holds a look-alike",
         "the vision hesitates on: type of milk (dairy, coconut, or plant-based)"
       ]
-    }
+    },
+    "ingredients": [
+      "banana",
+      "coconut_milk",
+      "chia_seeds",
+      "vanilla",
+      "maple_syrup",
+      "cinnamon"
+    ]
   },
   "creamy-mango-oatmeal": {
     "file": "images/creamy-mango-oatmeal-48861b854eb8.png",
+    "origin": "ai",
     "fingerprint": "48861b854eb8",
     "width": 1408,
     "height": 1408,
@@ -2029,10 +3023,18 @@
         "vision hedged on \"cream\"; the recipe holds a look-alike",
         "the vision hesitates on: mango (could be pineapple or another yellow fruit), milk (could be plant-based milk or cream)"
       ]
-    }
+    },
+    "ingredients": [
+      "rolled_oats",
+      "oat_beverage",
+      "mango",
+      "chia_seeds",
+      "cinnamon"
+    ]
   },
   "banana-chickpea-energy-balls": {
     "file": "images/banana-chickpea-energy-balls-ec650f80161b.png",
+    "origin": "ai",
     "fingerprint": "ec650f80161b",
     "width": 1408,
     "height": 1408,
@@ -2054,10 +3056,19 @@
         "vision named \"peanut butter\"; the recipe holds a look-alike",
         "the vision hesitates on: chickpea or macadamia nut (round pale element visible on some balls), honey or maple syrup as binder (not directly visible but suggested by texture), possible flaxseed or sunflower seed mixed in"
       ]
-    }
+    },
+    "ingredients": [
+      "mashed_banana",
+      "chickpeas",
+      "sunflower_seed_butter",
+      "rolled_oats",
+      "cinnamon",
+      "maple_syrup"
+    ]
   },
   "pear-oat-soft-bites": {
     "file": "images/pear-oat-soft-bites-265352b2b6b5.png",
+    "origin": "ai",
     "fingerprint": "265352b2b6b5",
     "width": 1408,
     "height": 1408,
@@ -2079,10 +3090,18 @@
         "vision hedged on \"almond\"; the recipe holds a look-alike",
         "the vision hesitates on: cinnamon (visible as specks but not certain), apple (visible as soft chunks inside, could be pear), sugar (granular texture visible in cross-section, could be semolina or almond flour)"
       ]
-    }
+    },
+    "ingredients": [
+      "pear",
+      "rolled_oats",
+      "mashed_banana",
+      "cinnamon",
+      "canola_oil"
+    ]
   },
   "apple-oat-soft-bars": {
     "file": "images/apple-oat-soft-bars-a7572c9ed35f.png",
+    "origin": "ai",
     "fingerprint": "a7572c9ed35f",
     "width": 1408,
     "height": 1408,
@@ -2103,10 +3122,20 @@
         "vision named \"butter\"; the recipe holds a look-alike",
         "the vision hesitates on: possible apple or pear filling visible in the interior layer, possible honey or syrup as binder, possible cinnamon or spice mixed in"
       ]
-    }
+    },
+    "ingredients": [
+      "apple",
+      "rolled_oats",
+      "oat_flour",
+      "applesauce",
+      "canola_oil",
+      "cinnamon",
+      "baking_powder"
+    ]
   },
   "apple-coconut-chia-cups": {
     "file": "images/apple-coconut-chia-cups-74db0a988911.png",
+    "origin": "ai",
     "fingerprint": "74db0a988911",
     "width": 1408,
     "height": 1408,
@@ -2127,10 +3156,19 @@
         "vision hedged on \"milk\"; the recipe holds a look-alike",
         "the vision hesitates on: type of milk (dairy or plant-based), possible sweetener or spice not visually distinguishable"
       ]
-    }
+    },
+    "ingredients": [
+      "apple",
+      "coconut_milk",
+      "chia_seeds",
+      "cinnamon",
+      "vanilla",
+      "lemon_juice"
+    ]
   },
   "green-pea-and-chicken-pasta-skillet": {
     "file": "images/green-pea-and-chicken-pasta-skillet-475b73e630b7.png",
+    "origin": "ai",
     "fingerprint": "475b73e630b7",
     "width": 1408,
     "height": 1408,
@@ -2150,10 +3188,23 @@
       "warnings": [
         "the vision hesitates on: chicken could be turkey, onion could be leek or fennel"
       ]
-    }
+    },
+    "ingredients": [
+      "rice_pasta",
+      "chicken",
+      "green_peas",
+      "onion",
+      "garlic",
+      "crushed_tomatoes",
+      "olive_oil",
+      "vegetable_broth",
+      "basil_dried",
+      "salt"
+    ]
   },
   "pear-coconut-chia-pudding-cups": {
     "file": "images/pear-coconut-chia-pudding-cups-3efc2992a447.png",
+    "origin": "ai",
     "fingerprint": "3efc2992a447",
     "width": 1408,
     "height": 1408,
@@ -2176,10 +3227,20 @@
         "vision hedged on \"milk\"; the recipe holds a look-alike",
         "the vision hesitates on: liquid base could be coconut milk or regular milk, possible brown sugar crumbles on the plate"
       ]
-    }
+    },
+    "ingredients": [
+      "pear",
+      "coconut_milk",
+      "chia_seeds",
+      "cinnamon",
+      "vanilla",
+      "lemon_juice",
+      "maple_syrup"
+    ]
   },
   "carrot-oat-mini-muffins": {
     "file": "images/carrot-oat-mini-muffins-cd0abf4ac39e.png",
+    "origin": "ai",
     "fingerprint": "cd0abf4ac39e",
     "width": 1408,
     "height": 1408,
@@ -2197,10 +3258,22 @@
       "warnings": [
         "the vision hesitates on: possible nuts or seeds mixed into batter, possible whole wheat flour, possible raisin"
       ]
-    }
+    },
+    "ingredients": [
+      "carrot",
+      "oat_flour",
+      "rolled_oats",
+      "baking_powder",
+      "cinnamon",
+      "egg",
+      "mashed_banana",
+      "canola_oil",
+      "cow_milk"
+    ]
   },
   "blueberry-chia-coconut-yogurt-cups": {
     "file": "images/blueberry-chia-coconut-yogurt-cups-08a3eaacce70.png",
+    "origin": "ai",
     "fingerprint": "08a3eaacce70",
     "width": 1408,
     "height": 1408,
@@ -2225,10 +3298,18 @@
         "vision hedged on \"yogurt\"; the recipe holds a look-alike",
         "the vision hesitates on: unclear whether the liquid base is milk, coconut milk, or yogurt, the frozen or fresh nature of the blueberries inside the bars is uncertain"
       ]
-    }
+    },
+    "ingredients": [
+      "blueberries",
+      "chia_seeds",
+      "coconut_yogurt",
+      "coconut_milk",
+      "vanilla"
+    ]
   },
   "baked-salmon-with-sweet-potato-and-broccoli": {
     "file": "images/baked-salmon-with-sweet-potato-and-broccoli-2e1b0ffe4649.png",
+    "origin": "ai",
     "fingerprint": "2e1b0ffe4649",
     "width": 1408,
     "height": 1408,
@@ -2249,10 +3330,23 @@
         "vision hedged on \"couscous\"; the recipe holds a look-alike",
         "the vision hesitates on: rice or couscous or quinoa as the grain base"
       ]
-    }
+    },
+    "ingredients": [
+      "salmon",
+      "sweet_potato",
+      "broccoli",
+      "olive_oil",
+      "garlic",
+      "lemon_juice",
+      "dijon_mustard",
+      "paprika",
+      "salt",
+      "dill"
+    ]
   },
   "banana-chickpea-bites": {
     "file": "images/banana-chickpea-bites-4fbffbd1d2d8.png",
+    "origin": "ai",
     "fingerprint": "4fbffbd1d2d8",
     "width": 1408,
     "height": 1408,
@@ -2273,10 +3367,20 @@
         "only one ingredient recognised out of 7 — normal for a baked dish, the dish itself was identified",
         "the vision hesitates on: exact binding ingredient inside balls (potato, flour, or other starch), type of coating (breadcrumb or semolina)"
       ]
-    }
+    },
+    "ingredients": [
+      "mashed_banana",
+      "chickpeas",
+      "oat_flour",
+      "canola_oil",
+      "cinnamon",
+      "vanilla",
+      "baking_powder"
+    ]
   },
   "pear-chia-compote-cups": {
     "file": "images/pear-chia-compote-cups-c7652249e9ea.png",
+    "origin": "ai",
     "fingerprint": "c7652249e9ea",
     "width": 1408,
     "height": 1408,
@@ -2295,10 +3399,18 @@
       "warnings": [
         "the vision hesitates on: liquid base could be tea, broth, or sugar syrup, fruit chunks could be pear or jicama"
       ]
-    }
+    },
+    "ingredients": [
+      "pear",
+      "chia_seeds",
+      "water",
+      "cinnamon",
+      "vanilla"
+    ]
   },
   "date-and-mango-chia-pudding-cups": {
     "file": "images/date-and-mango-chia-pudding-cups-03ad4e401b5d.png",
+    "origin": "ai",
     "fingerprint": "03ad4e401b5d",
     "width": 1408,
     "height": 1408,
@@ -2322,10 +3434,19 @@
         "vision hedged on \"milk\"; the recipe holds a look-alike",
         "the vision hesitates on: the liquid base could be coconut milk or regular milk, dark pieces could be raisins or dates"
       ]
-    }
+    },
+    "ingredients": [
+      "dates",
+      "mango",
+      "coconut_milk",
+      "chia_seeds",
+      "vanilla",
+      "lemon_juice"
+    ]
   },
   "tofu-and-broccoli-quinoa-stir-fry": {
     "file": "images/tofu-and-broccoli-quinoa-stir-fry-c7eaeaede56f.png",
+    "origin": "ai",
     "fingerprint": "c7eaeaede56f",
     "width": 1408,
     "height": 1408,
@@ -2343,10 +3464,25 @@
       "recognized": 4,
       "expected": 12,
       "warnings": []
-    }
+    },
+    "ingredients": [
+      "firm_tofu",
+      "broccoli",
+      "quinoa",
+      "carrot",
+      "red_pepper",
+      "garlic",
+      "ginger",
+      "tamari",
+      "sesame_seeds",
+      "canola_oil",
+      "vegetable_broth",
+      "cornstarch"
+    ]
   },
   "melon-coconut-yogurt-swirl-cups": {
     "file": "images/melon-coconut-yogurt-swirl-cups-00439f5b19f8.png",
+    "origin": "ai",
     "fingerprint": "00439f5b19f8",
     "width": 1408,
     "height": 1408,
@@ -2371,10 +3507,18 @@
         "vision hedged on \"cream\"; the recipe holds a look-alike",
         "the vision hesitates on: the orange fruit could be cantaloupe, papaya, or peach, the white base could be coconut milk, yogurt, or dairy cream"
       ]
-    }
+    },
+    "ingredients": [
+      "melon",
+      "coconut_yogurt",
+      "chia_seeds",
+      "vanilla",
+      "lime"
+    ]
   },
   "mini-vegetable-frittatas": {
     "file": "images/mini-vegetable-frittatas-bbc198f62d4a.png",
+    "origin": "ai",
     "fingerprint": "bbc198f62d4a",
     "width": 1408,
     "height": 1408,
@@ -2396,10 +3540,19 @@
       "warnings": [
         "the vision hesitates on: feta or ricotta, cheddar or other melted cheese, carrot or red bell pepper"
       ]
-    }
+    },
+    "ingredients": [
+      "egg",
+      "zucchini",
+      "spinach",
+      "cheddar",
+      "cow_milk",
+      "olive_oil"
+    ]
   },
   "white-bean-and-tomato-stew": {
     "file": "images/white-bean-and-tomato-stew-b26c645ae6de.png",
+    "origin": "ai",
     "fingerprint": "b26c645ae6de",
     "width": 1408,
     "height": 1408,
@@ -2419,10 +3572,21 @@
       "warnings": [
         "the vision hesitates on: celery, bell pepper"
       ]
-    }
+    },
+    "ingredients": [
+      "white_beans",
+      "crushed_tomatoes",
+      "carrot",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "oregano",
+      "vegetable_broth"
+    ]
   },
   "chicken-and-broccoli-rice": {
     "file": "images/chicken-and-broccoli-rice-3d09880bcc6a.png",
+    "origin": "ai",
     "fingerprint": "3d09880bcc6a",
     "width": 1408,
     "height": 1408,
@@ -2439,10 +3603,19 @@
       "recognized": 4,
       "expected": 6,
       "warnings": []
-    }
+    },
+    "ingredients": [
+      "chicken",
+      "brown_rice",
+      "broccoli",
+      "unsalted_broth",
+      "olive_oil",
+      "garlic"
+    ]
   },
   "sweet-potato-oat-bites": {
     "file": "images/sweet-potato-oat-bites-642c421cd31b.png",
+    "origin": "ai",
     "fingerprint": "642c421cd31b",
     "width": 1408,
     "height": 1408,
@@ -2461,10 +3634,18 @@
       "warnings": [
         "the vision hesitates on: sweet potato or pumpkin (orange filling could be either)"
       ]
-    }
+    },
+    "ingredients": [
+      "sweet_potato",
+      "rolled_oats",
+      "egg",
+      "cinnamon",
+      "canola_oil"
+    ]
   },
   "banana-oat-blender-bites": {
     "file": "images/banana-oat-blender-bites-f9d2924029fb.png",
+    "origin": "ai",
     "fingerprint": "f9d2924029fb",
     "width": 1408,
     "height": 1408,
@@ -2486,10 +3667,21 @@
         "vision named \"peanut butter\"; the recipe holds a look-alike",
         "the vision hesitates on: exact binding agent (honey, maple syrup, or other sweetener), possible protein powder inside, possible chia seed"
       ]
-    }
+    },
+    "ingredients": [
+      "mashed_banana",
+      "rolled_oats",
+      "sunflower_seed_butter",
+      "applesauce",
+      "cinnamon",
+      "vanilla",
+      "baking_powder",
+      "canola_oil"
+    ]
   },
   "lentil-sweet-potato-bowl": {
     "file": "images/lentil-sweet-potato-bowl-04163d25f85f.png",
+    "origin": "ai",
     "fingerprint": "04163d25f85f",
     "width": 1408,
     "height": 1408,
@@ -2509,10 +3701,24 @@
       "warnings": [
         "the vision hesitates on: tomato sauce vs crushed tomatoes, sweet potato vs butternut squash"
       ]
-    }
+    },
+    "ingredients": [
+      "lentils",
+      "sweet_potato",
+      "crushed_tomatoes",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "cumin",
+      "turmeric",
+      "vegetable_broth",
+      "spinach",
+      "rice"
+    ]
   },
   "chicken-zucchini-rice-bowl": {
     "file": "images/chicken-zucchini-rice-bowl-f83b7e4f2bd7.png",
+    "origin": "ai",
     "fingerprint": "f83b7e4f2bd7",
     "width": 1408,
     "height": 1408,
@@ -2532,10 +3738,21 @@
       "warnings": [
         "the vision hesitates on: chicken could be turkey or pork"
       ]
-    }
+    },
+    "ingredients": [
+      "rice",
+      "chicken",
+      "zucchini",
+      "carrot",
+      "olive_oil",
+      "garlic",
+      "unsalted_broth",
+      "turmeric"
+    ]
   },
   "turkey-veggie-rice-bowl": {
     "file": "images/turkey-veggie-rice-bowl-0b457f85ac5c.png",
+    "origin": "ai",
     "fingerprint": "0b457f85ac5c",
     "width": 1408,
     "height": 1408,
@@ -2555,10 +3772,23 @@
       "warnings": [
         "the vision hesitates on: ground turkey or ground pork or ground chicken"
       ]
-    }
+    },
+    "ingredients": [
+      "rice",
+      "ground_turkey",
+      "olive_oil",
+      "zucchini",
+      "carrot",
+      "onion",
+      "garlic",
+      "tamari",
+      "water",
+      "ginger_ground"
+    ]
   },
   "cod-and-sweet-potato-coconut-curry": {
     "file": "images/cod-and-sweet-potato-coconut-curry-65a26c2bee06.png",
+    "origin": "ai",
     "fingerprint": "65a26c2bee06",
     "width": 1408,
     "height": 1408,
@@ -2580,10 +3810,25 @@
       "warnings": [
         "the vision hesitates on: fish variety (cod or another white fish), herb leaf (sage or bay leaf), sauce base (crushed tomato or tomato sauce)"
       ]
-    }
+    },
+    "ingredients": [
+      "white_fish",
+      "sweet_potato",
+      "coconut_milk",
+      "crushed_tomatoes",
+      "onion",
+      "garlic",
+      "ginger",
+      "turmeric",
+      "cumin",
+      "olive_oil",
+      "rice",
+      "lemon_juice"
+    ]
   },
   "sweet-potato-lentil-coconut-bites": {
     "file": "images/sweet-potato-lentil-coconut-bites-e1e78c7c90ef.png",
+    "origin": "ai",
     "fingerprint": "e1e78c7c90ef",
     "width": 1408,
     "height": 1408,
@@ -2603,10 +3848,21 @@
       "warnings": [
         "the vision hesitates on: grain could be quinoa rather than rice, dark legume could be black bean or beluga lentil"
       ]
-    }
+    },
+    "ingredients": [
+      "sweet_potato",
+      "lentils",
+      "rice_flour",
+      "coconut_milk",
+      "turmeric",
+      "cumin",
+      "olive_oil",
+      "garlic"
+    ]
   },
   "banana-coconut-quinoa-bites": {
     "file": "images/banana-coconut-quinoa-bites-22e35c46e3a2.png",
+    "origin": "ai",
     "fingerprint": "22e35c46e3a2",
     "width": 1408,
     "height": 1408,
@@ -2627,10 +3883,19 @@
         "only one ingredient recognised out of 6 — normal for a baked dish, the dish itself was identified",
         "the vision hesitates on: exact binding ingredient (could be honey, syrup, or nut butter), possible seeds (flax or chia)"
       ]
-    }
+    },
+    "ingredients": [
+      "mashed_banana",
+      "quinoa",
+      "coconut_milk",
+      "chia_seeds",
+      "cinnamon",
+      "coconut_oil"
+    ]
   },
   "sweet-potato-coconut-chia-cups": {
     "file": "images/sweet-potato-coconut-chia-cups-3e9b091175cd.png",
+    "origin": "ai",
     "fingerprint": "3e9b091175cd",
     "width": 1408,
     "height": 1408,
@@ -2651,10 +3916,19 @@
         "vision hedged on \"milk\"; the recipe holds a look-alike",
         "the vision hesitates on: the orange base could be pumpkin puree rather than sweet potato, the liquid mixed with chia seeds could be regular milk or plant-based milk"
       ]
-    }
+    },
+    "ingredients": [
+      "sweet_potato",
+      "coconut_milk",
+      "chia_seeds",
+      "cinnamon",
+      "vanilla",
+      "maple_syrup"
+    ]
   },
   "white-bean-and-vegetable-coconut-skillet": {
     "file": "images/white-bean-and-vegetable-coconut-skillet-72f603f5c61a.png",
+    "origin": "ai",
     "fingerprint": "72f603f5c61a",
     "width": 1408,
     "height": 1408,
@@ -2674,10 +3948,24 @@
       "warnings": [
         "the vision hesitates on: cannellini bean or navy bean"
       ]
-    }
+    },
+    "ingredients": [
+      "white_beans",
+      "zucchini",
+      "carrot",
+      "coconut_milk",
+      "vegetable_broth",
+      "onion",
+      "garlic",
+      "coconut_oil",
+      "turmeric",
+      "ginger_ground",
+      "quinoa"
+    ]
   },
   "apple-lentil-coconut-bites": {
     "file": "images/apple-lentil-coconut-bites-665b607cb075.png",
+    "origin": "ai",
     "fingerprint": "665b607cb075",
     "width": 1408,
     "height": 1408,
@@ -2699,10 +3987,21 @@
       "warnings": [
         "the vision hesitates on: chocolate chip or lentil (small brown round pieces difficult to distinguish), quinoa or millet (small pale grains on surface), cinnamon or paprika (reddish-brown powder on top), apple or pear (pale diced fruit)"
       ]
-    }
+    },
+    "ingredients": [
+      "apple",
+      "lentils",
+      "oat_flour",
+      "coconut_milk",
+      "egg",
+      "cinnamon",
+      "ginger_ground",
+      "coconut_oil"
+    ]
   },
   "raspberry-chia-coconut-cups": {
     "file": "images/raspberry-chia-coconut-cups-cf2dea01f5c4.png",
+    "origin": "ai",
     "fingerprint": "cf2dea01f5c4",
     "width": 1408,
     "height": 1408,
@@ -2725,10 +4024,18 @@
         "vision hedged on \"milk\"; the recipe holds a look-alike",
         "the vision hesitates on: yogurt instead of milk as the liquid base"
       ]
-    }
+    },
+    "ingredients": [
+      "raspberries",
+      "chia_seeds",
+      "coconut_milk",
+      "coconut_yogurt",
+      "vanilla"
+    ]
   },
   "raspberry-oat-soft-bites": {
     "file": "images/raspberry-oat-soft-bites-c047585d96d4.png",
+    "origin": "ai",
     "fingerprint": "c047585d96d4",
     "width": 1408,
     "height": 1408,
@@ -2748,10 +4055,20 @@
         "only one ingredient recognised out of 7 — normal for a baked dish, the dish itself was identified",
         "the vision hesitates on: possible honey or glaze on top, possible whole wheat flour in batter"
       ]
-    }
+    },
+    "ingredients": [
+      "raspberries",
+      "rolled_oats",
+      "mashed_banana",
+      "coconut_oil",
+      "ground_flaxseed",
+      "cinnamon",
+      "baking_powder"
+    ]
   },
   "eggplant-chickpea-coconut-curry": {
     "file": "images/eggplant-chickpea-coconut-curry-60c02e821832.png",
+    "origin": "ai",
     "fingerprint": "60c02e821832",
     "width": 1408,
     "height": 1408,
@@ -2771,10 +4088,24 @@
       "warnings": [
         "the vision hesitates on: type of rice (long grain or basmati), possible onion or garlic mixed in sauce"
       ]
-    }
+    },
+    "ingredients": [
+      "eggplant",
+      "chickpeas",
+      "coconut_milk",
+      "crushed_tomatoes",
+      "onion",
+      "garlic",
+      "ginger",
+      "coconut_oil",
+      "turmeric",
+      "cumin",
+      "rice"
+    ]
   },
   "green-pea-and-sweet-potato-coconut-mash-bowl": {
     "file": "images/green-pea-and-sweet-potato-coconut-mash-bowl-077879ecc4d0.png",
+    "origin": "ai",
     "fingerprint": "077879ecc4d0",
     "width": 1408,
     "height": 1408,
@@ -2798,10 +4129,21 @@
         "vision hedged on \"milk\"; the recipe holds a look-alike",
         "the vision hesitates on: cream or coconut milk, sweet potato or butternut squash, onion or leek in the broth base"
       ]
-    }
+    },
+    "ingredients": [
+      "green_peas",
+      "sweet_potato",
+      "coconut_milk",
+      "olive_oil",
+      "garlic",
+      "cumin",
+      "lemon_juice",
+      "water"
+    ]
   },
   "cucumber-greek-yogurt-dip-cups": {
     "file": "images/cucumber-greek-yogurt-dip-cups-9df2b4f2de4b.png",
+    "origin": "ai",
     "fingerprint": "9df2b4f2de4b",
     "width": 1408,
     "height": 1408,
@@ -2821,10 +4163,19 @@
       "warnings": [
         "the vision hesitates on: herb variety (dill or mint), possible garlic"
       ]
-    }
+    },
+    "ingredients": [
+      "cucumber",
+      "greek_yogurt",
+      "dill",
+      "lemon_juice",
+      "garlic",
+      "olive_oil"
+    ]
   },
   "cucumber-avocado-rice-bites": {
     "file": "images/cucumber-avocado-rice-bites-b791ad7682ef.png",
+    "origin": "ai",
     "fingerprint": "b791ad7682ef",
     "width": 1408,
     "height": 1408,
@@ -2844,10 +4195,20 @@
       "warnings": [
         "the vision hesitates on: seasoning or sauce coating the rice, possible chia seeds instead of sesame seeds"
       ]
-    }
+    },
+    "ingredients": [
+      "rice",
+      "cucumber",
+      "avocado",
+      "lemon_juice",
+      "tamari",
+      "chia_seeds",
+      "sesame_seeds"
+    ]
   },
   "zucchini-ground-turkey-tomato-bake": {
     "file": "images/zucchini-ground-turkey-tomato-bake-65eec273d7e8.png",
+    "origin": "ai",
     "fingerprint": "65eec273d7e8",
     "width": 1408,
     "height": 1408,
@@ -2867,10 +4228,23 @@
       "warnings": [
         "the vision hesitates on: type of ground meat (turkey, pork, or chicken), possible garlic or other small diced vegetable mixed in"
       ]
-    }
+    },
+    "ingredients": [
+      "zucchini",
+      "ground_turkey",
+      "crushed_tomatoes",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "oregano",
+      "tomato_paste",
+      "salt",
+      "nutritional_yeast"
+    ]
   },
   "plum-avocado-rice-smash": {
     "file": "images/plum-avocado-rice-smash-716c21f523dd.png",
+    "origin": "ai",
     "fingerprint": "716c21f523dd",
     "width": 1408,
     "height": 1408,
@@ -2890,10 +4264,19 @@
       "warnings": [
         "the vision hesitates on: plum or nectarine, red onion or radicchio"
       ]
-    }
+    },
+    "ingredients": [
+      "plum",
+      "avocado",
+      "brown_rice",
+      "lemon_juice",
+      "ginger_ground",
+      "water"
+    ]
   },
   "salmon-lentil-tomato-bake": {
     "file": "images/salmon-lentil-tomato-bake-e723023bbf58.png",
+    "origin": "ai",
     "fingerprint": "e723023bbf58",
     "width": 1408,
     "height": 1408,
@@ -2913,10 +4296,24 @@
       "warnings": [
         "the vision hesitates on: the tomato could be roasted red pepper"
       ]
-    }
+    },
+    "ingredients": [
+      "salmon",
+      "lentils",
+      "crushed_tomatoes",
+      "zucchini",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "paprika",
+      "oregano",
+      "lemon_juice",
+      "dill"
+    ]
   },
   "white-bean-and-ground-turkey-tomato-bake": {
     "file": "images/white-bean-and-ground-turkey-tomato-bake-967f2f36bcfb.png",
+    "origin": "ai",
     "fingerprint": "967f2f36bcfb",
     "width": 1408,
     "height": 1408,
@@ -2937,10 +4334,24 @@
       "warnings": [
         "the vision hesitates on: type of ground meat (pork, turkey, or veal), onion (may be celery)"
       ]
-    }
+    },
+    "ingredients": [
+      "white_beans",
+      "ground_turkey",
+      "crushed_tomatoes",
+      "onion",
+      "garlic",
+      "red_pepper",
+      "olive_oil",
+      "oregano",
+      "cumin",
+      "salt",
+      "tomato_paste"
+    ]
   },
   "ground-beef-and-lentil-tomato-bowl": {
     "file": "images/ground-beef-and-lentil-tomato-bowl-eb72704e9954.png",
+    "origin": "ai",
     "fingerprint": "eb72704e9954",
     "width": 1408,
     "height": 1408,
@@ -2960,10 +4371,24 @@
       "warnings": [
         "the vision hesitates on: lentil vs small bean, brown rice vs white rice, crushed tomato vs tomato sauce"
       ]
-    }
+    },
+    "ingredients": [
+      "ground_beef",
+      "lentils",
+      "crushed_tomatoes",
+      "onion",
+      "garlic",
+      "carrot",
+      "cumin",
+      "turmeric",
+      "olive_oil",
+      "vegetable_broth",
+      "brown_rice"
+    ]
   },
   "chickpea-and-sweet-potato-coconut-curry": {
     "file": "images/chickpea-and-sweet-potato-coconut-curry-1a3eafcab88e.png",
+    "origin": "ai",
     "fingerprint": "1a3eafcab88e",
     "width": 1408,
     "height": 1408,
@@ -2983,10 +4408,25 @@
       "warnings": [
         "the vision hesitates on: butternut squash vs sweet potato, garlic (possibly present but not clearly visible)"
       ]
-    }
+    },
+    "ingredients": [
+      "chickpeas",
+      "sweet_potato",
+      "coconut_milk",
+      "crushed_tomatoes",
+      "onion",
+      "garlic",
+      "ginger",
+      "cumin",
+      "turmeric",
+      "olive_oil",
+      "spinach",
+      "water"
+    ]
   },
   "apple-cinnamon-ricotta-toast-fingers": {
     "file": "images/apple-cinnamon-ricotta-toast-fingers-1c3dfb177b21.png",
+    "origin": "ai",
     "fingerprint": "1c3dfb177b21",
     "width": 1408,
     "height": 1408,
@@ -3006,10 +4446,18 @@
       "warnings": [
         "the vision hesitates on: fruit could be apple or peach or both, white spread could be cottage cheese or ricotta"
       ]
-    }
+    },
+    "ingredients": [
+      "bread",
+      "ricotta",
+      "apple",
+      "cinnamon",
+      "canola_oil"
+    ]
   },
   "chickpea-and-zucchini-tomato-rice-bowl": {
     "file": "images/chickpea-and-zucchini-tomato-rice-bowl-a40ce093ecab.png",
+    "origin": "ai",
     "fingerprint": "a40ce093ecab",
     "width": 1408,
     "height": 1408,
@@ -3027,10 +4475,24 @@
       "recognized": 4,
       "expected": 11,
       "warnings": []
-    }
+    },
+    "ingredients": [
+      "chickpeas",
+      "zucchini",
+      "crushed_tomatoes",
+      "rice",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "cumin",
+      "paprika",
+      "vegetable_broth",
+      "lemon_juice"
+    ]
   },
   "eggplant-chickpea-quinoa-bowl": {
     "file": "images/eggplant-chickpea-quinoa-bowl-23a8a71afde1.png",
+    "origin": "ai",
     "fingerprint": "23a8a71afde1",
     "width": 1408,
     "height": 1408,
@@ -3050,10 +4512,25 @@
       "warnings": [
         "the vision hesitates on: seasoning or spice coating not identifiable"
       ]
-    }
+    },
+    "ingredients": [
+      "eggplant",
+      "chickpeas",
+      "quinoa",
+      "red_pepper",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "turmeric",
+      "cumin",
+      "vegetable_broth",
+      "lemon_juice",
+      "salt"
+    ]
   },
   "banana-oat-coconut-bars": {
     "file": "images/banana-oat-coconut-bars-7464b7626274.png",
+    "origin": "ai",
     "fingerprint": "7464b7626274",
     "width": 1408,
     "height": 1408,
@@ -3076,10 +4553,20 @@
         "only one ingredient recognised out of 7 — normal for a baked dish, the dish itself was identified",
         "the vision hesitates on: exact sweetener used (honey, syrup, or sugar), possible presence of rice flour or puffed rice, possible nut pieces"
       ]
-    }
+    },
+    "ingredients": [
+      "rolled_oats",
+      "mashed_banana",
+      "coconut_milk",
+      "coconut_oil",
+      "ground_flaxseed",
+      "vanilla",
+      "cinnamon"
+    ]
   },
   "cucumber-cream-cheese-rice-rounds": {
     "file": "images/cucumber-cream-cheese-rice-rounds-b8009545afdb.png",
+    "origin": "ai",
     "fingerprint": "b8009545afdb",
     "width": 1408,
     "height": 1408,
@@ -3097,10 +4584,19 @@
       "warnings": [
         "the vision hesitates on: possible seasoning or dressing not clearly visible, possible feta cheese mixed in"
       ]
-    }
+    },
+    "ingredients": [
+      "rice",
+      "water",
+      "cucumber",
+      "ricotta",
+      "dill",
+      "lemon_juice"
+    ]
   },
   "cucumber-chickpea-smash-cups": {
     "file": "images/cucumber-chickpea-smash-cups-397651125ec0.png",
+    "origin": "ai",
     "fingerprint": "397651125ec0",
     "width": 1408,
     "height": 1408,
@@ -3119,10 +4615,20 @@
       "warnings": [
         "the vision hesitates on: dressing or seasoning not clearly identifiable"
       ]
-    }
+    },
+    "ingredients": [
+      "cucumber",
+      "chickpeas",
+      "mashed_avocado",
+      "lemon_juice",
+      "olive_oil",
+      "cumin",
+      "dill"
+    ]
   },
   "zucchini-lentil-coconut-patties": {
     "file": "images/zucchini-lentil-coconut-patties-786dcaca0ad0.png",
+    "origin": "ai",
     "fingerprint": "786dcaca0ad0",
     "width": 1408,
     "height": 1408,
@@ -3143,10 +4649,21 @@
         "vision named \"breadcrumb\"; the recipe holds a look-alike",
         "the vision hesitates on: exact grain or flour used for binding, possible garlic or other aromatics not clearly distinguishable"
       ]
-    }
+    },
+    "ingredients": [
+      "zucchini",
+      "lentils",
+      "chickpea_flour",
+      "coconut_milk",
+      "garlic",
+      "cumin",
+      "turmeric",
+      "olive_oil"
+    ]
   },
   "black-bean-and-corn-quesadillas": {
     "file": "images/black-bean-and-corn-quesadillas-b09d0a07450e.png",
+    "origin": "ai",
     "fingerprint": "b09d0a07450e",
     "width": 1408,
     "height": 1408,
@@ -3166,10 +4683,21 @@
       "warnings": [
         "the vision hesitates on: possible seasoning or sauce beneath the beans not clearly visible"
       ]
-    }
+    },
+    "ingredients": [
+      "black_beans",
+      "corn",
+      "red_pepper",
+      "cumin",
+      "cheddar",
+      "corn_tortillas",
+      "canola_oil",
+      "lime"
+    ]
   },
   "beet-and-apple-quinoa-bites": {
     "file": "images/beet-and-apple-quinoa-bites-bac030965a63.png",
+    "origin": "ai",
     "fingerprint": "bac030965a63",
     "width": 1408,
     "height": 1408,
@@ -3188,10 +4716,21 @@
       "warnings": [
         "the vision hesitates on: the red fruit could be beet or cranberry, the pale chunk could be apple or pear"
       ]
-    }
+    },
+    "ingredients": [
+      "beet",
+      "apple",
+      "quinoa",
+      "egg",
+      "chickpea_flour",
+      "cinnamon",
+      "maple_syrup",
+      "coconut_oil"
+    ]
   },
   "chickpea-and-roasted-red-pepper-quinoa-bowl": {
     "file": "images/chickpea-and-roasted-red-pepper-quinoa-bowl-b6eef01478f1.png",
+    "origin": "ai",
     "fingerprint": "b6eef01478f1",
     "width": 1408,
     "height": 1408,
@@ -3209,10 +4748,23 @@
       "recognized": 4,
       "expected": 10,
       "warnings": []
-    }
+    },
+    "ingredients": [
+      "chickpeas",
+      "quinoa",
+      "red_pepper",
+      "spinach",
+      "olive_oil",
+      "cumin",
+      "turmeric",
+      "lemon_juice",
+      "vegetable_broth",
+      "water"
+    ]
   },
   "chickpea-and-butternut-squash-coconut-soup": {
     "file": "images/chickpea-and-butternut-squash-coconut-soup-21f1d6fa8da1.png",
+    "origin": "ai",
     "fingerprint": "21f1d6fa8da1",
     "width": 1408,
     "height": 1408,
@@ -3231,10 +4783,24 @@
       "warnings": [
         "the vision hesitates on: broth type (vegetable or chicken), possible garlic in broth"
       ]
-    }
+    },
+    "ingredients": [
+      "chickpeas",
+      "butternut_squash",
+      "coconut_milk",
+      "vegetable_broth",
+      "onion",
+      "garlic",
+      "ginger",
+      "turmeric",
+      "ginger_ground",
+      "olive_oil",
+      "lemon_juice"
+    ]
   },
   "eggplant-ground-turkey-rice-bake": {
     "file": "images/eggplant-ground-turkey-rice-bake-699373ab392d.png",
+    "origin": "ai",
     "fingerprint": "699373ab392d",
     "width": 1408,
     "height": 1408,
@@ -3255,10 +4821,23 @@
       "warnings": [
         "the vision hesitates on: type of ground meat (beef, pork, turkey, or lamb), green pepper or zucchini"
       ]
-    }
+    },
+    "ingredients": [
+      "eggplant",
+      "ground_turkey",
+      "rice",
+      "crushed_tomatoes",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "oregano",
+      "vegetable_broth",
+      "tomato_paste"
+    ]
   },
   "oat-and-apple-baked-fingers": {
     "file": "images/oat-and-apple-baked-fingers-7608b458d7bc.png",
+    "origin": "ai",
     "fingerprint": "7608b458d7bc",
     "width": 1408,
     "height": 1408,
@@ -3279,10 +4858,20 @@
         "vision hedged on \"almond\"; the recipe holds a look-alike",
         "the vision hesitates on: almond (could be another nut), apple (could be pear)"
       ]
-    }
+    },
+    "ingredients": [
+      "rolled_oats",
+      "applesauce",
+      "egg",
+      "canola_oil",
+      "apple",
+      "cinnamon",
+      "baking_powder"
+    ]
   },
   "zucchini-chickpea-coconut-soup": {
     "file": "images/zucchini-chickpea-coconut-soup-8b92b40d20f1.png",
+    "origin": "ai",
     "fingerprint": "8b92b40d20f1",
     "width": 1408,
     "height": 1408,
@@ -3301,10 +4890,22 @@
       "warnings": [
         "the vision hesitates on: broth type (vegetable or chicken), possible celery or leek instead of onion"
       ]
-    }
+    },
+    "ingredients": [
+      "zucchini",
+      "chickpeas",
+      "coconut_milk",
+      "vegetable_broth",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "cumin",
+      "turmeric"
+    ]
   },
   "lentil-sweet-potato-coconut-soup": {
     "file": "images/lentil-sweet-potato-coconut-soup-f4683b949b79.png",
+    "origin": "ai",
     "fingerprint": "f4683b949b79",
     "width": 1408,
     "height": 1408,
@@ -3324,10 +4925,23 @@
       "warnings": [
         "the vision hesitates on: celery or leek, broth type (vegetable or meat)"
       ]
-    }
+    },
+    "ingredients": [
+      "lentils",
+      "sweet_potato",
+      "coconut_milk",
+      "vegetable_broth",
+      "onion",
+      "garlic",
+      "cumin",
+      "turmeric",
+      "olive_oil",
+      "lemon_juice"
+    ]
   },
   "lentil-spinach-tomato-rice-bake": {
     "file": "images/lentil-spinach-tomato-rice-bake-47fcadedec2b.png",
+    "origin": "ai",
     "fingerprint": "47fcadedec2b",
     "width": 1408,
     "height": 1408,
@@ -3347,10 +4961,24 @@
       "warnings": [
         "the vision hesitates on: spinach or chard, brown lentil or green lentil, fresh tomato or canned tomato"
       ]
-    }
+    },
+    "ingredients": [
+      "lentils",
+      "rice",
+      "spinach",
+      "crushed_tomatoes",
+      "vegetable_broth",
+      "onion",
+      "garlic",
+      "tomato_paste",
+      "oregano",
+      "olive_oil",
+      "mozzarella"
+    ]
   },
   "chicken-sweet-potato-and-green-peas": {
     "file": "images/chicken-sweet-potato-and-green-peas-f459f436763e.png",
+    "origin": "ai",
     "fingerprint": "f459f436763e",
     "width": 1408,
     "height": 1408,
@@ -3369,10 +4997,18 @@
       "warnings": [
         "the vision hesitates on: sweet potato or butternut squash, chicken or turkey"
       ]
-    }
+    },
+    "ingredients": [
+      "chicken",
+      "sweet_potato",
+      "green_peas",
+      "unsalted_broth",
+      "canola_oil"
+    ]
   },
   "date-and-coconut-bliss-bites": {
     "file": "images/date-and-coconut-bliss-bites-454b024618c6.png",
+    "origin": "ai",
     "fingerprint": "454b024618c6",
     "width": 1408,
     "height": 1408,
@@ -3397,10 +5033,20 @@
         "vision hedged on \"butter\"; the recipe holds a look-alike",
         "the vision hesitates on: peanut butter (could be another nut butter), honey (could be another liquid sweetener such as maple syrup), raisin (could be another dried fruit such as cranberry or date)"
       ]
-    }
+    },
+    "ingredients": [
+      "dates",
+      "rolled_oats",
+      "sunflower_seed_butter",
+      "coconut_milk",
+      "chia_seeds",
+      "cinnamon",
+      "vanilla"
+    ]
   },
   "lentil-and-carrot-patties": {
     "file": "images/lentil-and-carrot-patties-0123c3ee5c50.png",
+    "origin": "ai",
     "fingerprint": "0123c3ee5c50",
     "width": 1408,
     "height": 1408,
@@ -3421,10 +5067,20 @@
       "warnings": [
         "the vision hesitates on: quinoa or breadcrumb as binder, carrot or sweet potato (orange chunks)"
       ]
-    }
+    },
+    "ingredients": [
+      "lentils",
+      "carrot",
+      "egg",
+      "breadcrumbs",
+      "garlic",
+      "olive_oil",
+      "salt"
+    ]
   },
   "lentil-sweet-potato-rice-bowl": {
     "file": "images/lentil-sweet-potato-rice-bowl-8d242e671774.png",
+    "origin": "ai",
     "fingerprint": "8d242e671774",
     "width": 1408,
     "height": 1408,
@@ -3443,10 +5099,21 @@
       "warnings": [
         "the vision hesitates on: brown lentil or green lentil, white rice or brown rice, sweet potato or butternut squash"
       ]
-    }
+    },
+    "ingredients": [
+      "rice",
+      "water",
+      "lentils",
+      "sweet_potato",
+      "olive_oil",
+      "cumin",
+      "turmeric",
+      "vegetable_broth"
+    ]
   },
   "oatmeal-raisin-cookies": {
     "file": "images/oatmeal-raisin-cookies-b0f94efd28b1.png",
+    "origin": "ai",
     "fingerprint": "b0f94efd28b1",
     "width": 1408,
     "height": 1408,
@@ -3462,10 +5129,21 @@
       "recognized": 2,
       "expected": 8,
       "warnings": []
-    }
+    },
+    "ingredients": [
+      "rolled_oats",
+      "wheat_flour",
+      "butter",
+      "sugar",
+      "egg",
+      "raisins",
+      "cinnamon",
+      "baking_soda"
+    ]
   },
   "peach-chia-yogurt-cups": {
     "file": "images/peach-chia-yogurt-cups-e7242da04d18.png",
+    "origin": "ai",
     "fingerprint": "e7242da04d18",
     "width": 1408,
     "height": 1408,
@@ -3485,10 +5163,18 @@
       "warnings": [
         "the vision hesitates on: mango or peach (orange fruit pieces difficult to distinguish precisely)"
       ]
-    }
+    },
+    "ingredients": [
+      "peach",
+      "plain_yogurt",
+      "chia_seeds",
+      "vanilla",
+      "lemon_juice"
+    ]
   },
   "plum-chia-yogurt-cups": {
     "file": "images/plum-chia-yogurt-cups-27ce0dfd5cd1.png",
+    "origin": "ai",
     "fingerprint": "27ce0dfd5cd1",
     "width": 1408,
     "height": 1408,
@@ -3508,10 +5194,20 @@
       "warnings": [
         "the vision hesitates on: plum or nectarine, cow milk or plant-based milk"
       ]
-    }
+    },
+    "ingredients": [
+      "plum",
+      "plain_yogurt",
+      "chia_seeds",
+      "maple_syrup",
+      "cinnamon",
+      "lemon_juice",
+      "vanilla"
+    ]
   },
   "salmon-coconut-rice-bowl": {
     "file": "images/salmon-coconut-rice-bowl-566c622cf96b.png",
+    "origin": "ai",
     "fingerprint": "566c622cf96b",
     "width": 1408,
     "height": 1408,
@@ -3531,10 +5227,24 @@
       "warnings": [
         "the vision hesitates on: green onion"
       ]
-    }
+    },
+    "ingredients": [
+      "salmon",
+      "rice",
+      "coconut_milk",
+      "water",
+      "spinach",
+      "carrot",
+      "garlic",
+      "olive_oil",
+      "lemon_juice",
+      "dill",
+      "turmeric"
+    ]
   },
   "salmon-lentil-veggie-patties": {
     "file": "images/salmon-lentil-veggie-patties-b34d30537ad7.png",
+    "origin": "ai",
     "fingerprint": "b34d30537ad7",
     "width": 1408,
     "height": 1408,
@@ -3558,10 +5268,24 @@
         "vision named \"breadcrumb\"; the recipe holds a look-alike",
         "the vision hesitates on: grain type (rice or quinoa or bulgur), salmon or other fish, possible egg as binder, possible onion or shallot"
       ]
-    }
+    },
+    "ingredients": [
+      "salmon",
+      "lentils",
+      "zucchini",
+      "gf_breadcrumbs",
+      "ground_flaxseed",
+      "water",
+      "garlic",
+      "dill",
+      "lemon_juice",
+      "salt",
+      "olive_oil"
+    ]
   },
   "silky-hummus": {
     "file": "images/silky-hummus-ee2d60d8b5d1.png",
+    "origin": "ai",
     "fingerprint": "ee2d60d8b5d1",
     "width": 1408,
     "height": 1408,
@@ -3580,10 +5304,19 @@
       "warnings": [
         "the vision hesitates on: possible tahini blended into hummus but not distinctly visible, possible lemon juice blended in but not visible"
       ]
-    }
+    },
+    "ingredients": [
+      "chickpeas",
+      "tahini",
+      "olive_oil",
+      "lemon_juice",
+      "garlic",
+      "water"
+    ]
   },
   "sweet-potato-sunflower-pinwheel-bites": {
     "file": "images/sweet-potato-sunflower-pinwheel-bites-51c53db2353a.png",
+    "origin": "ai",
     "fingerprint": "51c53db2353a",
     "width": 1408,
     "height": 1408,
@@ -3603,10 +5336,19 @@
       "warnings": [
         "the vision hesitates on: seeds could be sunflower seeds or pumpkin seeds, filling could include lentil or refried bean, orange filling could be sweet potato puree or pumpkin puree"
       ]
-    }
+    },
+    "ingredients": [
+      "sweet_potato",
+      "sunflower_seed_butter",
+      "flour_tortillas",
+      "cinnamon",
+      "maple_syrup",
+      "ground_flaxseed"
+    ]
   },
   "sweet-potato-and-chicken-puree": {
     "file": "images/sweet-potato-and-chicken-puree-6d2bd2cfa2ab.png",
+    "origin": "ai",
     "fingerprint": "6d2bd2cfa2ab",
     "width": 1408,
     "height": 1408,
@@ -3622,10 +5364,17 @@
         "to review — only one ingredient recognised out of 4 and the dish was not identified as Sweet potato and chicken purée",
         "the vision hesitates on: could be mashed sweet potato, mashed butternut squash, or mashed carrot — the orange color and texture are consistent with all three"
       ]
-    }
+    },
+    "ingredients": [
+      "sweet_potato",
+      "chicken",
+      "unsalted_broth",
+      "olive_oil"
+    ]
   },
   "tofu-and-vegetable-fried-rice": {
     "file": "images/tofu-and-vegetable-fried-rice-0918a82ae0d0.png",
+    "origin": "ai",
     "fingerprint": "0918a82ae0d0",
     "width": 1408,
     "height": 1408,
@@ -3645,10 +5394,21 @@
       "warnings": [
         "the vision hesitates on: possible corn kernels mixed in the rice, tofu may be baked or pan-fried but cannot be confirmed"
       ]
-    }
+    },
+    "ingredients": [
+      "tofu",
+      "rice",
+      "carrot",
+      "green_peas",
+      "egg",
+      "canola_oil",
+      "coconut_aminos",
+      "green_onion"
+    ]
   },
   "lentil-squash-and-carrot-puree": {
     "file": "images/lentil-squash-and-carrot-puree-cb7c553dbab0.png",
+    "origin": "ai",
     "fingerprint": "cb7c553dbab0",
     "width": 1408,
     "height": 1408,
@@ -3666,10 +5426,18 @@
       "warnings": [
         "the vision hesitates on: orange chunks could be carrot or sweet potato, brown grainy base could include onion or other aromatics"
       ]
-    }
+    },
+    "ingredients": [
+      "lentils",
+      "butternut_squash",
+      "carrot",
+      "unsalted_broth",
+      "olive_oil"
+    ]
   },
   "roasted-sweet-potato-sticks": {
     "file": "images/roasted-sweet-potato-sticks-bb6d0b3760c5.png",
+    "origin": "ai",
     "fingerprint": "bb6d0b3760c5",
     "width": 1408,
     "height": 1408,
@@ -3686,10 +5454,16 @@
       "warnings": [
         "the vision hesitates on: seasoning or spices on the fries cannot be identified with certainty"
       ]
-    }
+    },
+    "ingredients": [
+      "sweet_potato",
+      "olive_oil",
+      "cinnamon"
+    ]
   },
   "tender-rice-flour-crepes": {
     "file": "images/tender-rice-flour-crepes-925f5b06d7a8.png",
+    "origin": "ai",
     "fingerprint": "925f5b06d7a8",
     "width": 1408,
     "height": 1408,
@@ -3705,10 +5479,18 @@
         "to review — only one ingredient recognised out of 5 and the dish was not identified as Tender rice flour crêpes",
         "the vision hesitates on: possible buckwheat or whole wheat flour suggested by the speckled crumb texture, no toppings or garnishes identifiable"
       ]
-    }
+    },
+    "ingredients": [
+      "rice_flour",
+      "applesauce",
+      "oat_beverage",
+      "ground_flaxseed",
+      "canola_oil"
+    ]
   },
   "oat-banana-blueberry-bites": {
     "file": "images/oat-banana-blueberry-bites-5801dbe459e2.png",
+    "origin": "ai",
     "fingerprint": "5801dbe459e2",
     "width": 1408,
     "height": 1408,
@@ -3727,10 +5509,22 @@
         "to review — only one ingredient recognised out of 9 and the dish was not identified as Banana Blueberry Oat Bites",
         "the vision hesitates on: possible banana or other binding ingredient in the interior, possible sweetener such as honey or maple syrup"
       ]
-    }
+    },
+    "ingredients": [
+      "rolled_oats",
+      "mashed_banana",
+      "applesauce",
+      "blueberries",
+      "cinnamon",
+      "vanilla",
+      "maple_syrup",
+      "baking_powder",
+      "canola_oil"
+    ]
   },
   "turkey-zucchini-rice-skillet": {
     "file": "images/turkey-zucchini-rice-skillet-54e0a6882c32.png",
+    "origin": "ai",
     "fingerprint": "54e0a6882c32",
     "width": 1408,
     "height": 1408,
@@ -3751,10 +5545,24 @@
       "warnings": [
         "the vision hesitates on: ground meat could be turkey, chicken, or pork"
       ]
-    }
+    },
+    "ingredients": [
+      "ground_turkey",
+      "zucchini",
+      "brown_rice",
+      "bell_pepper",
+      "onion",
+      "garlic",
+      "crushed_tomatoes",
+      "olive_oil",
+      "oregano",
+      "paprika",
+      "unsalted_broth"
+    ]
   },
   "zucchini-lentil-coconut-soup": {
     "file": "images/zucchini-lentil-coconut-soup-ef99f4315e81.png",
+    "origin": "ai",
     "fingerprint": "ef99f4315e81",
     "width": 1408,
     "height": 1408,
@@ -3774,10 +5582,24 @@
       "warnings": [
         "the vision hesitates on: small pale chunks could be turnip or parsnip rather than potato"
       ]
-    }
+    },
+    "ingredients": [
+      "olive_oil",
+      "onion",
+      "garlic",
+      "ginger",
+      "zucchini",
+      "lentils",
+      "coconut_milk",
+      "vegetable_broth",
+      "turmeric",
+      "cumin",
+      "lemon_juice"
+    ]
   },
   "date-banana-coconut-soft-bites": {
     "file": "images/date-banana-coconut-soft-bites-c9d6eb734b49.png",
+    "origin": "ai",
     "fingerprint": "c9d6eb734b49",
     "width": 1408,
     "height": 1408,
@@ -3797,10 +5619,20 @@
         "to review — only one ingredient recognised out of 7 and the dish was not identified as Date, Banana & Coconut Soft Bites",
         "the vision hesitates on: possible nut butter as binder, possible honey or syrup as binder, dark inclusions could be raisins or chocolate chips rather than dates"
       ]
-    }
+    },
+    "ingredients": [
+      "dates",
+      "mashed_banana",
+      "oat_flour",
+      "coconut_milk",
+      "coconut_oil",
+      "baking_powder",
+      "cinnamon"
+    ]
   },
   "blueberry-oat-coconut-soft-bites": {
     "file": "images/blueberry-oat-coconut-soft-bites-b98010496228.png",
+    "origin": "ai",
     "fingerprint": "b98010496228",
     "width": 1408,
     "height": 1408,
@@ -3820,10 +5652,20 @@
         "to review — only one ingredient recognised out of 7 and the dish was not identified as Blueberry Oat Coconut Soft Bites",
         "the vision hesitates on: possible banana or nut butter as binder (suggested by color and texture, not visible as a distinct ingredient)"
       ]
-    }
+    },
+    "ingredients": [
+      "blueberries",
+      "rolled_oats",
+      "mashed_banana",
+      "coconut_milk",
+      "coconut_oil",
+      "cinnamon",
+      "baking_powder"
+    ]
   },
   "quinoa-white-bean-tomato-skillet": {
     "file": "images/quinoa-white-bean-tomato-skillet-e13822b3bfec.png",
+    "origin": "ai",
     "fingerprint": "e13822b3bfec",
     "width": 1408,
     "height": 1408,
@@ -3843,10 +5685,23 @@
       "warnings": [
         "the vision hesitates on: could be cannellini beans or navy beans, tomato may be crushed canned tomato rather than fresh"
       ]
-    }
+    },
+    "ingredients": [
+      "quinoa",
+      "vegetable_broth",
+      "white_beans",
+      "crushed_tomatoes",
+      "zucchini",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "oregano",
+      "basil_dried"
+    ]
   },
   "blueberry-chia-coconut-freezer-bites": {
     "file": "images/blueberry-chia-coconut-freezer-bites-7856568070ec.png",
+    "origin": "ai",
     "fingerprint": "7856568070ec",
     "width": 1408,
     "height": 1408,
@@ -3866,10 +5721,18 @@
         "vision hedged on \"almond\"; the recipe holds a look-alike",
         "the vision hesitates on: white crumbly interior could be desiccated coconut, almond flour, or oats — cannot distinguish with certainty"
       ]
-    }
+    },
+    "ingredients": [
+      "blueberries",
+      "coconut_yogurt",
+      "chia_seeds",
+      "maple_syrup",
+      "vanilla"
+    ]
   },
   "ground-beef-and-sweet-potato-coconut-curry": {
     "file": "images/ground-beef-and-sweet-potato-coconut-curry-3a97ac4c3dd3.png",
+    "origin": "ai",
     "fingerprint": "3a97ac4c3dd3",
     "width": 1408,
     "height": 1408,
@@ -3889,10 +5752,23 @@
       "warnings": [
         "the vision hesitates on: ground meat could be beef, pork, or turkey, orange cubes could be sweet potato or butternut squash"
       ]
-    }
+    },
+    "ingredients": [
+      "olive_oil",
+      "onion",
+      "garlic",
+      "ginger",
+      "ground_beef",
+      "sweet_potato",
+      "turmeric",
+      "cumin",
+      "coconut_milk",
+      "spinach"
+    ]
   },
   "apple-cinnamon-oatmeal": {
     "file": "images/apple-cinnamon-oatmeal-2fc4c8865097.png",
+    "origin": "ai",
     "fingerprint": "2fc4c8865097",
     "width": 1408,
     "height": 1408,
@@ -3911,10 +5787,17 @@
         "the vision hesitates on: small fruit pieces could be apple or pear, liquid base could be milk, water, or plant-based milk, possible cinnamon or spice suggested by the brownish tint but not visually identifiable",
         "to review — the dish starts 0.50 of the way down after two draws"
       ]
-    }
+    },
+    "ingredients": [
+      "rolled_oats",
+      "cow_milk",
+      "apple",
+      "cinnamon"
+    ]
   },
   "pasta-in-rose-sauce-with-chicken": {
     "file": "images/pasta-in-rose-sauce-with-chicken-3bfcf284f1ed.png",
+    "origin": "ai",
     "fingerprint": "3bfcf284f1ed",
     "width": 1408,
     "height": 1408,
@@ -3934,10 +5817,21 @@
       "warnings": [
         "the vision hesitates on: herb specks visible on chicken could be parsley, oregano, or basil — cannot confirm"
       ]
-    }
+    },
+    "ingredients": [
+      "wheat_pasta",
+      "chicken",
+      "crushed_tomatoes",
+      "heavy_cream",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "salt"
+    ]
   },
   "squash-and-coconut-soup": {
     "file": "images/squash-and-coconut-soup-06cc7f3798a6.png",
+    "origin": "ai",
     "fingerprint": "06cc7f3798a6",
     "width": 1408,
     "height": 1408,
@@ -3958,10 +5852,18 @@
         "the vision hesitates on: orange chunks could be carrot rather than butternut squash, broth color suggests possible cream or stock base but not identifiable with certainty",
         "to review — the dish starts 0.59 of the way down after two draws"
       ]
-    }
+    },
+    "ingredients": [
+      "butternut_squash",
+      "coconut_milk",
+      "unsalted_broth",
+      "onion",
+      "olive_oil"
+    ]
   },
   "salmon-and-sweet-potato-cakes": {
     "file": "images/salmon-and-sweet-potato-cakes-88c499f7e3ec.png",
+    "origin": "ai",
     "fingerprint": "88c499f7e3ec",
     "width": 1408,
     "height": 1408,
@@ -3981,10 +5883,19 @@
         "the vision hesitates on: orange vegetable visible inside patties (sweet potato or carrot or butternut squash), possible breadcrumb coating suggested by golden crust but not distinctly identifiable",
         "to review — the dish starts 0.49 of the way down after two draws"
       ]
-    }
+    },
+    "ingredients": [
+      "salmon",
+      "sweet_potato",
+      "green_onion",
+      "dill",
+      "olive_oil",
+      "lemon"
+    ]
   },
   "coconut-rice-pudding-with-mango": {
     "file": "images/coconut-rice-pudding-with-mango-b4cc825e83cc.png",
+    "origin": "ai",
     "fingerprint": "b4cc825e83cc",
     "width": 1408,
     "height": 1408,
@@ -4002,10 +5913,18 @@
       "warnings": [
         "the vision hesitates on: toasted coconut flakes suggested by brown flecks on top, but not certain"
       ]
-    }
+    },
+    "ingredients": [
+      "rice",
+      "coconut_milk",
+      "water",
+      "mango",
+      "vanilla"
+    ]
   },
   "sweet-potato-chickpea-bites": {
     "file": "images/sweet-potato-chickpea-bites-879764e73295.png",
+    "origin": "ai",
     "fingerprint": "879764e73295",
     "width": 1408,
     "height": 1408,
@@ -4022,10 +5941,21 @@
       "warnings": [
         "the vision hesitates on: golden binding base may be chickpea flour, besan, or another legume paste, possible spice coating such as turmeric or gram flour"
       ]
-    }
+    },
+    "ingredients": [
+      "sweet_potato",
+      "chickpeas",
+      "egg",
+      "chickpea_flour",
+      "cumin",
+      "turmeric",
+      "olive_oil",
+      "salt"
+    ]
   },
   "banana-oat-bites": {
     "file": "images/banana-oat-bites-74ebcf551541.png",
+    "origin": "ai",
     "fingerprint": "74ebcf551541",
     "width": 1408,
     "height": 1408,
@@ -4045,10 +5975,19 @@
         "to review — only one ingredient recognised out of 6 and the dish was not identified as Banana Oat Bites",
         "the vision hesitates on: possible honey or syrup as binder, possible nut butter inside"
       ]
-    }
+    },
+    "ingredients": [
+      "rolled_oats",
+      "mashed_banana",
+      "applesauce",
+      "cinnamon",
+      "vanilla",
+      "blueberries"
+    ]
   },
   "sweet-potato-chickpea-mini-patties": {
     "file": "images/sweet-potato-chickpea-mini-patties-559f09c22503.png",
+    "origin": "ai",
     "fingerprint": "559f09c22503",
     "width": 1408,
     "height": 1408,
@@ -4066,10 +6005,20 @@
         "vision hedged on \"breadcrumb\"; the recipe holds a look-alike",
         "the vision hesitates on: exact grain or legume base of the patties (could be chickpea, lentil, or mixed), possible breadcrumb coating on the exterior"
       ]
-    }
+    },
+    "ingredients": [
+      "sweet_potato",
+      "chickpeas",
+      "egg",
+      "chickpea_flour",
+      "cumin",
+      "turmeric",
+      "olive_oil"
+    ]
   },
   "chickpea-sweet-potato-mini-patties": {
     "file": "images/chickpea-sweet-potato-mini-patties-cb7c9a91ee55.png",
+    "origin": "ai",
     "fingerprint": "cb7c9a91ee55",
     "width": 1408,
     "height": 1408,
@@ -4088,10 +6037,22 @@
         "the vision hesitates on: exact legume used (chickpeas or white beans), herbs or spices blended into the patty mixture, possible breadcrumb coating on the surface",
         "to review — the dish starts 0.49 of the way down after two draws"
       ]
-    }
+    },
+    "ingredients": [
+      "chickpeas",
+      "sweet_potato",
+      "chickpea_flour",
+      "garlic",
+      "cumin",
+      "paprika",
+      "salt",
+      "olive_oil",
+      "lemon_juice"
+    ]
   },
   "banana-chickpea-soft-cookies": {
     "file": "images/banana-chickpea-soft-cookies-e67e2d6ed7a2.png",
+    "origin": "ai",
     "fingerprint": "e67e2d6ed7a2",
     "width": 1408,
     "height": 1408,
@@ -4110,10 +6071,20 @@
         "only one ingredient recognised out of 7 — normal for a baked dish, the dish itself was identified",
         "the vision hesitates on: small round pale pieces could be white chocolate chips rather than chickpeas, possible presence of sugar crystals on surface"
       ]
-    }
+    },
+    "ingredients": [
+      "mashed_banana",
+      "chickpeas",
+      "oat_flour",
+      "applesauce",
+      "cinnamon",
+      "vanilla",
+      "baking_powder"
+    ]
   },
   "date-and-oat-energy-balls": {
     "file": "images/date-and-oat-energy-balls-281cb7455d0a.png",
+    "origin": "ai",
     "fingerprint": "281cb7455d0a",
     "width": 1408,
     "height": 1408,
@@ -4135,10 +6106,19 @@
         "only one ingredient recognised out of 6 — normal for a baked dish, the dish itself was identified",
         "the vision hesitates on: small seeds visible on surface — possibly sunflower seeds or sesame seeds, binding agent unclear — could be peanut butter, honey, or another paste"
       ]
-    }
+    },
+    "ingredients": [
+      "dates",
+      "rolled_oats",
+      "sunflower_seed_butter",
+      "cinnamon",
+      "vanilla",
+      "water"
+    ]
   },
   "quinoa-lentil-sweet-potato-skillet": {
     "file": "images/quinoa-lentil-sweet-potato-skillet-c840c2fd1ca2.png",
+    "origin": "ai",
     "fingerprint": "c840c2fd1ca2",
     "width": 1408,
     "height": 1408,
@@ -4158,10 +6138,25 @@
       "warnings": [
         "the vision hesitates on: small dark seeds visible on the counter may be quinoa or another seed, tomato could be sun-dried tomato or fresh cooked tomato"
       ]
-    }
+    },
+    "ingredients": [
+      "quinoa",
+      "water",
+      "lentils",
+      "sweet_potato",
+      "crushed_tomatoes",
+      "onion",
+      "garlic",
+      "coconut_milk",
+      "olive_oil",
+      "cumin",
+      "turmeric",
+      "paprika"
+    ]
   },
   "melon-chia-coconut-cups": {
     "file": "images/melon-chia-coconut-cups-670ce46c1bd9.png",
+    "origin": "ai",
     "fingerprint": "670ce46c1bd9",
     "width": 1408,
     "height": 1408,
@@ -4181,10 +6176,19 @@
         "to review — only one ingredient recognised out of 6 and the dish was not identified as Melon and Chia Coconut Cups",
         "the vision hesitates on: white liquid base could be coconut milk or regular milk, small translucent pearls visible in the liquid could be tapioca or sago, orange cubes identified as melon but could be papaya or cantaloupe"
       ]
-    }
+    },
+    "ingredients": [
+      "melon",
+      "chia_seeds",
+      "coconut_milk",
+      "maple_syrup",
+      "lime",
+      "coconut_yogurt"
+    ]
   },
   "melon-oat-soft-bars": {
     "file": "images/melon-oat-soft-bars-3833f37c488f.png",
+    "origin": "ai",
     "fingerprint": "3833f37c488f",
     "width": 1408,
     "height": 1408,
@@ -4204,10 +6208,21 @@
         "to review — only one ingredient recognised out of 8 and the dish was not identified as Melon and Oat Soft Bars",
         "the vision hesitates on: the dense base could be a baked oatmeal, a flapjack, or an oat cake — texture suggests sugar or butter is present but neither is distinctly visible"
       ]
-    }
+    },
+    "ingredients": [
+      "melon",
+      "rolled_oats",
+      "oat_flour",
+      "mashed_banana",
+      "canola_oil",
+      "egg",
+      "cinnamon",
+      "baking_powder"
+    ]
   },
   "beet-and-oat-soft-bites": {
     "file": "images/beet-and-oat-soft-bites-14e7bf0fc949.png",
+    "origin": "ai",
     "fingerprint": "14e7bf0fc949",
     "width": 1408,
     "height": 1408,
@@ -4227,10 +6242,20 @@
         "the vision hesitates on: red/purple interior could be beetroot, berry, or red fruit jam, possible nut butter or date as binder, seeds possibly present on exterior",
         "to review — the dish starts 0.48 of the way down after two draws"
       ]
-    }
+    },
+    "ingredients": [
+      "beet",
+      "rolled_oats",
+      "oat_flour",
+      "mashed_banana",
+      "canola_oil",
+      "baking_powder",
+      "cinnamon"
+    ]
   },
   "beet-and-chickpea-coconut-bites": {
     "file": "images/beet-and-chickpea-coconut-bites-226c53ed8853.png",
+    "origin": "ai",
     "fingerprint": "226c53ed8853",
     "width": 1408,
     "height": 1408,
@@ -4249,10 +6274,20 @@
         "the vision hesitates on: dark specks could be raisins, dates, or chocolate chips, red crumb coating could be dried beetroot or a spice mix",
         "to review — the dish starts 0.53 of the way down after two draws"
       ]
-    }
+    },
+    "ingredients": [
+      "beet",
+      "chickpeas",
+      "chickpea_flour",
+      "coconut_milk",
+      "coconut_oil",
+      "ground_flaxseed",
+      "cumin"
+    ]
   },
   "banana-coconut-oat-flatbread": {
     "file": "images/banana-coconut-oat-flatbread-ab3125cb4b5d.png",
+    "origin": "ai",
     "fingerprint": "ab3125cb4b5d",
     "width": 1408,
     "height": 1408,
@@ -4269,10 +6304,19 @@
         "to review — only one ingredient recognised out of 6 and the dish was not identified as Banana & Coconut Oat Flatbread",
         "the vision hesitates on: possible oats or coconut in the topping, possible nuts mixed in, unknown filling beneath the crust (fruit, grain, or other)"
       ]
-    }
+    },
+    "ingredients": [
+      "mashed_banana",
+      "oat_flour",
+      "coconut_milk",
+      "coconut_oil",
+      "cinnamon",
+      "baking_powder"
+    ]
   },
   "banana-sunflower-quinoa-bites": {
     "file": "images/banana-sunflower-quinoa-bites-4974cdc95d8f.png",
+    "origin": "ai",
     "fingerprint": "4974cdc95d8f",
     "width": 1408,
     "height": 1408,
@@ -4289,10 +6333,20 @@
         "to review — only one ingredient recognised out of 7 and the dish was not identified as Banana & Sunflower Quinoa Bites",
         "the vision hesitates on: small round seeds covering the outside could be quinoa, millet, or sesame, larger seeds visible could be sunflower seeds, pine nuts, or pumpkin seeds, dark interior filling is unidentifiable, browned topping could be caramelized sugar, spice crust, or toasted seeds"
       ]
-    }
+    },
+    "ingredients": [
+      "mashed_banana",
+      "quinoa",
+      "sunflower_seed_butter",
+      "ground_flaxseed",
+      "vanilla",
+      "cinnamon",
+      "water"
+    ]
   },
   "sweet-potato-coconut-flatbread-triangles": {
     "file": "images/sweet-potato-coconut-flatbread-triangles-65404e79bda2.png",
+    "origin": "ai",
     "fingerprint": "65404e79bda2",
     "width": 1408,
     "height": 1408,
@@ -4311,10 +6365,19 @@
         "no raw ingredient visible — normal for a cooked dish, the dish itself was identified",
         "the vision hesitates on: orange filling or topping visible on some wedges — possibly cheese, tomato paste, or a spread, cannot identify with certainty"
       ]
-    }
+    },
+    "ingredients": [
+      "sweet_potato",
+      "rice_flour",
+      "coconut_milk",
+      "olive_oil",
+      "cinnamon",
+      "baking_powder"
+    ]
   },
   "melon-coconut-chia-freezer-bites": {
     "file": "images/melon-coconut-chia-freezer-bites-b564a53f717e.png",
+    "origin": "ai",
     "fingerprint": "b564a53f717e",
     "width": 1408,
     "height": 1408,
@@ -4334,10 +6397,17 @@
         "to review — only one ingredient recognised out of 4 and the dish was not identified as Melon & Coconut Chia Freezer Bites",
         "the vision hesitates on: white interior could be coconut, cream cheese, or another white base — not identifiable with certainty"
       ]
-    }
+    },
+    "ingredients": [
+      "melon",
+      "coconut_milk",
+      "chia_seeds",
+      "vanilla"
+    ]
   },
   "date-carrot-and-coconut-bites": {
     "file": "images/date-carrot-and-coconut-bites-68de1bd60da4.png",
+    "origin": "ai",
     "fingerprint": "68de1bd60da4",
     "width": 1408,
     "height": 1408,
@@ -4357,10 +6427,21 @@
         "to review — only one ingredient recognised out of 8 and the dish was not identified as Date, Carrot and Coconut Bites",
         "the vision hesitates on: possible nut butter or another binding agent suggested by the texture, possible sweetener such as honey or maple syrup, possible spice such as cinnamon suggested by the warm brown color"
       ]
-    }
+    },
+    "ingredients": [
+      "dates",
+      "carrot",
+      "oat_flour",
+      "coconut_milk",
+      "coconut_oil",
+      "ground_flaxseed",
+      "cinnamon",
+      "ginger_ground"
+    ]
   },
   "salmon-spinach-and-quinoa-skillet": {
     "file": "images/salmon-spinach-and-quinoa-skillet-e9829b603ff0.png",
+    "origin": "ai",
     "fingerprint": "e9829b603ff0",
     "width": 1408,
     "height": 1408,
@@ -4381,10 +6462,24 @@
         "the vision hesitates on: seasoning or oil not visually identifiable",
         "to review — the dish starts 0.48 of the way down after two draws"
       ]
-    }
+    },
+    "ingredients": [
+      "salmon",
+      "quinoa",
+      "spinach",
+      "onion",
+      "garlic",
+      "crushed_tomatoes",
+      "vegetable_broth",
+      "olive_oil",
+      "paprika",
+      "lemon_juice",
+      "salt"
+    ]
   },
   "peach-oat-coconut-soft-bites": {
     "file": "images/peach-oat-coconut-soft-bites-94c1d832e955.png",
+    "origin": "ai",
     "fingerprint": "94c1d832e955",
     "width": 1408,
     "height": 1408,
@@ -4405,10 +6500,19 @@
         "the vision hesitates on: possible nut pieces or dried fruit visible in the cross-section interior, possible honey or syrup as binder, possible peanut butter or another paste in the interior",
         "to review — the dish starts 0.56 of the way down after two draws"
       ]
-    }
+    },
+    "ingredients": [
+      "peach",
+      "rolled_oats",
+      "coconut_milk",
+      "mashed_banana",
+      "coconut_oil",
+      "cinnamon"
+    ]
   },
   "chickpea-spinach-tomato-skillet": {
     "file": "images/chickpea-spinach-tomato-skillet-47e58546a2c3.png",
+    "origin": "ai",
     "fingerprint": "47e58546a2c3",
     "width": 1408,
     "height": 1408,
@@ -4428,10 +6532,25 @@
       "warnings": [
         "the vision hesitates on: grain could be rice or another small grain such as orzo or barley"
       ]
-    }
+    },
+    "ingredients": [
+      "chickpeas",
+      "spinach",
+      "crushed_tomatoes",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "cumin",
+      "paprika",
+      "turmeric",
+      "salt",
+      "rice",
+      "water"
+    ]
   },
   "green-pea-and-salmon-rice-bowl": {
     "file": "images/green-pea-and-salmon-rice-bowl-b81eb4a22be9.png",
+    "origin": "ai",
     "fingerprint": "b81eb4a22be9",
     "width": 1408,
     "height": 1408,
@@ -4448,10 +6567,22 @@
       "recognized": 3,
       "expected": 9,
       "warnings": []
-    }
+    },
+    "ingredients": [
+      "green_peas",
+      "salmon",
+      "rice",
+      "coconut_milk",
+      "olive_oil",
+      "garlic",
+      "ginger",
+      "coconut_aminos",
+      "water"
+    ]
   },
   "plum-chia-quinoa-bites": {
     "file": "images/plum-chia-quinoa-bites-d5b5e79d10b3.png",
+    "origin": "ai",
     "fingerprint": "d5b5e79d10b3",
     "width": 1408,
     "height": 1408,
@@ -4471,10 +6602,20 @@
         "to review — only one ingredient recognised out of 7 and the dish was not identified as Plum and Quinoa Chia Bites",
         "the vision hesitates on: possible oats or another grain inside the balls, possible nut butter or date paste as binding agent (suggested by interior texture, not clearly identifiable)"
       ]
-    }
+    },
+    "ingredients": [
+      "plum",
+      "quinoa",
+      "chia_seeds",
+      "oat_flour",
+      "coconut_oil",
+      "cinnamon",
+      "water"
+    ]
   },
   "peach-avocado-chia-smash-cups": {
     "file": "images/peach-avocado-chia-smash-cups-978ec8f02ecf.png",
+    "origin": "ai",
     "fingerprint": "978ec8f02ecf",
     "width": 1408,
     "height": 1408,
@@ -4495,10 +6636,19 @@
         "the vision hesitates on: white base could be yogurt or cream or soft cheese",
         "to review — the dish starts 0.50 of the way down after two draws"
       ]
-    }
+    },
+    "ingredients": [
+      "peach",
+      "avocado",
+      "chia_seeds",
+      "lemon_juice",
+      "plain_yogurt",
+      "vanilla"
+    ]
   },
   "carrot-coconut-milk-soft-bites": {
     "file": "images/carrot-coconut-milk-soft-bites-ffb96aa7dc97.png",
+    "origin": "ai",
     "fingerprint": "ffb96aa7dc97",
     "width": 1408,
     "height": 1408,
@@ -4517,10 +6667,20 @@
         "to review — only one ingredient recognised out of 7 and the dish was not identified as Carrot and Coconut Milk Soft Bites",
         "the vision hesitates on: possible oats or coconut on the surface, possible nut butter as a binder, possible dates or dried fruit in the interior"
       ]
-    }
+    },
+    "ingredients": [
+      "carrot",
+      "oat_flour",
+      "coconut_milk",
+      "ground_flaxseed",
+      "coconut_oil",
+      "cinnamon",
+      "baking_powder"
+    ]
   },
   "chickpea-and-carrot-coconut-patties": {
     "file": "images/chickpea-and-carrot-coconut-patties-2607206db37b.png",
+    "origin": "ai",
     "fingerprint": "2607206db37b",
     "width": 1408,
     "height": 1408,
@@ -4539,10 +6699,21 @@
         "vision hedged on \"breadcrumb\"; the recipe holds a look-alike",
         "the vision hesitates on: green flecks visible in patties — possibly parsley or spinach, cannot confirm, binding ingredient unclear — possibly breadcrumb or flour, only inferred from texture"
       ]
-    }
+    },
+    "ingredients": [
+      "chickpeas",
+      "carrot",
+      "chickpea_flour",
+      "coconut_milk",
+      "garlic",
+      "cumin",
+      "turmeric",
+      "olive_oil"
+    ]
   },
   "raspberry-ricotta-rice-flour-mini-pancakes": {
     "file": "images/raspberry-ricotta-rice-flour-mini-pancakes-beeeade49aa1.png",
+    "origin": "ai",
     "fingerprint": "beeeade49aa1",
     "width": 1408,
     "height": 1408,
@@ -4562,10 +6733,21 @@
         "the vision hesitates on: filling between pancakes may contain cream or yogurt in addition to raspberry",
         "to review — the dish starts 0.49 of the way down after two draws"
       ]
-    }
+    },
+    "ingredients": [
+      "rice_flour",
+      "ricotta",
+      "egg",
+      "cow_milk",
+      "baking_powder",
+      "raspberries",
+      "vanilla",
+      "canola_oil"
+    ]
   },
   "beet-and-lentil-patties": {
     "file": "images/beet-and-lentil-patties-0acd9533950f.png",
+    "origin": "ai",
     "fingerprint": "0acd9533950f",
     "width": 1408,
     "height": 1408,
@@ -4582,10 +6764,21 @@
         "no raw ingredient visible — normal for a cooked dish, the dish itself was identified",
         "the vision hesitates on: legumes visible in the patties (possibly lentils or chickpeas), red specks could be beetroot or sun-dried tomato, dark round inclusions could be chocolate chips or black beans, binding ingredient unclear (oats, breadcrumbs, or flour)"
       ]
-    }
+    },
+    "ingredients": [
+      "beet",
+      "lentils",
+      "oat_flour",
+      "egg",
+      "cumin",
+      "garlic",
+      "olive_oil",
+      "lemon_juice"
+    ]
   },
   "avocado-banana-chia-smash-cups": {
     "file": "images/avocado-banana-chia-smash-cups-64a2e140a74d.png",
+    "origin": "ai",
     "fingerprint": "64a2e140a74d",
     "width": 1408,
     "height": 1408,
@@ -4608,10 +6801,18 @@
         "vision hedged on \"milk\"; the recipe holds a look-alike",
         "the vision hesitates on: liquid base could be coconut milk, almond milk, or dairy milk"
       ]
-    }
+    },
+    "ingredients": [
+      "avocado",
+      "banana",
+      "chia_seeds",
+      "lemon_juice",
+      "coconut_milk"
+    ]
   },
   "avocado-mango-coconut-chia-cups": {
     "file": "images/avocado-mango-coconut-chia-cups-6b4c8122b5e5.png",
+    "origin": "ai",
     "fingerprint": "6b4c8122b5e5",
     "width": 1408,
     "height": 1408,
@@ -4629,10 +6830,18 @@
       "warnings": [
         "the vision hesitates on: yellow chunks could be mango or potato or another yellow fruit/vegetable, green purée base could include other ingredients beyond avocado"
       ]
-    }
+    },
+    "ingredients": [
+      "avocado",
+      "mango",
+      "coconut_milk",
+      "chia_seeds",
+      "lime"
+    ]
   },
   "chicken-sweet-potato-coconut-patties": {
     "file": "images/chicken-sweet-potato-coconut-patties-887fc58134e4.png",
+    "origin": "ai",
     "fingerprint": "887fc58134e4",
     "width": 1408,
     "height": 1408,
@@ -4652,10 +6861,22 @@
         "only one ingredient recognised out of 9 — normal for a baked dish, the dish itself was identified",
         "the vision hesitates on: golden crust may be breadcrumb or cornmeal coating, green flecks could be parsley or another herb, inner filling could be sweet potato rather than carrot"
       ]
-    }
+    },
+    "ingredients": [
+      "chicken",
+      "sweet_potato",
+      "coconut_milk",
+      "oat_flour",
+      "egg",
+      "garlic",
+      "cumin",
+      "turmeric",
+      "canola_oil"
+    ]
   },
   "mango-chia-coconut-freezer-bites": {
     "file": "images/mango-chia-coconut-freezer-bites-ef7f802e82a2.png",
+    "origin": "ai",
     "fingerprint": "ef7f802e82a2",
     "width": 1408,
     "height": 1408,
@@ -4671,10 +6892,18 @@
         "to review — only one ingredient recognised out of 5 and the dish was not identified as Mango Chia Coconut Freezer Bites",
         "the vision hesitates on: yellow filling inside the balls — possibly mango, passion fruit, or another yellow fruit, outer coating with dark specks — possibly shredded coconut mixed with chia seeds or poppy seeds, base of the balls — possibly a dough, rice flour, or glutinous rice wrapper"
       ]
-    }
+    },
+    "ingredients": [
+      "mango",
+      "coconut_milk",
+      "chia_seeds",
+      "coconut_yogurt",
+      "vanilla"
+    ]
   },
   "mango-oat-soft-bars": {
     "file": "images/mango-oat-soft-bars-752b69d62199.png",
+    "origin": "ai",
     "fingerprint": "752b69d62199",
     "width": 1408,
     "height": 1408,
@@ -4692,10 +6921,20 @@
         "only one ingredient recognised out of 7 — normal for a baked dish, the dish itself was identified",
         "the vision hesitates on: yellow filling could be mango, peach, or apricot — cannot identify with certainty"
       ]
-    }
+    },
+    "ingredients": [
+      "mango",
+      "rolled_oats",
+      "oat_flour",
+      "mashed_banana",
+      "coconut_oil",
+      "cinnamon",
+      "baking_powder"
+    ]
   },
   "blueberry-avocado-chia-smash-cups": {
     "file": "images/blueberry-avocado-chia-smash-cups-948236e2a579.png",
+    "origin": "ai",
     "fingerprint": "948236e2a579",
     "width": 1408,
     "height": 1408,
@@ -4716,10 +6955,20 @@
         "to review — no ingredient from the recipe is recognisable in the image, and the dish itself was not identified as Blueberry and Avocado Chia Smash Cups",
         "the vision hesitates on: white base could be yogurt, milk, or cream, green flecks visible beneath blueberries could be kiwi, oats, or herbs"
       ]
-    }
+    },
+    "ingredients": [
+      "blueberries",
+      "avocado",
+      "chia_seeds",
+      "coconut_milk",
+      "maple_syrup",
+      "lemon_juice",
+      "vanilla"
+    ]
   },
   "oat-and-banana-stovetop-porridge-bites": {
     "file": "images/oat-and-banana-stovetop-porridge-bites-0f9e029f9755.png",
+    "origin": "ai",
     "fingerprint": "0f9e029f9755",
     "width": 1408,
     "height": 1408,
@@ -4738,10 +6987,21 @@
         "only one ingredient recognised out of 8 — normal for a baked dish, the dish itself was identified",
         "the vision hesitates on: possible banana or other binding ingredient not visually identifiable"
       ]
-    }
+    },
+    "ingredients": [
+      "rolled_oats",
+      "mashed_banana",
+      "egg",
+      "coconut_milk",
+      "vanilla",
+      "cinnamon",
+      "canola_oil",
+      "blueberries"
+    ]
   },
   "green-pea-and-chicken-quinoa-bowl": {
     "file": "images/green-pea-and-chicken-quinoa-bowl-41280584da9f.png",
+    "origin": "ai",
     "fingerprint": "41280584da9f",
     "width": 1408,
     "height": 1408,
@@ -4761,10 +7021,23 @@
         "to review — the vision is unsure and names \"tuna\" — the recipe contains no fish",
         "the vision hesitates on: pale cooked meat pieces — could be chicken, tuna, or pork"
       ]
-    }
+    },
+    "ingredients": [
+      "green_peas",
+      "chicken",
+      "quinoa",
+      "vegetable_broth",
+      "olive_oil",
+      "onion",
+      "garlic",
+      "lemon_juice",
+      "cumin",
+      "salt"
+    ]
   },
   "zucchini-ground-beef-quinoa-skillet": {
     "file": "images/zucchini-ground-beef-quinoa-skillet-6bc53e98199b.png",
+    "origin": "ai",
     "fingerprint": "6bc53e98199b",
     "width": 1408,
     "height": 1408,
@@ -4784,10 +7057,23 @@
         "the vision hesitates on: ground meat possibly mixed in, suggested by brown granular texture among quinoa",
         "to review — the dish starts 0.48 of the way down after two draws"
       ]
-    }
+    },
+    "ingredients": [
+      "zucchini",
+      "ground_beef",
+      "quinoa",
+      "crushed_tomatoes",
+      "vegetable_broth",
+      "onion",
+      "garlic",
+      "olive_oil",
+      "oregano",
+      "paprika"
+    ]
   },
   "salmon-sweet-potato-coconut-patties": {
     "file": "images/salmon-sweet-potato-coconut-patties-331e29ffbdc2.png",
+    "origin": "ai",
     "fingerprint": "331e29ffbdc2",
     "width": 1408,
     "height": 1408,
@@ -4808,6 +7094,18 @@
         "to review — only one ingredient recognised out of 10 and the dish was not identified as Salmon and Sweet Potato Coconut Patties",
         "the vision hesitates on: orange-tinted interior could be sweet potato or carrot, binding agent unclear — possibly breadcrumb or flour crust"
       ]
-    }
+    },
+    "ingredients": [
+      "salmon",
+      "sweet_potato",
+      "coconut_milk",
+      "egg",
+      "rice_flour",
+      "green_onion",
+      "dill",
+      "lemon_juice",
+      "olive_oil",
+      "salt"
+    ]
   }
 }

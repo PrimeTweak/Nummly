@@ -44,13 +44,21 @@ Debug uses `MARKETING_VERSION` in `ios/project.yml`. The build number is the com
 
 ## Photos
 
-    PHOTOS.command           makes the missing photos and publishes them
-    PHOTOS-REDO.command      remakes the photos marked Redo, and those made with an older engine
+    PHOTOS.command           makes the missing photos; they wait for the review page
+    PHOTOS-REDO.command      remakes the photos marked Redo, and those made with another model
     PHOTOS-REVIEW.command    each new photo beside the one in the app; Done publishes
 
-A photo that replaces another never reaches the app before it is chosen on the
-review page. Every generation is kept on the Mac in
-`~/Documents/Nummly photo history`, outside the repository.
+No photo reaches the app before a person chooses it on the review page, a
+first photo included, and no recipe reaches the app without its chosen
+photo: until then it is held back from the catalogue, card and body. `tools/publish.js` applies one rule to every photo
+(`publishable` in `generation/images.js`): chosen by a person, checked by the
+vision, made by a model whose licence allows a paid app
+(`generation/image-models.js`), at least 1320 px wide, and true to the
+recipe's ingredients. Each photo records its model, seed and prompt, so it can
+be drawn again. The 210 photos the automatic check approved before this rule
+are listed in `generation/images/approved-before-review.json`, a closed list,
+and wait under To confirm on the review page. Every generation is kept on the
+Mac in `~/Documents/Nummly photo history`, outside the repository.
 
 ## What the engine guarantees
 

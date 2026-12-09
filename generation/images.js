@@ -4,8 +4,13 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const ImageModels = require("./image-models.js");
 const root = path.join(__dirname, "..");
 const read = (p) => JSON.parse(fs.readFileSync(path.join(root, p), "utf8"));
+
+/* The display needs 1320 px on an iPhone Pro Max and crops before it
+ * fills: anything narrower is upscaled on screen. */
+const MIN_WIDTH = 1320;
 
 /* Where the dish sits and what blurs behind it. No furniture is named:
  * furniture pulls the camera back into the room. */
@@ -302,12 +307,129 @@ function validateEntry(entry, recipe, imagesFolder) {
     else if (!entry.verification.recognized) e.push("the vision recognised no ingredient of the recipe");
     else if (entry.verification.engine === "absent") e.push("no vision engine actually checked it");
   }
-  /* The display needs 1320 px on an iPhone Pro Max and crops before it
-   * fills: anything narrower is upscaled on screen. */
-  const MIN_WIDTH = 1320;
   if (entry.width && entry.width < MIN_WIDTH)
     e.push("image too small: " + entry.width + " px wide, " + MIN_WIDTH + " required");
   return { ok: e.length === 0, errors: e };
+}
+
+/* Who chose a photo. A person on the review page, or, for the photos made
+ * before that was required, the automatic check alone. */
+const HUMAN_REVIEW = "photo review page";
+function isHumanReview(by) { return !!by && !/automatic/i.test(by); }
+
+/* The photos the automatic check put in the app before a person had to
+ * choose every photo. The list is closed: an automatic approval outside it
+ * publishes nothing. */
+const BEFORE_REVIEW_FILE = path.join("generation", "images", "approved-before-review.json");
+function approvedBeforeReview(folder) {
+  try {
+    const list = JSON.parse(fs.readFileSync(path.join(folder || root, BEFORE_REVIEW_FILE), "utf8"));
+    return new Set(list.files || []);
+  } catch (e) { return new Set(); }
+}
+
+/* The allergen families a stale photo may still show: those of the
+ * ingredients it was made with that the recipe has since dropped, when the
+ * recipe holds no other source of them. Null when the photo does not say
+ * which ingredients it was made for. */
+function droppedAllergens(entry, recipe, data) {
+  if (!Array.isArray(entry.ingredients)) return null;
+  const catalogue = (data && data.catalogue) || {};
+  const now = new Set(recipe.ingredients.map(function (u) { return u.id; }));
+  const held = new Set();
+  recipe.ingredients.forEach(function (u) {
+    ((catalogue[u.id] || {}).allergens || []).forEach(function (a) { held.add(a); });
+  });
+  const out = new Set();
+  entry.ingredients.filter(function (id) { return !now.has(id); }).forEach(function (id) {
+    const def = catalogue[id];
+    if (!def) { out.add("an ingredient the catalogue no longer knows (" + id + ")"); return; }
+    def.allergens.forEach(function (a) { if (!held.has(a)) out.add(a); });
+  });
+  return Array.from(out).sort();
+}
+
+/* The one rule for a photo reaching the app, applied by publish.js: chosen
+ * by a person, checked by the vision, made by a model whose licence allows a
+ * paid app, wide enough, and true to the recipe's ingredients. Flags are
+ * published but put first on the review page. */
+function publishable(entry, recipe, data, options) {
+  options = options || {};
+  const errors = [], flags = [];
+  if (!entry) return { ok: false, errors: ["no photo"], flags: flags };
+
+  if (!entry.file) errors.push("no file");
+  else if (options.imagesFolder !== false &&
+           !fs.existsSync(path.join(options.imagesFolder || root, entry.file))) {
+    errors.push("file not found on disk");
+  }
+
+  const human = isHumanReview(entry.reviewedBy);
+  if (!entry.reviewedBy) errors.push("never reviewed");
+  else if (!human) {
+    const before = options.approvedBeforeReview || approvedBeforeReview(options.root);
+    if (before.has(entry.file)) {
+      flags.push("approved by the automatic check alone, before a person had to choose every photo");
+    } else {
+      errors.push("approved by the automatic check alone: a person must choose it on the review page");
+    }
+  }
+
+  const v = entry.verification;
+  if (!v || !v.engine || v.engine === "absent") errors.push("no vision check");
+  else if (!human) {
+    if (!v.recognized) flags.push("the vision recognised no ingredient of the recipe");
+    (v.warnings || []).filter(function (w) { return /^to review|look-alike/.test(w); })
+      .forEach(function (w) { flags.push(w); });
+  }
+
+  if (entry.engine === "simulated") errors.push("a simulated placeholder, not a photo");
+  /* The app and the terms say each photo is AI-generated or real: every
+   * photo says which. A real photo has no image model to clear. */
+  const origin = entry.origin || "ai";
+  if (origin !== "ai" && origin !== "real") errors.push("origin must be ai or real, not " + origin);
+  if (origin === "real") { /* taken, not drawn */ }
+  else if (entry.model) {
+    const cleared = ImageModels.check(entry.model.raw || entry.model.name);
+    if (!cleared.allowed) errors.push(cleared.reason);
+  } else {
+    flags.push("the image model was not recorded: its licence cannot be shown");
+  }
+
+  if (!entry.width) errors.push("width unknown");
+  else if (entry.width < MIN_WIDTH) {
+    errors.push("image too small: " + entry.width + " px wide, " + MIN_WIDTH + " required");
+  }
+
+  if (!entry.fingerprint) errors.push("fingerprint missing");
+  else if (recipe && entry.fingerprint !== fingerprint(recipe)) {
+    const dropped = droppedAllergens(entry, recipe, data);
+    if (dropped === null) {
+      errors.push("made for other ingredients, and which ones was not recorded");
+    } else if (dropped.length) {
+      errors.push("made for other ingredients: it may show " + dropped.join(", ") +
+                  ", which the recipe no longer holds");
+    } else {
+      flags.push("made for other ingredients, none of them an allergen the recipe dropped: a new photo is due");
+    }
+  }
+  return { ok: errors.length === 0, errors: errors, flags: flags };
+}
+
+/* What the app downloads for a master photo: a full-size JPEG and a
+ * thumbnail, both named after the master, so they change when it does.
+ * Made by tools/app-photos.js at publication. */
+function appFilesOf(file) {
+  const base = path.basename(file).replace(/\.[a-z]+$/i, "");
+  return { image: "images/web/" + base + ".jpg", thumb: "images/thumbs/" + base + ".jpg" };
+}
+
+/* The seed of one draw: the same recipe, ingredients, generation and
+ * attempt always draw the same image, so a photo can be made again. */
+function seedFor(id, print, generation, attempt) {
+  return crypto.createHash("sha1")
+    .update([id, print, "g" + (generation || 1), "a" + (attempt || 1)].join("|"))
+    .digest().readUInt32BE(0) % 2147483647;
 }
 
 function visualFor(recipe, result, manifest, imagesFolder) {
@@ -353,4 +475,8 @@ if (require.main === module) {
 
 module.exports = { promptFor: promptFor, toGenerate: toGenerate, validateEntry: validateEntry,
                    visualFor: visualFor, fingerprint: fingerprint, STYLE: STYLE,
-                   PHOTO_NAMES: PHOTO_NAMES, FRAMINGS: FRAMINGS };
+                   PHOTO_NAMES: PHOTO_NAMES, FRAMINGS: FRAMINGS, MIN_WIDTH: MIN_WIDTH,
+                   publishable: publishable, droppedAllergens: droppedAllergens,
+                   isHumanReview: isHumanReview, HUMAN_REVIEW: HUMAN_REVIEW,
+                   approvedBeforeReview: approvedBeforeReview, BEFORE_REVIEW_FILE: BEFORE_REVIEW_FILE,
+                   seedFor: seedFor, appFilesOf: appFilesOf };

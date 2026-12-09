@@ -143,19 +143,15 @@ function run() {
   write("data/generated/generated-recipes.json", generated);
 
   const r = Publisher.publish();
-  const dist = path.join(root, "dist");
-  fs.rmSync(path.join(dist, "batches"), { recursive: true, force: true });
-  fs.mkdirSync(path.join(dist, "recipes"), { recursive: true });
-  fs.writeFileSync(path.join(dist, "manifest.json"), JSON.stringify(r.manifest, null, 2) + "\n");
-  fs.writeFileSync(path.join(dist, "safety.json"), JSON.stringify(r.safety) + "\n");
-  fs.writeFileSync(path.join(dist, "catalogue.json"), JSON.stringify(r.catalogue) + "\n");
-  Object.keys(r.bodies).forEach(function (id) {
-    fs.writeFileSync(path.join(dist, "recipes", id + ".json"), JSON.stringify(r.bodies[id]) + "\n");
-  });
+  /* A recipe without a chosen photo stays out of the app: said here. */
+  Publisher.writeDist(r);
+  Publisher.reportPhotos(r.photos);
 
   console.log("\nSummary");
   console.log("\u2500".repeat(42));
-  console.log("  published: " + kept.length + " \u00b7 rejected: " + rejected.length);
+  console.log("  imported: " + kept.length + " \u00b7 rejected: " + rejected.length);
+  console.log("  An imported recipe enters the app once its photo is chosen:");
+  console.log("  PHOTOS.command, then PHOTOS-REVIEW.command.");
   console.log("  pool: " + r.manifest.counts.Meal + " meals, " + r.manifest.counts.Snack + " snacks");
   console.log("\n  What is NOT checked: taste, rise, real texture.");
   console.log("  A recipe that was never cooked can be bad — never unsafe.\n");

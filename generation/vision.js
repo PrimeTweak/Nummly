@@ -83,7 +83,7 @@ function familiesOf(food) {
 const INSTRUCTIONS = [
   "You describe a photo of a dish. You judge nothing, you conclude nothing: you list.",
   "",
-  "Answer ONLY with this JSON object, with no text around it:",
+  "Answer with this JSON object:",
   "{",
   '  "foods": ["each food you can distinctly see, in English, singular"],',
   '  "dish": "what the dish itself is, in two or three words: muffins, a stack of pancakes, a bowl of soup",',
@@ -108,27 +108,79 @@ const INSTRUCTIONS = [
   "  from oats."
 ].join("\n");
 
+/* The shape of the answer, imposed by the API rather than asked for in
+ * prose: the reply is this JSON object or it is nothing. */
+const DESCRIPTION_SCHEMA = {
+  type: "object",
+  properties: {
+    foods: { type: "array", items: { type: "string" } },
+    dish: { type: "string" },
+    readable: { type: "boolean" },
+    uncertainties: { type: "array", items: { type: "string" } }
+  },
+  required: ["foods", "dish", "readable", "uncertainties"],
+  additionalProperties: false
+};
+
+/* The model that looks at every photo. The check that keeps a nut off a
+ * child's plate is where precision is worth paying for. */
+const VISION_MODEL = "claude-opus-5-5";
+
+/* Answers worth asking again: too many requests, an overloaded or failing
+ * server. Anything else is final. */
+const RETRIED = [429, 500, 502, 503, 529];
+
 const anthropic = {
   name: "anthropic",
   available: function () { return !!process.env.ANTHROPIC_API_KEY; },
+  model: function () { return process.env.VISION_MODEL || VISION_MODEL; },
+  /* Waits between tries, in milliseconds; a retry-after header wins. */
+  retryDelays: [5000, 20000],
   describe: async function (bytes, mimeType) {
-    const response = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01",
-                 "content-type": "application/json" },
-      body: JSON.stringify({
-        model: process.env.VISION_MODEL || "claude-sonnet-4-6",
-        max_tokens: 800,
-        messages: [{ role: "user", content: [
-          { type: "image", source: { type: "base64", media_type: mimeType || "image/png",
-                                     data: Buffer.from(bytes).toString("base64") } },
-          { type: "text", text: INSTRUCTIONS }
-        ] }]
-      })
+    const body = JSON.stringify({
+      model: anthropic.model(),
+      /* The model thinks before it answers, always: room for both, since an
+       * answer cut short is no answer. */
+      max_tokens: 16000,
+      output_config: { format: { type: "json_schema", schema: DESCRIPTION_SCHEMA } },
+      messages: [{ role: "user", content: [
+        { type: "image", source: { type: "base64", media_type: mimeType || "image/png",
+                                   data: Buffer.from(bytes).toString("base64") } },
+        { type: "text", text: INSTRUCTIONS }
+      ] }]
     });
-    const d = await response.json();
-    if (!response.ok) throw new Error(d.error && d.error.message || "response " + response.status);
-    return d.content.map(function (b) { return b.text || ""; }).join("\n");
+    let d = null;
+    for (let attempt = 0; ; attempt++) {
+      let response = null, failure = null;
+      try {
+        response = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: { "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2026-10-21",
+                     "content-type": "application/json" },
+          body: body
+        });
+      } catch (e) { failure = e; }
+      const again = failure || RETRIED.indexOf(response.status) >= 0;
+      if (again && attempt < anthropic.retryDelays.length) {
+        const after = response && Number(response.headers.get("retry-after"));
+        await new Promise(function (r) {
+          setTimeout(r, after > 0 ? after * 1000 : anthropic.retryDelays[attempt]);
+        });
+        continue;
+      }
+      if (failure) throw failure;
+      d = await response.json();
+      if (!response.ok) throw new Error(d.error && d.error.message || "response " + response.status);
+      break;
+    }
+    /* A refusal or a cut answer is not a description: the photo is
+     * rejected, never accepted on half an answer. */
+    if (d.stop_reason === "refusal") throw new Error("the vision model declined to describe the image");
+    if (d.stop_reason === "max_tokens") throw new Error("the vision answer was cut short");
+    const text = (d.content || []).filter(function (b) { return b.type === "text"; })
+      .map(function (b) { return b.text; }).join("");
+    if (!text) throw new Error("the vision answer holds no text");
+    return text;
   }
 };
 
@@ -376,12 +428,14 @@ async function verify(bytes, recipe, data, options) {
   let raw;
   try { raw = await engine.describe(bytes, options.mimeType || "image/png"); }
   catch (e) {
-    return { ok: false, engine: engine.name, errors: ["the vision check failed: " + e.message],
-             warnings: [], detected: [] };
+    return { ok: false, engine: engine.name, model: engine.model ? engine.model() : null,
+             errors: ["the vision check failed: " + e.message], warnings: [], detected: [] };
   }
   const description = readDescription(raw);
   const verdict = compare(description, recipe, data);
   verdict.engine = engine.name;
+  /* Which model looked, kept with the photo. */
+  verdict.model = engine.model ? engine.model() : null;
   verdict.at = new Date().toISOString();
   return verdict;
 }
@@ -389,4 +443,5 @@ async function verify(bytes, recipe, data, options) {
 module.exports = { verify: verify, compare: compare, readDescription: readDescription,
                    familiesOf: familiesOf, normalize: normalize, INNOCENTS: INNOCENTS,
                    choose: choose, ENGINES: ENGINES, VOCABULARY: VOCABULARY,
-                   CHOKING_HAZARDS: CHOKING_HAZARDS, INSTRUCTIONS: INSTRUCTIONS };
+                   CHOKING_HAZARDS: CHOKING_HAZARDS, INSTRUCTIONS: INSTRUCTIONS,
+                   DESCRIPTION_SCHEMA: DESCRIPTION_SCHEMA, VISION_MODEL: VISION_MODEL };

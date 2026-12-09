@@ -98,10 +98,10 @@ belongs to your child's health professional.</p>
 publication. Some have not been cooked in a test kitchen. A recipe may
 therefore turn out poorly — the safety rules (allergens, age limits) are
 deterministic and tested, but taste, rise and texture are not guaranteed.</p>
-<p>Recipe photos are illustrations, some created or retouched with artificial
-intelligence. They can differ from the dish you make. The ingredients, the
-quantities and the allergen verdict never come from a photo — they come from
-the recipe itself.</p>
+<p>Each recipe photo is either generated with artificial intelligence or a real
+photo of the dish. Either way, it can differ from the dish you make. The
+ingredients, the quantities and the allergen verdict never come from a photo —
+they come from the recipe itself.</p>
 
 <h2>Product scanning</h2>
 <p>When you scan a barcode, the app sends that barcode to our server, which
@@ -368,9 +368,9 @@ avant publication. Certaines n'ont pas été cuisinées en cuisine d'essai. Une
 recette peut donc décevoir — les règles de sécurité (allergènes, limites d'âge)
 sont déterministes et testées, mais le goût, la levée et la texture ne sont pas
 garantis.</p>
-<p>Les photos des recettes sont des illustrations, dont certaines sont créées ou
-retouchées avec l'intelligence artificielle. Elles peuvent différer du plat que
-vous préparez. Les ingrédients, les quantités et le verdict sur les allergènes ne
+<p>Chaque photo de recette est soit générée par l'intelligence artificielle, soit
+une vraie photo du plat. Dans les deux cas, elle peut différer du plat que vous
+préparez. Les ingrédients, les quantités et le verdict sur les allergènes ne
 viennent jamais d'une photo — ils viennent de la recette elle-même.</p>
 
 <h2>Lecture de produits</h2>

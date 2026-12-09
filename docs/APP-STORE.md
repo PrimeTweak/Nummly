@@ -45,12 +45,18 @@ server limits each address to 300 API reads a minute; photos are not counted.
 The server deletes expired sessions, and Apple notices for a transaction no
 account holds a month after its period ends, at start and once a day.
 
-## 2. Draw Things — one question to settle BEFORE submitting
+## 2. Draw Things — only a model whose licence allows a paid app
 
-Open Draw Things and read the name of the selected model.
-  - FLUX.1 [schnell], SDXL, SD 1.5: commercial use permitted. Nothing to do.
-  - FLUX.1 [dev]: NON-commercial. The photos must be regenerated with
-    [schnell] — PHOTOS.command does it, one night on the Mac.
+PHOTOS.command reads the model selected in Draw Things and refuses any model
+not listed in `generation/image-models.js`: FLUX.1 [schnell], FLUX.2 [klein]
+4B, Z-Image Turbo, Qwen-Image (all Apache-2.0). FLUX.1 [dev], FLUX.1 Krea
+[dev] and FLUX.2 [klein] 9B forbid commercial use and are refused. Every photo
+records its model; the 210 photos made before that record none, so they are
+regenerated with a listed model, one night on the Mac, then chosen on the
+review page, before submitting.
+
+The app and the terms say each recipe photo is either AI-generated or a real
+photo; the manifest records which (`origin`).
 
 ## 3. GitHub — the repository stays private
 

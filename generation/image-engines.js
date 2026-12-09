@@ -5,6 +5,42 @@
 const http = require("http");
 const zlib = require("zlib");
 const crypto = require("crypto");
+const ImageModels = require("./image-models.js");
+
+/* The model name in a Draw Things status answer, under whichever key this
+ * version uses. Empty when it does not say. */
+function modelOf(status) {
+  if (!status || typeof status !== "object") return "";
+  return String(status.model || status.sd_model_checkpoint ||
+                status.sd_model || status.checkpoint || "");
+}
+
+/* A small JSON GET with its own deadline: the status answers at once. */
+function getJSON(url, ms) {
+  return new Promise(function (resolve) {
+    const target = new URL(url);
+    const request = http.get({ hostname: target.hostname, port: target.port || 80,
+                               path: target.pathname }, function (res) {
+      const chunks = [];
+      res.on("data", function (c) { chunks.push(c); });
+      res.on("end", function () {
+        try { resolve(res.statusCode === 200 ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : null); }
+        catch (e) { resolve(null); }
+      });
+    });
+    request.setTimeout(ms || 4000, function () { request.destroy(); });
+    request.on("error", function () { resolve(null); });
+  });
+}
+
+/* The settings a photo was drawn with, so it can be drawn again. */
+function drawSettings(body) {
+  const out = { width: body.width, height: body.height };
+  if (body.steps !== undefined) out.steps = body.steps;
+  if (body.cfg_scale !== undefined) out.cfg = body.cfg_scale;
+  if (body.sampler_name !== undefined) out.sampler = body.sampler_name;
+  return out;
+}
 
 /* Reads the real dimensions out of the image header. No dependency: PNG,
  * JPEG and WebP all state their size in the first bytes. */
@@ -46,8 +82,23 @@ function imageSize(buf) {
 const drawthings = {
   name: "drawthings",
   available: function () { return !!(process.env.DRAWTHINGS_URL || process.env.DRAWTHINGS_ACTIVE); },
+  /* The model Draw Things has selected: read from its status, or, when this
+   * version does not say, the one typed in PHOTOS.command for this run. */
+  model: async function () {
+    const base = process.env.DRAWTHINGS_URL || "http://127.0.0.1:7860";
+    const raw = modelOf(await getJSON(base + "/"));
+    if (raw) return { raw: raw, source: "read" };
+    const declared = require("./photo-history.js").currentModel();
+    if (declared && declared.source === "declared") return { raw: declared.raw, source: "declared" };
+    return null;
+  },
   generate: async function (spec) {
     const base = process.env.DRAWTHINGS_URL || "http://127.0.0.1:7860";
+    /* Read before every draw: a model switched mid-run is caught, and a
+     * model whose licence forbids a paid app draws nothing. */
+    const selected = await drawthings.model();
+    const cleared = ImageModels.require(selected ? selected.raw :
+      "(Draw Things does not say which model is selected, and none was typed in PHOTOS.command)");
     /* Send the prompt and the size: for FLUX.1 schnell that is 4 steps, Euler
      * A Trailing, guidance 4.5. */
     const body = Object.assign({
@@ -211,28 +262,38 @@ const drawthings = {
     return { bytes: bytes,
              width: actual ? actual.width : requested.width,
              height: actual ? actual.height : requested.height,
-             engine: "drawthings" };
+             engine: "drawthings",
+             model: { id: cleared.id, name: cleared.name, licence: cleared.licence,
+                      raw: selected.raw, source: selected.source },
+             seed: body.seed !== undefined ? body.seed : null,
+             settings: drawSettings(body) };
   }
 };
 
 const openai = {
   name: "openai",
   available: function () { return !!process.env.OPENAI_API_KEY; },
+  model: async function () { return { raw: process.env.IMAGE_MODEL || "gpt-image-1", source: "read" }; },
   generate: async function (spec) {
+    const selected = await openai.model();
+    const cleared = ImageModels.require(selected.raw);
     /* Image models have no negative field: exclusions are folded into the
      * prompt, phrased positively where possible. */
     const response = await fetch("https://api.openai.com/v1/images/generations", {
       method: "POST",
       headers: { Authorization: "Bearer " + process.env.OPENAI_API_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: process.env.IMAGE_MODEL || "gpt-image-1",
+        model: selected.raw,
         prompt: spec.prompt + ". Strict constraints: " + spec.negative,
         size: "1024x1024"
       })
     });
     const d = await response.json();
     if (!response.ok || !d.data || !d.data.length) throw new Error(d.error && d.error.message || "response " + response.status);
-    return { bytes: Buffer.from(d.data[0].b64_json, "base64"), width: 1024, height: 1024, engine: "openai" };
+    return { bytes: Buffer.from(d.data[0].b64_json, "base64"), width: 1024, height: 1024, engine: "openai",
+             model: { id: cleared.id, name: cleared.name, licence: cleared.licence,
+                      raw: selected.raw, source: selected.source },
+             seed: null, settings: { width: 1024, height: 1024 } };
   }
 };
 
@@ -282,11 +343,16 @@ function crc32(buf) {
 const simulated = {
   name: "simulated",
   available: function () { return true; },
+  model: async function () { return { raw: "simulated", source: "read" }; },
   generate: async function (spec) {
     const h = crypto.createHash("sha1").update(spec.prompt).digest();
     const colours = [[h[0], h[1], h[2]], [h[3], h[4], h[5]], [h[6], h[7], h[8]]];
     return { bytes: plainPng(spec.width || 1024, spec.height || 768, colours),
-             width: spec.width || 1024, height: spec.height || 768, engine: "simulated" };
+             width: spec.width || 1024, height: spec.height || 768, engine: "simulated",
+             model: { id: "simulated", name: "simulated placeholder", licence: "none",
+                      raw: "simulated", source: "read" },
+             seed: spec.seed !== undefined ? spec.seed : null,
+             settings: { width: spec.width || 1024, height: spec.height || 768 } };
   }
 };
 
@@ -300,4 +366,4 @@ function choose(name) {
   return simulated;
 }
 
-module.exports = { choose: choose, ENGINES: ENGINES, plainPng: plainPng };
+module.exports = { choose: choose, ENGINES: ENGINES, plainPng: plainPng, modelOf: modelOf, imageSize: imageSize };

@@ -1,6 +1,7 @@
 /* Makes new photos for the recipes marked Redo on the review page, then for
- * photos from an older engine. Each waits for review; nothing reaches the app
- * here, and a stopped run resumes where it was. */
+ * photos made with another model than the one selected now, or with one
+ * never recorded. Each waits for review; nothing reaches the app here, and a
+ * stopped run resumes where it was. */
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -20,15 +21,16 @@ function flagged(entry) {
   return warnings.some(function (m) { return /^to review|look-alike/.test(m); });
 }
 
-/* Asked for by name first, then the oldest engines' photos, doubtful ones
+/* Asked for by name first, then the photos of other models, doubtful ones
  * leading. A photo already waiting for review is left alone. */
 function queue(ledger, manifest, corpus) {
   const known = new Set(corpus.map(function (r) { return r.id; }));
-  const label = History.currentLabel();
-  const asked = ledger.redo.filter(function (id) { return known.has(id) && manifest[id]; });
+  /* Redo asked on the review page, for a recipe with a photo or one still
+   * held back for lack of one. */
+  const asked = ledger.redo.filter(function (id) { return known.has(id); });
   const older = Object.keys(manifest)
     .filter(function (id) { return known.has(id) && asked.indexOf(id) < 0; })
-    .filter(function (id) { return History.labelOf(manifest[id]) !== label; })
+    .filter(function (id) { return History.isOlder(manifest[id]); })
     .sort(function (a, b) { return flagged(manifest[b]) - flagged(manifest[a]); });
   return asked.concat(older).filter(function (id) { return !History.waiting(ledger, id); });
 }
@@ -47,17 +49,6 @@ async function run() {
   const archived = History.update(function (ledger) { return History.archiveLive(ledger, manifest); });
   if (archived) console.log("  " + archived + " photo(s) copied to the history first: " + History.DIR);
 
-  const ledger = History.load();
-  const ids = queue(ledger, manifest, corpus);
-  console.log("");
-  console.log("  Engine for new photos: " + History.currentLabel());
-  console.log("  To remake: " + ids.length + " photo(s)" +
-              (ledger.redo.length ? " — " + ledger.redo.length + " asked for on the review page" : ""));
-  if (!ids.length) {
-    console.log("  Nothing to remake.");
-    return;
-  }
-
   const mImage = ImageEngines.choose();
   const mVision = Vision.choose();
   if (mImage.name === "simulated" && !process.env.ACCEPT_SIMULATED) {
@@ -65,6 +56,20 @@ async function run() {
     console.log("  STOPPED — Draw Things was not found. Open it, turn API Server on, run again.");
     process.exit(1);
   }
+  /* Before the queue: which photos are "older" depends on the model
+   * selected now. */
+  await Cycle.clearedModel(mImage);
+
+  const ledger = History.load();
+  const ids = queue(ledger, manifest, corpus);
+  console.log("");
+  console.log("  To remake: " + ids.length + " photo(s)" +
+              (ledger.redo.length ? " — " + ledger.redo.length + " asked for on the review page" : ""));
+  if (!ids.length) {
+    console.log("  Nothing to remake.");
+    return;
+  }
+
   console.log("  image engine: " + mImage.name + " · vision check: " + mVision.name);
   console.log("");
 
@@ -80,7 +85,9 @@ async function run() {
     const id = ids[i];
     const recipe = corpus.find(function (r) { return r.id === id; });
     const prompt = Images.promptFor(recipe, data);
-    const p = { id: id, name: recipe.name, prompt: prompt.positive, negative: prompt.negative };
+    const p = { id: id, name: recipe.name, prompt: prompt.positive, negative: prompt.negative,
+                fingerprint: Images.fingerprint(recipe),
+                generation: History.nextGeneration(History.load(), id, manifest[id]) };
     console.log("  " + (i + 1) + "/" + ids.length + "  " + recipe.name);
 
     const shot = await Cycle.photograph(p, recipe, data, mImage, mVision);
@@ -90,11 +97,8 @@ async function run() {
     }
     attempts++;
     const record = History.update(function (fresh) {
-      const reason = fresh.redo.indexOf(id) >= 0 ? "asked for" : "older engine";
-      const g = History.addCandidate(fresh, id, {
-        bytes: shot.img.bytes, verdict: shot.verdict, fingerprint: Images.fingerprint(recipe),
-        engine: shot.img.engine, width: shot.img.width, height: shot.img.height
-      }, reason);
+      const reason = fresh.redo.indexOf(id) >= 0 ? "asked for" : "another model";
+      const g = History.addCandidate(fresh, id, Cycle.candidate(shot, recipe, p), reason);
       const added = History.records(fresh, id).find(function (r) { return r.generation === g; });
       if (added.status === "waiting") fresh.redo = fresh.redo.filter(function (r) { return r !== id; });
       return added;

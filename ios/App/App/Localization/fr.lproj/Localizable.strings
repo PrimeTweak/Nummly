@@ -406,7 +406,7 @@
 "%@ for %@" = "%@ pour %@";
 "Here’s how I work, and what I don’t do." = "Voici comment je fonctionne, et ce que je ne fais pas.";
 "Signs of a severe reaction: call 911." = "Signes d’une réaction grave : composez le 911.";
-"Illustrations, sometimes made with AI. The ingredients, the quantities and the verdict come from the recipe, never from a photo." = "Des illustrations, parfois créées avec l’IA. Les ingrédients, les quantités et le verdict viennent de la recette, jamais d’une photo.";
+"Each recipe photo is either AI-generated or a real photo. Either way, the ingredients, the quantities and the verdict come from the recipe, never from a photo." = "Chaque photo de recette est soit générée par IA, soit une vraie photo. Dans les deux cas, les ingrédients, les quantités et le verdict viennent de la recette, jamais d’une photo.";
 "Profiles stay on this phone. An age band travels with a rating or Top rated; a scanned barcode, only to find the product." = "Les profils restent sur ce téléphone. Une tranche d’âge voyage avec une note ou Les mieux notées ; un code-barres scanné, seulement pour trouver le produit.";
 "Product data from Open Food Facts (ODbL) and USDA FoodData Central (public domain)." = "Données sur les produits : Open Food Facts (ODbL) et USDA FoodData Central (domaine public).";
 "Terms of Use" = "Conditions d’utilisation";

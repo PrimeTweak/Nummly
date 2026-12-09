@@ -125,6 +125,7 @@ kbd { font: 600 10px/1 -apple-system, system-ui, sans-serif; padding: 3px 5px; b
   <aside>
     <div class="seg" id="tabs">
       <button data-tab="waiting">Waiting <span></span></button>
+      <button data-tab="confirm">To confirm <span></span></button>
       <button data-tab="redo">Redo <span></span></button>
       <button data-tab="all">All <span></span></button>
     </div>
@@ -137,7 +138,7 @@ kbd { font: 600 10px/1 -apple-system, system-ui, sans-serif; padding: 3px 5px; b
 <div class="veil" id="veil"><div class="sheet" id="sheet"></div></div>
 <script>
 "use strict";
-let data = { items: [], label: "" };
+let data = { items: [], label: "", model: null };
 let tab = "waiting";
 let selected = null;
 let query = "";
@@ -154,34 +155,38 @@ function date(iso) {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", year: "numeric" });
 }
 
-function flaggedWarnings(v) {
-  return ((v && v.warnings) || []).filter((m) => /^to review|look-alike/.test(m));
+/* What the publication rule doubts about a photo, said by the server. */
+function doubts(record) {
+  return record ? (record.flags || []).length + (record.errors || []).length : 0;
 }
 
-/* The rows of a tab: Redo asked first, then photos the check doubted. */
+/* The rows of a tab: Redo asked first, then the photos the check doubted,
+ * so the eye goes where the check was unsure. */
 function rows() {
   let list = data.items;
   if (tab === "waiting") list = list.filter((i) => i.waiting);
+  if (tab === "confirm") list = list.filter((i) => i.unconfirmed && !i.waiting);
   if (tab === "redo") list = list.filter((i) => i.redo || (i.older && !i.waiting));
   if (query) list = list.filter((i) => i.name.toLowerCase().includes(query));
   return list.slice().sort((a, b) => {
-    const fa = a.live ? flaggedWarnings(a.live.verification).length > 0 : false;
-    const fb = b.live ? flaggedWarnings(b.live.verification).length > 0 : false;
+    const fa = doubts(a.waiting || a.live) > 0, fb = doubts(b.waiting || b.live) > 0;
     return (b.redo - a.redo) || (fb - fa) || a.name.localeCompare(b.name);
   });
 }
 
 function rowNote(i) {
-  if (i.waiting) return ["brand", "Generation " + i.waiting.generation + " waiting"];
+  if (i.waiting) return [doubts(i.waiting) ? "amber" : "brand", "Generation " + i.waiting.generation + " waiting" +
+                         (doubts(i.waiting) ? " · flagged" : "")];
   if (i.redo) return ["amber", "Redo asked"];
-  if (i.older) return ["amber", "Older engine"];
-  if (i.live && flaggedWarnings(i.live.verification).length) return ["amber", "Flagged by the check"];
-  return ["", i.live ? "Generation " + i.live.generation + " in the app" : "No photo in the app"];
+  if (i.unconfirmed) return ["amber", doubts(i.live) ? "Not seen by you · flagged" : "Not seen by you"];
+  if (i.older) return ["amber", "Older model"];
+  return ["", i.live ? "Generation " + i.live.generation + " in the app" : "Not in the app yet"];
 }
 
 function renderTabs() {
   const counts = {
     waiting: data.items.filter((i) => i.waiting).length,
+    confirm: data.items.filter((i) => i.unconfirmed && !i.waiting).length,
     redo: data.items.filter((i) => i.redo || (i.older && !i.waiting)).length,
     all: data.items.length
   };
@@ -195,7 +200,8 @@ function renderList() {
   const list = rows();
   if (!list.length) {
     $("list").innerHTML = '<li class="empty-list">' + (tab === "waiting"
-      ? "No new photo waiting.<br>PHOTOS-REDO.command makes them." : "Nothing here.") + "</li>";
+      ? "No new photo waiting.<br>PHOTOS-REDO.command makes them."
+      : tab === "confirm" ? "Every photo in the app has been seen by you." : "Nothing here.") + "</li>";
     return;
   }
   $("list").innerHTML = list.map((i) => {
@@ -211,7 +217,8 @@ function chips(record) {
   const v = record.verification || {};
   let out = (v.detected || []).map((d) => '<span class="chip ok">' + esc(d) + "</span>").join("");
   if (v.expected) out += '<span class="chip quiet">' + (v.recognized || 0) + " of " + v.expected + " recognised</span>";
-  out += flaggedWarnings(v).map((w) => '<span class="chip warn">' + esc(w.replace(/^to review — /, "")) + "</span>").join("");
+  out += (record.flags || []).map((w) => '<span class="chip warn">' + esc(w.replace(/^to review — /, "")) + "</span>").join("");
+  out += (record.notes || []).map((w) => '<span class="chip quiet">' + esc(w) + "</span>").join("");
   out += (record.errors || []).map((e) => '<span class="chip err">' + esc(e) + "</span>").join("");
   return '<div class="chips">' + out + "</div>";
 }
@@ -219,7 +226,8 @@ function chips(record) {
 function panel(record, title) {
   return '<div class="panel"><div class="img"><img alt="" src="' + record.url + '"></div><div class="cap">' +
     '<div class="gn">' + title + ' <span class="pill ' + record.status + '">' + STATUS[record.status] + "</span></div>" +
-    '<div class="meta">' + esc([record.label, date(record.at), record.width ? record.width + " px" : ""].filter(Boolean).join(" · ")) + "</div>" +
+    '<div class="meta">' + esc([record.model || record.label, record.seed !== null ? "seed " + record.seed : "",
+      date(record.at), record.width ? record.width + " px" : ""].filter(Boolean).join(" · ")) + "</div>" +
     chips(record) + "</div></div>";
 }
 
@@ -233,26 +241,34 @@ function renderMain() {
   }
   const live = i.live, next = i.waiting;
   let html = '<div class="head"><div><h2>' + esc(i.name) + "</h2><p>" + esc([i.category,
-    live ? "generation " + live.generation + " in the app" : "no photo in the app"].filter(Boolean).join(" · ")) + "</p></div></div>";
+    live ? "generation " + live.generation + " in the app" : "not in the app until you choose a photo"].filter(Boolean).join(" · ")) + "</p></div></div>";
 
   html += '<div class="pair">';
-  html += live ? panel(live, "Generation " + live.generation)
-               : '<div class="panel"><div class="none"><b>No photo in the app</b>The app shows its drawing.</div></div>';
+  html += live ? panel(live, "Generation " + live.generation + (i.unconfirmed ? " · not seen by you" : ""))
+               : '<div class="panel"><div class="none"><b>Not in the app yet</b>The recipe appears in the app once you choose its photo.</div></div>';
   if (next) {
     html += panel(next, "Generation " + next.generation);
   } else if (i.redo) {
     html += '<div class="panel"><div class="none"><b>Redo asked</b>The next PHOTOS-REDO run makes a new generation.</div></div>';
+  } else if (i.unconfirmed) {
+    html += '<div class="panel"><div class="none"><b>Only the automatic check has seen it</b>' +
+      "Confirm keeps it in the app as yours. Redo asks for a new one; this one stays until you choose.</div></div>";
   } else {
     html += '<div class="panel"><div class="none"><b>Nothing new yet</b>' +
-      (i.older ? "Made with an older engine: the next PHOTOS-REDO run remakes it." : "Redo asks for a new generation.") + "</div></div>";
+      (i.older ? "Made with another model: the next PHOTOS-REDO run remakes it." : "Redo asks for a new generation.") + "</div></div>";
   }
   html += "</div>";
 
   if (next) {
     html += '<div class="acts">' +
-      '<button class="btn" data-act="keep"><kbd>←</kbd> Keep generation ' + (live ? live.generation : "") + "</button>" +
+      '<button class="btn" data-act="keep"><kbd>←</kbd> ' + (live ? "Keep generation " + live.generation : "Turn down") + "</button>" +
       '<button class="btn" data-act="redo"><kbd>R</kbd> Redo</button>' +
       '<button class="btn go" data-act="use"' + (next.current ? "" : " disabled") + ">Use generation " + next.generation + " <kbd>→</kbd></button></div>";
+  } else if (i.unconfirmed && live) {
+    html += '<div class="acts"><span></span>' +
+      (i.redo ? '<button class="btn" data-act="unredo">Cancel the redo</button>'
+              : '<button class="btn" data-act="redo"><kbd>R</kbd> Redo</button>') +
+      '<button class="btn go" data-act="confirm"' + (live.current ? "" : " disabled") + ">Confirm <kbd>→</kbd></button></div>";
   } else {
     html += '<div class="acts"><span></span>' + (i.redo
       ? '<button class="btn" data-act="unredo">Cancel the redo</button>'
@@ -275,6 +291,12 @@ function renderMain() {
 }
 
 function renderEngine(editing) {
+  /* Read from Draw Things at the last photo run: nothing to type. */
+  if (data.model) {
+    $("engine").innerHTML = "Model for new photos <b>" + esc(data.model.name) + "</b>" +
+      (data.model.licence ? " · " + esc(data.model.licence) : "");
+    return;
+  }
   if (editing) {
     $("engine").innerHTML = 'Engine for new photos <input id="labelInput" maxlength="60" value="' + esc(data.label) + '">' +
       '<button class="link" id="saveLabel">Save</button><button class="link" id="cancelLabel">Cancel</button>';
@@ -294,7 +316,8 @@ function renderBanner() {
   $("banner").hidden = !older;
   $("layout").classList.toggle("with-banner", !!older);
   $("banner").textContent = older + " photo" + (older > 1 ? "s were" : " was") +
-    " made with an engine other than " + data.label + ". PHOTOS-REDO.command remakes them, then they wait here.";
+    " made with " + (data.model ? "another model than " + data.model.name : "an engine other than " + data.label) +
+    ". PHOTOS-REDO.command remakes them, then they wait here.";
 }
 
 function render() {
@@ -322,7 +345,10 @@ function advance() {
   const list = rows();
   const at = list.findIndex((i) => i.id === selected);
   const next = list[at + 1] || list[at - 1] || list.find((i) => i.id !== selected);
-  if (tab === "waiting" && !(byId(selected) || {}).waiting) selected = next ? next.id : null;
+  const still = byId(selected) || {};
+  if ((tab === "waiting" && !still.waiting) || (tab === "confirm" && !still.unconfirmed)) {
+    selected = next ? next.id : null;
+  }
 }
 
 async function act(action, generation) {
@@ -333,7 +359,8 @@ async function act(action, generation) {
     const updated = await post("/api/decide", { id: i.id, generation: target, action: action });
     data.items[data.items.indexOf(i)] = updated;
     if (action === "use" || action === "restore") { data.changed++; toast("Generation " + target + " is in the app"); }
-    if (action === "keep") toast("The photo in the app stays");
+    if (action === "confirm") { data.confirmed++; toast("Confirmed: it stays in the app"); }
+    if (action === "keep") toast(i.live ? "The photo in the app stays" : "Turned down: the next PHOTOS run makes another");
     if (action === "redo") toast("The next PHOTOS-REDO run makes a new one");
     if (action === "unredo") toast("Redo cancelled");
     advance();
@@ -358,8 +385,9 @@ async function finish() {
   try {
     const r = await post("/api/done");
     $("sheet").innerHTML = r.published
-      ? "<h3>Published</h3><p>" + r.changed + " photo" + (r.changed > 1 ? "s" : "") + " changed in the app.</p><p>What is left: push in GitHub Desktop.</p><p>You can close this tab.</p>"
-      : "<h3>Nothing to publish</h3><p>No photo changed in the app. Your choices are kept.</p><p>You can close this tab.</p>";
+      ? "<h3>Published</h3><p>" + r.changed + " photo" + (r.changed === 1 ? "" : "s") + " changed in the app, " +
+        r.confirmed + " confirmed.</p><p>What is left: push in GitHub Desktop.</p><p>You can close this tab.</p>"
+      : "<h3>Nothing to publish</h3><p>No photo changed or confirmed. Your choices are kept.</p><p>You can close this tab.</p>";
   } catch (e) {
     $("sheet").innerHTML = "<h3>Not published</h3><p>" + esc(e.message) + "</p>";
   }
@@ -391,6 +419,7 @@ document.addEventListener("keydown", (e) => {
   const i = byId(selected);
   if (e.key === "ArrowLeft" && i && i.waiting) { e.preventDefault(); act("keep"); }
   if (e.key === "ArrowRight" && i && i.waiting && i.waiting.current) { e.preventDefault(); act("use"); }
+  else if (e.key === "ArrowRight" && i && !i.waiting && i.unconfirmed && i.live && i.live.current) { e.preventDefault(); act("confirm"); }
   if ((e.key === "r" || e.key === "R") && i && !i.redo) { e.preventDefault(); act("redo"); }
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
     e.preventDefault();
@@ -404,7 +433,7 @@ document.addEventListener("keydown", (e) => {
 (async function start() {
   data = await (await fetch("/api/state")).json();
   $("where").textContent = "Every generation is kept in " + data.folder;
-  if (!data.items.some((i) => i.waiting)) tab = "all";
+  if (!data.items.some((i) => i.waiting)) tab = data.items.some((i) => i.unconfirmed) ? "confirm" : "all";
   const first = rows()[0];
   selected = first ? first.id : null;
   renderEngine(false);

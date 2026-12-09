@@ -17,6 +17,7 @@ const Vision = require("../generation/vision.js");
 const Framing = require("./framing.js");
 const TextEngines = require("../generation/text-engines.js");
 const ImageEngines = require("../generation/image-engines.js");
+const ImageModels = require("../generation/image-models.js");
 
 const args = process.argv.slice(2);
 const a = (n) => args.indexOf(n) !== -1;
@@ -199,19 +200,61 @@ async function recipeCycle(data, options) {
   return log;
 }
 
+/* The model a run will draw with, checked before the first image: one whose
+ * licence forbids a paid app stops the run here, with what to pick instead.
+ * Remembered, so photos from another model can be remade. */
+async function clearedModel(mImage) {
+  const selected = mImage.model ? await mImage.model() : null;
+  const cleared = ImageModels.check(selected && selected.raw);
+  if (!cleared.allowed) {
+    console.log("");
+    console.log("  STOPPED — IMAGE MODEL REFUSED");
+    console.log("");
+    console.log("  " + cleared.reason + ".");
+    console.log("  In Draw Things, select one of these models, then run again:");
+    ImageModels.names().forEach(function (n) { console.log("    " + n); });
+    console.log("");
+    process.exit(1);
+  }
+  const model = { id: cleared.id, name: cleared.name, licence: cleared.licence,
+                  raw: selected.raw, source: selected.source };
+  History.setModel(model);
+  console.log("  image model: " + model.name + " (" + model.licence + ")" +
+              (model.source === "declared" ? " — as typed in PHOTOS.command" : ""));
+  return model;
+}
+
+/* What the history keeps of a new photo: the image, the verdict, and how it
+ * was made, so it can be judged on the review page and drawn again. */
+function candidate(shot, recipe, p) {
+  const img = shot.img;
+  return {
+    bytes: img.bytes, verdict: shot.verdict, fingerprint: p.fingerprint, origin: "ai",
+    ingredients: recipe.ingredients.map(function (u) { return u.id; }),
+    engine: img.engine, model: img.model, seed: img.seed, prompt: p.prompt,
+    settings: img.settings, width: img.width, height: img.height
+  };
+}
+
 /* One photo, made and checked: a second draw when the dish sits too low,
  * one retry when the render itself came back broken. Shared by the cycle
- * and PHOTOS-REDO. */
+ * and PHOTOS-REDO. Each draw has its own seed, derived from the recipe, its
+ * ingredients, the generation and the attempt. */
 async function photograph(p, recipe, data, mImage, mVision) {
   let img;
   /* Square: FLUX schnell is trained square, and a 3:2 frame degrades the
    * render. */
-  /* A dropped socket says nothing about the prompt, so it gets a retry. */
-  const imageSpec = {
-    prompt: p.prompt, negative: p.negative,
-    width: Number(process.env.DRAWTHINGS_WIDTH || 1408),
-    height: Number(process.env.DRAWTHINGS_HEIGHT || 1408)
+  const spec = function (attempt) {
+    return {
+      prompt: p.prompt, negative: p.negative,
+      width: Number(process.env.DRAWTHINGS_WIDTH || 1408),
+      height: Number(process.env.DRAWTHINGS_HEIGHT || 1408),
+      seed: Images.seedFor(p.id, p.fingerprint, p.generation, attempt)
+    };
   };
+  /* A dropped socket says nothing about the prompt, so it gets a retry,
+   * with the same seed: it is the same draw. */
+  const imageSpec = spec(1);
   let networkError = null;
   for (let attempt = 1; attempt <= 2 && !img; attempt++) {
     try {
@@ -245,11 +288,7 @@ async function photograph(p, recipe, data, mImage, mVision) {
   if (low !== null) {
     console.log("      the dish starts " + low.toFixed(2) + " of the way down — one more draw");
     try {
-      const img2 = await mImage.generate({
-        prompt: p.prompt, negative: p.negative,
-        width: Number(process.env.DRAWTHINGS_WIDTH || 1408),
-        height: Number(process.env.DRAWTHINGS_HEIGHT || 1408)
-      });
+      const img2 = await mImage.generate(spec(2));
       const v2 = await Vision.verify(img2.bytes, recipe, data, { engine: mVision, mimeType: "image/png" });
       const low2 = v2.ok ? startsTooLow(img2.bytes) : null;
       if (v2.ok && low2 === null) { img = img2; verdict = v2; low = null; }
@@ -268,11 +307,7 @@ async function photograph(p, recipe, data, mImage, mVision) {
   if (renderFailed) {
     console.log("      the render came back broken — one retry");
     try {
-      const img2 = await mImage.generate({
-        prompt: p.prompt, negative: p.negative,
-        width: Number(process.env.DRAWTHINGS_WIDTH || 1408),
-        height: Number(process.env.DRAWTHINGS_HEIGHT || 1408)
-      });
+      const img2 = await mImage.generate(spec(3));
       const v2 = await Vision.verify(img2.bytes, recipe, data,
         { engine: mVision, mimeType: "image/png" });
       if (v2.ok) { img = img2; verdict = v2; }
@@ -281,6 +316,15 @@ async function photograph(p, recipe, data, mImage, mVision) {
     }
   }
   return { img: img, verdict: verdict };
+}
+
+/* A recipe whose ingredients already have a photo waiting for the review
+ * page is not photographed again. A photo turned down there settles a
+ * recipe that keeps its photo in the app; a recipe with no photo is held
+ * back from the app, so it gets another try at every run. */
+function alreadyDecided(p, ledger) {
+  return p.state === "missing" ? !!History.waiting(ledger, p.id)
+                               : History.settledFor(ledger, p.id, p.fingerprint);
 }
 
 /* ---------- 6 to 8: the images ---------- */
@@ -339,6 +383,7 @@ async function cycleImages(data, options) {
     process.exit(1);
   }
   console.log("  vision check: " + mVision.name + (mVision.name === "absent" ? "  (no vision — everything will be rejected)" : ""));
+  await clearedModel(mImage);
 
   const limit = Number(val("--max", steps.length));
   /* Images live at the root, in images/: the app's /images/ URL resolves
@@ -347,11 +392,8 @@ async function cycleImages(data, options) {
   fs.mkdirSync(folder, { recursive: true });
 
   title("7 · Generation and verification");
-  /* A recipe whose new ingredients already have a photo waiting for the
-   * review page, or one turned down there, is not photographed again. */
-  const settled = steps.filter(function (p) {
-    return p.state === "stale" && History.settledFor(ledger, p.id, p.fingerprint);
-  }).map(function (p) { return p.id; });
+  const settled = steps.filter(function (p) { return alreadyDecided(p, ledger); })
+    .map(function (p) { return p.id; });
   if (settled.length) console.log("  " + settled.length + " already decided or waiting on the review page");
   const toMake = steps.filter(function (p) {
     return setAside.indexOf(p.id) < 0 && settled.indexOf(p.id) < 0;
@@ -367,6 +409,7 @@ async function cycleImages(data, options) {
       break;
     }
     const recipe = corpus.find((r) => r.id === p.id);
+    p.generation = History.nextGeneration(History.load(), p.id, manifest[p.id]);
     const made = await photograph(p, recipe, data, mImage, mVision);
     if (made.error) {
       log.rejected.push({ id: p.id, reason: "generation: " + made.error });
@@ -392,51 +435,23 @@ async function cycleImages(data, options) {
       continue;
     }
 
-    /* The recipe already has a photo: the new one waits for the review
-     * page, and the app keeps the old one until then. */
-    if (p.state === "stale") {
-      const g = History.update(function (ledger) {
-        return History.addCandidate(ledger, p.id, {
-          bytes: img.bytes, verdict: verdict, fingerprint: p.fingerprint,
-          engine: img.engine, width: img.width, height: img.height
-        }, "ingredients changed");
-      });
-      attempts++;
-      if (History.waiting(History.load(), p.id)) {
-        log.waiting = (log.waiting || 0) + 1;
-        console.log("  ok " + p.name + " — generation " + g + " waits for your review");
-      } else {
-        rejections++;
-        console.log("  x  " + p.name + " — generation " + g + " is too small to use");
-      }
-      continue;
-    }
-
-    const generation = History.nextGeneration(History.load(), p.id, manifest[p.id]);
-    const file = History.liveName(p.id, p.fingerprint, generation);
-    fs.writeFileSync(path.join(root, file), img.bytes);
-    manifest[p.id] = {
-      file: file, fingerprint: p.fingerprint, width: img.width, height: img.height,
-      engine: img.engine, label: History.currentLabel(), generation: generation,
-      reviewedBy: "automatic check (" + verdict.engine + ")",
-      verification: { engine: verdict.engine, at: verdict.at, detected: verdict.detected,
-                      recognized: verdict.recognized, expected: verdict.expected,
-                      warnings: verdict.warnings }
-    };
-    log.accepted++;
+    /* Every new photo, a first one included, waits for the review page:
+     * the check can miss what a person sees at once. The app keeps what it
+     * had until a person chooses. */
+    const g = History.update(function (ledger) {
+      return History.addCandidate(ledger, p.id, candidate(made, recipe, p),
+        p.state === "stale" ? "ingredients changed" : "first photo");
+    });
     attempts++;
-    if (verdict.warnings.some(function (m) { return /^to review|look-alike/.test(m); })) log.photosToReview = (log.photosToReview || 0) + 1;
-    console.log("  ok " + p.name + (verdict.warnings.length ? "  (" + verdict.warnings[0] + ")" : ""));
-
-    const entry = manifest[p.id];
-    History.update(function (ledger) { History.recordLive(ledger, p.id, entry, img.bytes); });
-
-    /* The manifest is written after each image, read again first so a
-     * choice made on the review page meanwhile stays. */
-    fs.mkdirSync(path.join(root, "generation", "images"), { recursive: true });
-    try { manifest = read("generation/images/manifest.json"); } catch (e) { manifest = {}; }
-    manifest[p.id] = entry;
-    write("generation/images/manifest.json", manifest);
+    if (History.waiting(History.load(), p.id)) {
+      log.waiting = (log.waiting || 0) + 1;
+      if (verdict.warnings.some(function (m) { return /^to review|look-alike/.test(m); })) log.photosToReview = (log.photosToReview || 0) + 1;
+      console.log("  ok " + p.name + " — generation " + g + " waits for your review" +
+                  (verdict.warnings.length ? "  (" + verdict.warnings[0] + ")" : ""));
+    } else {
+      rejections++;
+      console.log("  x  " + p.name + " — generation " + g + " is too small to use");
+    }
   }
 
   /* Files on disk the manifest does not know: leftovers of an interrupted
@@ -475,20 +490,14 @@ async function run() {
 
   title("8 · Republishing");
   const r = Publisher.publish();
-  const dist = path.join(root, "dist");
-  fs.rmSync(path.join(dist, "batches"), { recursive: true, force: true });
-  fs.mkdirSync(path.join(dist, "recipes"), { recursive: true });
-  fs.writeFileSync(path.join(dist, "manifest.json"), JSON.stringify(r.manifest, null, 2) + "\n");
-  fs.writeFileSync(path.join(dist, "safety.json"), JSON.stringify(r.safety) + "\n");
-  fs.writeFileSync(path.join(dist, "catalogue.json"), JSON.stringify(r.catalogue) + "\n");
-  Object.keys(r.bodies).forEach(function (id) {
-    fs.writeFileSync(path.join(dist, "recipes", id + ".json"), JSON.stringify(r.bodies[id]) + "\n");
-  });
+  /* A recipe without a chosen photo stays out of the app: said here. */
+  Publisher.writeDist(r);
   console.log("  pool  " + r.manifest.counts.Meal + " meals, " + r.manifest.counts.Snack + " snacks");
+  Publisher.reportPhotos(r.photos);
 
   title("Summary");
   if (recipeLog) console.log("  recipes: " + recipeLog.accepted + " accepted, " + recipeLog.rejected.length + " rejected");
-  if (imageLog) console.log("  images:  " + imageLog.accepted + " published, " + imageLog.rejected.length + " rejected");
+  if (imageLog) console.log("  images:  " + (imageLog.waiting || 0) + " waiting for your review, " + imageLog.rejected.length + " rejected");
   if (imageLog && imageLog.rejected && imageLog.rejected.length) {
     const reasons = {};
     imageLog.rejected.forEach(function (r) {
@@ -501,12 +510,12 @@ async function run() {
     Object.keys(reasons).forEach(function (m) { console.log("     " + reasons[m] + " for " + m); });
   }
   if (imageLog && imageLog.waiting) {
-    console.log("  " + imageLog.waiting + " new photo(s) wait beside the one in the app:");
+    console.log("  " + imageLog.waiting + " new photo(s) wait for you; none reaches the app before you choose it:");
     console.log("     double-click PHOTOS-REVIEW.command");
   }
   if (imageLog && imageLog.photosToReview) {
-    console.log("  " + imageLog.photosToReview + " published but flagged by the check:");
-    console.log("     PHOTOS-REVIEW.command lists them first, with Redo");
+    console.log("  " + imageLog.photosToReview + " of them flagged by the check:");
+    console.log("     PHOTOS-REVIEW.command lists them first, with what the check saw");
   }
   const flagged = (recipeLog && recipeLog.toReview.length) || 0;
   if (flagged) console.log("  flagged: " + flagged + " recipe(s) carry a warning");
@@ -579,9 +588,10 @@ async function run() {
         console.log("  The file was deleted or never pushed. PHOTOS.command remakes it.");
       }
       if (unpublished.length && !orphans.length) {
-        console.log("  A photo is ready but its recipe is not in the published catalogue:");
+        console.log("  A photo is in the manifest but not in the published catalogue:");
         unpublished.forEach(function (o) { console.log("    " + o); });
-        console.log("  The recipe left the pool, or is not in it yet. Nothing to do.");
+        console.log("  Either its recipe left the pool, or the publication rule refused it and");
+        console.log("  the recipe is held back (listed under Republishing above, with why).");
       }
       console.log("");
       console.log("  The app shows the photos that exist; these will simply be missing.");
@@ -597,4 +607,5 @@ if (require.main === module) {
   run().catch(function (e) { console.error("Cycle interrupted: " + e.message); process.exit(1); });
 }
 
-module.exports = { recipeCycle: recipeCycle, cycleImages: cycleImages, photograph: photograph };
+module.exports = { recipeCycle: recipeCycle, cycleImages: cycleImages, photograph: photograph,
+                   candidate: candidate, clearedModel: clearedModel, alreadyDecided: alreadyDecided };

@@ -42,14 +42,44 @@ function update(change) {
   return result;
 }
 
+function readEngineFile() {
+  try { return JSON.parse(fs.readFileSync(ENGINE_FILE, "utf8")) || {}; }
+  catch (e) { return {}; }
+}
+
+function writeEngineFile(change) {
+  const value = Object.assign(readEngineFile(), change);
+  fs.writeFileSync(ENGINE_FILE, JSON.stringify(value, null, 2) + "\n");
+}
+
 /* The engine new photos are made with, as typed on the review page. */
 function currentLabel() {
-  try { return JSON.parse(fs.readFileSync(ENGINE_FILE, "utf8")).label || FIRST_LABEL; }
-  catch (e) { return FIRST_LABEL; }
+  return readEngineFile().label || FIRST_LABEL;
 }
 
 function setLabel(label) {
-  fs.writeFileSync(ENGINE_FILE, JSON.stringify({ label: label }, null, 2) + "\n");
+  writeEngineFile({ label: label });
+}
+
+/* The image model of the last photo run: read from Draw Things, or typed
+ * in PHOTOS.command when Draw Things does not say. { raw, source, id, name }. */
+function currentModel() {
+  const m = readEngineFile().model;
+  return m && m.raw ? m : null;
+}
+
+function setModel(model) {
+  writeEngineFile({ model: model });
+}
+
+/* A photo made with another model than the current one, or with one never
+ * recorded: PHOTOS-REDO remakes it. With no model known yet, the label
+ * typed on the review page decides, as before. */
+function isOlder(entry) {
+  if (!entry) return false;
+  const current = currentModel();
+  if (current && current.id) return !(entry.model && entry.model.id === current.id);
+  return labelOf(entry) !== currentLabel();
 }
 
 function labelOf(entry) {
@@ -75,12 +105,16 @@ function liveName(id, fingerprint, generation) {
   return "images/" + id + "-" + fingerprint + (generation > 1 ? "-g" + generation : "") + ".png";
 }
 
+/* What a photo carries from the history to the manifest and back: how it
+ * was made (model, seed, prompt, ingredients), who chose it, what the
+ * vision saw. */
+const CARRIED = ["origin", "fingerprint", "ingredients", "engine", "model", "seed", "prompt", "settings",
+                 "width", "height", "reviewedBy", "reviewedAt", "verification"];
+
 function copyEntry(entry) {
-  return {
-    fingerprint: entry.fingerprint, engine: entry.engine, label: labelOf(entry),
-    width: entry.width, height: entry.height, reviewedBy: entry.reviewedBy,
-    verification: entry.verification
-  };
+  const out = { label: labelOf(entry) };
+  CARRIED.forEach(function (k) { if (entry[k] !== undefined) out[k] = entry[k]; });
+  return out;
 }
 
 /* The photos in the app, copied in as their generation the first time
@@ -105,16 +139,9 @@ function archiveLive(ledger, manifest) {
   return added;
 }
 
-/* A photo published straight away: a recipe that had none. */
-function recordLive(ledger, id, entry, bytes) {
-  fs.mkdirSync(path.join(DIR, id), { recursive: true });
-  fs.writeFileSync(fileOf(id, entry.generation), bytes);
-  records(ledger, id).push(Object.assign({ generation: entry.generation, status: "live",
-                                           at: new Date().toISOString() }, copyEntry(entry)));
-}
-
-/* A new photo for a recipe that already has one. It waits for the review
- * page when the check passed; otherwise it is kept as failed, with why. */
+/* Every new photo, for a recipe with a photo or without one. It waits for
+ * the review page when the check passed; otherwise it is kept as failed,
+ * with why. Nothing here reaches the app: only a person choosing it does. */
 function addCandidate(ledger, id, made, reason) {
   const generation = nextGeneration(ledger, id);
   const v = made.verdict;
@@ -132,11 +159,14 @@ function addCandidate(ledger, id, made, reason) {
   fs.writeFileSync(fileOf(id, generation), made.bytes);
   records(ledger, id).push({
     generation: generation, status: ok ? "waiting" : "failed", reason: reason,
-    at: new Date().toISOString(), fingerprint: made.fingerprint,
-    engine: made.engine, label: currentLabel(), width: made.width, height: made.height,
+    at: new Date().toISOString(), origin: made.origin || "ai",
+    fingerprint: made.fingerprint, ingredients: made.ingredients,
+    engine: made.engine, model: made.model, seed: made.seed, prompt: made.prompt,
+    settings: made.settings,
+    label: currentLabel(), width: made.width, height: made.height,
     reviewedBy: "automatic check (" + v.engine + ")",
-    verification: { engine: v.engine, at: v.at, detected: v.detected, recognized: v.recognized,
-                    expected: v.expected, warnings: v.warnings },
+    verification: { engine: v.engine, model: v.model, at: v.at, detected: v.detected,
+                    recognized: v.recognized, expected: v.expected, warnings: v.warnings },
     errors: ok ? undefined : (v.errors || []).concat(small)
   });
   return generation;
@@ -147,7 +177,8 @@ function find(ledger, id, generation) {
 }
 
 /* Puts a generation in the app: a waiting one accepted, or a past one
- * brought back. The photo it replaces stays in the history. */
+ * brought back, by a person on the review page. The photo it replaces
+ * stays in the history. */
 function promote(ledger, manifest, id, generation) {
   const record = find(ledger, id, generation);
   if (!record) throw new Error("no generation " + generation + " for " + id);
@@ -158,7 +189,8 @@ function promote(ledger, manifest, id, generation) {
   const file = liveName(id, record.fingerprint, generation);
   fs.copyFileSync(fileOf(id, generation), path.join(root, file));
   if (previous && previous.file && previous.file !== file) {
-    [previous.file, previous.file.replace(/^images\//, "images/thumbs/")].forEach(function (f) {
+    const copies = Images.appFilesOf(previous.file);
+    [previous.file, previous.file.replace(/^images\//, "images/thumbs/"), copies.image, copies.thumb].forEach(function (f) {
       try { fs.unlinkSync(path.join(root, f)); } catch (e) { /* already gone */ }
     });
   }
@@ -167,12 +199,29 @@ function promote(ledger, manifest, id, generation) {
   });
   record.status = "live";
   record.chosenAt = new Date().toISOString();
-  manifest[id] = {
-    file: file, fingerprint: record.fingerprint, width: record.width, height: record.height,
-    engine: record.engine, label: record.label, generation: generation,
-    reviewedBy: record.reviewedBy, verification: record.verification
-  };
+  record.reviewedBy = Images.HUMAN_REVIEW;
+  record.reviewedAt = record.chosenAt;
+  manifest[id] = Object.assign({ file: file, generation: generation }, copyEntry(record));
   ledger.redo = ledger.redo.filter(function (r) { return r !== id; });
+}
+
+/* A photo already in the app, approved by the automatic check alone, now
+ * seen and kept by a person on the review page. */
+function confirm(ledger, manifest, id) {
+  const entry = manifest[id];
+  if (!entry) throw new Error("no photo in the app for " + id);
+  if (Images.isHumanReview(entry.reviewedBy)) return false;
+  const at = new Date().toISOString();
+  entry.reviewedBy = Images.HUMAN_REVIEW;
+  entry.reviewedAt = at;
+  archiveLive(ledger, { [id]: entry });
+  records(ledger, id).forEach(function (r) {
+    if (r.status === "live" && r.generation === (entry.generation || 1)) {
+      r.reviewedBy = Images.HUMAN_REVIEW;
+      r.reviewedAt = at;
+    }
+  });
+  return true;
 }
 
 /* The photo in the app stays; the waiting one is set aside, kept. */
@@ -211,8 +260,9 @@ function settledFor(ledger, id, fingerprint) {
 module.exports = {
   DIR: DIR, FIRST_LABEL: FIRST_LABEL,
   load: load, save: save, update: update, currentLabel: currentLabel, setLabel: setLabel, labelOf: labelOf,
+  currentModel: currentModel, setModel: setModel, isOlder: isOlder,
   nextGeneration: nextGeneration, fileOf: fileOf, liveName: liveName,
-  archiveLive: archiveLive, recordLive: recordLive, addCandidate: addCandidate,
-  promote: promote, decline: decline, requestRedo: requestRedo,
+  archiveLive: archiveLive, addCandidate: addCandidate,
+  promote: promote, confirm: confirm, decline: decline, requestRedo: requestRedo,
   waiting: waiting, waitingCount: waitingCount, settledFor: settledFor, records: records
 };
