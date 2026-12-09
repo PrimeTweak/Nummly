@@ -19,12 +19,19 @@ struct ShareWeekSheet: View {
     private var poster: WeekPoster {
         let today = Calendar.current.startOfDay(for: Date())
         let monday = Calendar.current.date(byAdding: .day, value: -WeekDay.today, to: today) ?? today
+        let days = (0..<7).map { Array(app.recipes(on: $0).prefix(2)) }
+        /* The poster says every dish is adapted only when the engine says so. */
+        let adapted = days.joined().allSatisfy { r in
+            let s = app.resultFor(r)?.status
+            return s == .asIs || s == .adapted
+        }
         return WeekPoster(child: child,
                           everyone: app.familyMode && app.profiles.count > 1,
                           avoided: app.activeProfile.allergens.map { app.allergenName($0) },
                           monday: monday,
-                          days: (0..<7).map { Array(app.recipes(on: $0).prefix(2)) },
-                          photos: photos)
+                          days: days,
+                          photos: photos,
+                          allAdapted: adapted)
     }
 
     var body: some View {
@@ -88,6 +95,8 @@ struct ShareWeekSheet: View {
             render()
         }
         .onChange(of: kind) { _, _ in render() }
+        /* The poster carries a first name: it does not stay in the temporary folder. */
+        .onDisappear { if let file { try? FileManager.default.removeItem(at: file) } }
     }
 
     /// The thumbnails first: a picture drawn off screen cannot wait for one.
@@ -134,6 +143,7 @@ struct WeekPoster: View {
     let monday: Date
     let days: [[Recipe]]
     let photos: [String: UIImage]
+    var allAdapted = false
 
     private var range: String {
         let sunday = Calendar.current.date(byAdding: .day, value: 6, to: monday) ?? monday
@@ -186,9 +196,11 @@ struct WeekPoster: View {
                 }
             }
             HStack {
-                Text(String(format: String(localized: "Every recipe adapted to %@’s allergies."), child.firstName))
-                    .scaledFont(Type.micro)
-                    .foregroundStyle(Tone.text3)
+                if allAdapted {
+                    Text(String(format: String(localized: "Every recipe adapted to %@’s allergies."), child.firstName))
+                        .scaledFont(Type.micro)
+                        .foregroundStyle(Tone.text3)
+                }
                 Spacer(minLength: 6)
                 Text(verbatim: "Nummly")
                     .scaledFont(Type.micro, weight: .bold)

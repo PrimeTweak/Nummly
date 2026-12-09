@@ -44,9 +44,17 @@ final class Subscription {
         }
     }
 
-    /// The free days this Apple account can still have. Nil hides every
-    /// mention of a trial.
+    /// The free days this Apple account can still have, on the cheapest plan.
+    /// Nil hides every mention of a trial.
     private(set) var trialDays: Int?
+    /// The same, plan by plan: the purchase screen names the trial of the plan picked.
+    private(set) var trialDaysByPlan: [String: Int] = [:]
+    /// True while the App Store is asked for the plans; false once it answered.
+    private(set) var isLoading = false
+    /// Set once the App Store has answered at least once, plans or not.
+    private(set) var hasAnswered = false
+    /// Called after a renewal, a refund or an approved purchase arrives outside a purchase.
+    @ObservationIgnored var onUpdate: (@MainActor () async -> Void)?
     private(set) var activeOnDevice = false
     /// The plan this Apple account holds, when its period ends, and whether
     /// it renews then.
@@ -70,6 +78,7 @@ final class Subscription {
             // Renewals and refunds arrive here, outside a purchase.
             for await update in PurchaseTransaction.updates {
                 await self?.handle(update)
+                await self?.onUpdate?()
             }
         }
     }
@@ -89,15 +98,28 @@ final class Subscription {
     // MARK: - Catalogue
 
     func load() async {
+        guard !isLoading else { return }
+        isLoading = true
+        defer { isLoading = false; hasAnswered = true }
         do {
             products = try await Product.products(for: Self.productIDs)
                 .sorted { $0.price < $1.price }
-            trialDays = await Self.trialDays(of: products.first)
+            var byPlan: [String: Int] = [:]
+            for p in products {
+                if let days = await Self.trialDays(of: p) { byPlan[p.id] = days }
+            }
+            trialDaysByPlan = byPlan
+            trialDays = products.first.flatMap { byPlan[$0.id] }
         } catch {
             // StoreKit does not answer a sideloaded build; the screen says so.
             products = []
         }
         await refreshEntitlements()
+    }
+
+    /// The free days of one plan for this Apple account, if any.
+    func trialDays(for product: Product?) -> Int? {
+        product.flatMap { trialDaysByPlan[$0.id] }
     }
 
     // MARK: - Purchase

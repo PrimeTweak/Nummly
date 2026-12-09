@@ -162,7 +162,7 @@ struct PurchasePanel: View {
         guard let p = chosen, let unit = p.subscription?.subscriptionPeriod.unit,
               let period = Subscription.word(for: unit) else { return nil }
         let price = "\(p.displayPrice)/\(period)"
-        guard let days = app.subscription.trialDays else {
+        guard let days = app.subscription.trialDays(for: p) else {
             return String(format: String(localized: "%@, charged to your Apple account. Renews automatically unless cancelled at least 24 hours before the period ends."), price)
         }
         return String(format: String(localized: "%1$lld days free, then %2$@, charged to your Apple account. Renews automatically unless cancelled at least 24 hours before the period ends."), days, price)
@@ -171,7 +171,15 @@ struct PurchasePanel: View {
     var body: some View {
         VStack(spacing: 0) {
             if products.isEmpty {
-                unavailable
+                /* Asking is not failing: the App Store can take seconds to answer. */
+                if app.subscription.isLoading || !app.subscription.hasAnswered {
+                    ProgressView()
+                        .frame(maxWidth: .infinity)
+                        .frame(height: Layout.tapTarget + 6)
+                        .accessibilityLabel(Text("Loading the plans"))
+                } else {
+                    unavailable
+                }
             } else {
                 HStack(spacing: 10) {
                     ForEach(products, id: \.id) { p in
@@ -247,17 +255,17 @@ struct PurchasePanel: View {
     private var unavailable: some View {
         VStack(alignment: .leading, spacing: 6) {
             #if NUMMLY_SIDELOAD
-            Text("Subscriptions aren’t available here.")
+            Text(verbatim: "Subscriptions aren’t available here.")
                 .scaledFont(Type.secondary, weight: .semibold)
                 .foregroundStyle(Tone.text)
-            Text("This test build can open them on this phone, without a purchase.")
+            Text(verbatim: "This test build can open them on this phone, without a purchase.")
                 .scaledFont(Type.caption)
                 .foregroundStyle(Tone.text2)
                 .fixedSize(horizontal: false, vertical: true)
             Button { app.setTestPass(true) } label: {
                 HStack(spacing: 7) {
                     Image(systemName: "hammer.fill")
-                    Text("Turn on Premium")
+                    Text(verbatim: "Turn on Premium")
                 }
             }
             .buttonStyle(PrimaryButton(height: 44))
@@ -270,6 +278,14 @@ struct PurchasePanel: View {
                 .scaledFont(Type.caption)
                 .foregroundStyle(Tone.text2)
                 .fixedSize(horizontal: false, vertical: true)
+            Button { Task { await app.subscription.load() } } label: {
+                Text("Try again")
+                    .scaledFont(Type.secondary, weight: .semibold)
+                    .foregroundStyle(Tone.brand)
+                    .tapArea(18, .vertical)
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 4)
             #endif
         }
         .padding(15)

@@ -55,14 +55,16 @@ targets:
         UILaunchScreen:
           UIColorName: Canvas
           UIImageRespectsSafeAreaInsets: true
+        # Portrait only: no screen is laid out for landscape, the camera included.
         UISupportedInterfaceOrientations:
         - UIInterfaceOrientationPortrait
-        - UIInterfaceOrientationLandscapeLeft
-        - UIInterfaceOrientationLandscapeRight
         # The literal here is the fallback for the fr-CA development region.
         # English phones read Localization/en.lproj/InfoPlist.strings instead.
         NSCameraUsageDescription: Nummly utilise la caméra pour lire le code-barres d'un produit et
           vérifier ses ingrédients contre les allergènes de votre enfant. Aucune image n'est conservée ni envoyée.
+        # The share sheet offers Save Image for the week's poster.
+        NSPhotoLibraryAddUsageDescription: Nummly enregistre l'image de la semaine dans vos photos
+          seulement quand vous choisissez Enregistrer l'image.
         CFBundleDevelopmentRegion: fr-CA
         CFBundleLocalizations:
         - fr

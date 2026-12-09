@@ -72,6 +72,9 @@ final class Keepsakes {
     @ObservationIgnored private let tastesURL: URL
     /* Enough for months of shopping; the oldest go first. */
     @ObservationIgnored private let maxProducts = 300
+    /// Files that exist but could not be read, the phone locked: never written
+    /// over until a read succeeds.
+    @ObservationIgnored private var unreadable: Set<URL> = []
 
     init() {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -80,9 +83,17 @@ final class Keepsakes {
         productsURL = dir.appendingPathComponent("products.json")
         notesURL = dir.appendingPathComponent("notes.json")
         tastesURL = dir.appendingPathComponent("tastes.json")
-        products = Self.read([ScannedProduct].self, from: productsURL) ?? []
-        notes = Self.read([String: RecipeNote].self, from: notesURL) ?? [:]
-        tastes = Self.read([String: [Taste]].self, from: tastesURL) ?? [:]
+        products = load([ScannedProduct].self, from: productsURL) ?? []
+        notes = load([String: RecipeNote].self, from: notesURL) ?? [:]
+        tastes = load([String: [Taste]].self, from: tastesURL) ?? [:]
+    }
+
+    /// Reads again what was closed at launch; called when the app comes to the front.
+    func reloadIfNeeded() {
+        guard !unreadable.isEmpty else { return }
+        if unreadable.contains(productsURL), let p = load([ScannedProduct].self, from: productsURL) { products = p }
+        if unreadable.contains(notesURL), let n = load([String: RecipeNote].self, from: notesURL) { notes = n }
+        if unreadable.contains(tastesURL), let t = load([String: [Taste]].self, from: tastesURL) { tastes = t }
     }
 
     // MARK: - Products
@@ -97,12 +108,12 @@ final class Keepsakes {
         products.removeAll { $0.profileID == profileID && $0.product.code == product.code }
         products.insert(ScannedProduct(profileID: profileID, product: product, verdict: verdict, at: Date()), at: 0)
         if products.count > maxProducts { products.removeLast(products.count - maxProducts) }
-        Self.write(products, to: productsURL)
+        save(products, to: productsURL)
     }
 
     func forget(_ entry: ScannedProduct) {
         products.removeAll { $0.id == entry.id }
-        Self.write(products, to: productsURL)
+        save(products, to: productsURL)
     }
 
     // MARK: - Notes
@@ -114,7 +125,7 @@ final class Keepsakes {
     /// An empty note is removed rather than kept.
     func setNote(_ note: RecipeNote, recipe recipeID: String, for profileID: String) {
         notes[profileID + ":" + recipeID] = note.isEmpty ? nil : note
-        Self.write(notes, to: notesURL)
+        save(notes, to: notesURL)
     }
 
     /// The recipes this child loved, the latest first.
@@ -132,12 +143,12 @@ final class Keepsakes {
     func log(_ taste: Taste, for profileID: String) {
         tastes[profileID, default: []].append(taste)
         tastes[profileID]?.sort { $0.at > $1.at }
-        Self.write(tastes, to: tastesURL)
+        save(tastes, to: tastesURL)
     }
 
     func forget(_ taste: Taste, for profileID: String) {
         tastes[profileID]?.removeAll { $0.id == taste.id }
-        Self.write(tastes, to: tastesURL)
+        save(tastes, to: tastesURL)
     }
 
     /// A child removed takes their keepsakes along.
@@ -145,20 +156,24 @@ final class Keepsakes {
         products.removeAll { $0.profileID == profileID }
         notes = notes.filter { !$0.key.hasPrefix(profileID + ":") }
         tastes[profileID] = nil
-        Self.write(products, to: productsURL)
-        Self.write(notes, to: notesURL)
-        Self.write(tastes, to: tastesURL)
+        save(products, to: productsURL)
+        save(notes, to: notesURL)
+        save(tastes, to: tastesURL)
     }
 
     // MARK: - Files
 
-    private static func read<T: Decodable>(_ type: T.Type, from url: URL) -> T? {
-        guard let data = try? Data(contentsOf: url) else { return nil }
+    /// Nil for a file not written yet; a file that exists and cannot be read
+    /// is remembered as unreadable.
+    private func load<T: Decodable>(_ type: T.Type, from url: URL) -> T? {
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        guard let data = try? Data(contentsOf: url) else { unreadable.insert(url); return nil }
+        unreadable.remove(url)
         return try? JSONDecoder().decode(type, from: data)
     }
 
-    private static func write<T: Encodable>(_ value: T, to url: URL) {
-        guard let data = try? JSONEncoder().encode(value) else { return }
+    private func save<T: Encodable>(_ value: T, to url: URL) {
+        guard !unreadable.contains(url), let data = try? JSONEncoder().encode(value) else { return }
         try? data.write(to: url, options: [.atomic, .completeFileProtection])
     }
 }

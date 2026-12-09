@@ -5,6 +5,33 @@ import SwiftUI
 import AVFoundation
 import UIKit
 
+// MARK: - The number that leaves the phone
+
+/// The product number a scanned or typed payload carries, read as the server
+/// reads it (engine/barcode.js): only these digits leave the phone.
+enum BarcodePayload {
+    static func digits(_ payload: String) -> String? {
+        var p = payload.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !p.isEmpty else { return nil }
+        /* A symbology identifier some readers prepend: three characters. */
+        if p.range(of: #"^\][A-Za-z][0-9]"#, options: .regularExpression) != nil { p = String(p.dropFirst(3)) }
+        /* GS1 Digital Link: the fourteen digits after /01/. */
+        if let r = p.range(of: #"/01/[0-9]{14}(?=[/?#]|$)"#, options: .regularExpression) {
+            return String(p[r].dropFirst(4))
+        }
+        /* GS1 element string, FNC1 or brackets removed: the GTIN after AI 01. */
+        let bare = p.replacingOccurrences(of: "\u{1D}", with: "")
+            .replacingOccurrences(of: "(", with: "").replacingOccurrences(of: ")", with: "")
+        if bare.range(of: #"^01[0-9]{14}"#, options: .regularExpression) != nil,
+           p.range(of: #"^[0-9]{8}$|^[0-9]{12,14}$"#, options: .regularExpression) == nil {
+            return String(bare.dropFirst(2).prefix(14))
+        }
+        /* A plain barcode, possibly with spaces or dashes. */
+        let plain = String(p.filter { $0.isASCII && $0.isNumber })
+        return (6...14).contains(plain.count) ? plain : nil
+    }
+}
+
 // MARK: - Capture
 
 @MainActor
@@ -143,20 +170,71 @@ struct ScannerScreen: View {
     @State private var showKept = false
     /* The first-run note, shown once: what the scanner does not check. */
     @AppStorage("scanner.firstRunSeen") private var firstRunSeen = false
+    /// The code typed by hand, for a package without the camera.
+    @State private var typing = false
+    @State private var typed = ""
 
     var body: some View {
         Group {
             switch authorization {
             case .authorized: content
-            case .denied, .restricted: denied
+            case .restricted: restricted
+            case .denied: denied
             default: prompt
             }
         }
-        /* All three states fill the screen. */
+        /* All four states fill the screen. */
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         /* No navigation bar, like Recipes and Shopping. */
         .toolbar(.hidden, for: .navigationBar)
+        /* The verdict shows in every state: a typed code needs no camera. */
+        .sheet(isPresented: $showDetails) {
+            if let p = product, let v = verdict {
+                ProductDetailSheet(product: p, verdict: v)
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if isWorking || product != nil || errorMessage != nil {
+                ProductSheet(product: product, verdict: verdict,
+                             isWorking: isWorking, error: errorMessage,
+                             onDismiss: { reset() },
+                             onDetails: { showDetails = true },
+                             firstName: app.activeProfile.firstName,
+                             addPage: addPage)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.soft(0.22), value: product?.code)
+        .alert("Enter the code", isPresented: $typing) {
+            TextField("Barcode number", text: $typed)
+                .keyboardType(.numberPad)
+            Button("Look up") { submitTyped() }
+            Button("Cancel", role: .cancel) { typed = "" }
+        } message: {
+            Text("The number printed under the barcode, 8 to 14 digits.")
+        }
         .onDisappear { scanner.stop() }
+    }
+
+    /// The way to a verdict without the camera.
+    private var enterCodeButton: some View {
+        Button { typing = true } label: {
+            Label("Enter the code", systemImage: "keyboard")
+                .scaledFont(Type.secondary, weight: .semibold)
+                .foregroundStyle(Tone.text)
+                .padding(.horizontal, 16)
+                .frame(height: 44)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .glass(Capsule())
+    }
+
+    private func submitTyped() {
+        let code = typed
+        typed = ""
+        scanner.stop()
+        Task { await lookUp(code) }
     }
 
     /// Shown once over the camera before the first scan: what the scanner
@@ -166,7 +244,7 @@ struct ScannerScreen: View {
             Text("What the scanner reads")
                 .scaledFont(Type.heading, weight: .semibold)
                 .foregroundStyle(Tone.text)
-            Text(String(format: String(localized: "**The printed ingredient list.** It finds the allergens %@ avoids, under every name they hide behind — casein, whey, albumin."), app.activeProfile.name))
+            Text(Self.markdown(String(format: String(localized: "**The printed ingredient list.** It finds the allergens %@ avoids, under every name they hide behind — casein, whey, albumin."), app.activeProfile.firstName)))
                 .scaledFont(Type.secondary)
                 .foregroundStyle(Tone.text2)
             Text("**What it cannot see:** cross-contamination. A \"may contain\" line is shown to you, not decided for you. That call is yours.")
@@ -201,28 +279,28 @@ struct ScannerScreen: View {
             ViewfinderFrame()
                 .allowsHitTesting(false)
 
-            if !firstRunSeen { firstLaunch }
+            /* The camera could not start: said, never a blank viewfinder. */
+            if let e = scanner.error {
+                Text(e)
+                    .scaledFont(Type.body, weight: .medium)
+                    .foregroundStyle(Tone.text)
+                    .multilineTextAlignment(.center)
+                    .padding(16)
+                    .background(Tone.canvas, in: RoundedRectangle(cornerRadius: Layout.mediumRadius, style: .continuous))
+                    .padding(.horizontal, Layout.gutter)
+            }
+
+            if !firstRunSeen {
+                firstLaunch
+            } else if !isWorking && product == nil && errorMessage == nil {
+                enterCodeButton
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .padding(.bottom, 24)
+            }
         }
         /* The child pill: the verdict depends on the child. */
         .softTopBar { ScannerTopBar(showKept: { showKept = true }) }
         .sheet(isPresented: $showKept) { ChildProductsSheet() }
-        .sheet(isPresented: $showDetails) {
-            if let p = product, let v = verdict {
-                ProductDetailSheet(product: p, verdict: v)
-            }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if isWorking || product != nil || errorMessage != nil {
-                ProductSheet(product: product, verdict: verdict,
-                             isWorking: isWorking, error: errorMessage,
-                             onDismiss: { reset() },
-                             onDetails: { showDetails = true },
-                             firstName: app.activeProfile.firstName,
-                             addPage: addPage)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-        }
-        .animation(.soft(0.22), value: product?.code)
         .onAppear { scanner.start() }
         .onChange(of: scanner.code) { _, newCode in
             guard let code = newCode else { return }
@@ -231,29 +309,46 @@ struct ScannerScreen: View {
     }
 
     private var prompt: some View {
-        EmptyState(symbol: "barcode.viewfinder",
-                 title: "Scan a product",
-                 /* What the scanner does, and what it does not do, before
-                  * camera access is asked. */
-                 message: "Point at a barcode: Nummly reads the ingredient list and runs it through the same engine as your recipes. Only the barcode number leaves the phone, to find the product.",
-                 actionTitle: "Allow camera access") {
-            AVCaptureDevice.requestAccess(for: .video) { granted in
-                Task { @MainActor in
-                    authorization = granted ? .authorized : .denied
+        VStack(spacing: 0) {
+            EmptyState(symbol: "barcode.viewfinder",
+                     title: "Scan a product",
+                     /* What the scanner does, and what it does not do, before
+                      * camera access is asked. */
+                     message: "Point at a barcode: Nummly reads the ingredient list and runs it through the same engine as your recipes. Only the barcode number leaves the phone, to find the product.",
+                     actionTitle: "Allow camera access") {
+                AVCaptureDevice.requestAccess(for: .video) { granted in
+                    Task { @MainActor in
+                        authorization = granted ? .authorized : .denied
+                    }
                 }
             }
+            enterCodeButton
         }
     }
 
     private var denied: some View {
-        EmptyState(symbol: "camera.fill",
-                 title: "Camera access denied",
-                 message: "The scanner needs the camera to read barcodes. You can allow it in Settings.",
-                 pose: .search,
-                 actionTitle: "Open Settings") {
-            if let u = URL(string: UIApplication.openSettingsURLString) {
-                UIApplication.shared.open(u)
+        VStack(spacing: 0) {
+            EmptyState(symbol: "camera.fill",
+                     title: "Camera access denied",
+                     message: "The scanner needs the camera to read barcodes. You can allow it in Settings, or type the code.",
+                     pose: .search,
+                     actionTitle: "Open Settings") {
+                if let u = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(u)
+                }
             }
+            enterCodeButton
+        }
+    }
+
+    /// Screen Time or a profile keeps the camera off; Settings cannot change that here.
+    private var restricted: some View {
+        VStack(spacing: 0) {
+            EmptyState(symbol: "camera.fill",
+                     title: "Camera unavailable",
+                     message: "The camera is restricted on this iPhone, by Screen Time or a profile. You can type the code printed under the barcode.",
+                     pose: .search)
+            enterCodeButton
         }
     }
 
@@ -267,8 +362,14 @@ struct ScannerScreen: View {
         addPage = nil
         defer { isWorking = false }
 
+        /* Only the product number leaves the phone, never the rest of a QR code. */
+        guard let number = BarcodePayload.digits(code) else {
+            errorMessage = String(localized:
+                "That code is not a product barcode. Look for the striped one on the package.")
+            return
+        }
         do {
-            let p = try await app.lookUpProduct(code: code)
+            let p = try await app.lookUpProduct(code: number)
             product = p
             guard let ingredients = p.ingredientsText, !ingredients.isEmpty else {
                 errorMessage = String(localized:
@@ -300,12 +401,17 @@ struct ScannerScreen: View {
         }
     }
 
+    /// A formatted string keeps its bold run: Text renders Markdown only from a literal.
+    static func markdown(_ s: String) -> AttributedString {
+        (try? AttributedString(markdown: s)) ?? AttributedString(s)
+    }
+
     private func reset() {
         product = nil
         verdict = nil
         errorMessage = nil
         addPage = nil
-        scanner.rearm()
+        if authorization == .authorized { scanner.rearm() }
     }
 }
 
@@ -645,7 +751,12 @@ struct ProductDetailSheet: View {
             verdict.allergensFound.contains { $0.caseInsensitiveCompare(a) == .orderedSame }
         }
     }
-    private var fine: [String] { profile.allergens.filter { !blocking.contains($0) } }
+    /// Said clear only on a clean verdict: never beside a factory warning, an
+    /// unread word or a label with nothing to read.
+    private var fine: [String] {
+        guard verdict.status == .safe else { return [] }
+        return profile.allergens.filter { !blocking.contains($0) }
+    }
 
     /// The measured height of the content, so the sheet stops where it ends.
     @State private var measuredHeight: CGFloat = 0
@@ -850,9 +961,10 @@ struct ProductDetailSheet: View {
     @ViewBuilder
     private var alternatives: some View {
         if verdict.status == .avoid {
-            let pool = app.weekRecipes.prefix(2).compactMap { r in
+            let candidates = app.weekRecipes.compactMap { r in
                 app.resultFor(r).map { (recipe: r, result: $0) }
             }
+            let pool = Array(candidates.filter { $0.result.status == .asIs || $0.result.status == .adapted }.prefix(2))
             if !pool.isEmpty {
                 Text(String(format: String(localized: "%@ can have these tonight"),
                             profile.firstName))
@@ -937,7 +1049,7 @@ private struct ScannerTopBar: View {
             Spacer(minLength: 0)
             if app.profiles.count > 1 {
                 Button {
-                    withAnimation(.soft(0.22)) { app.familyMode.toggle() }
+                    withAnimation(.soft(0.22)) { app.toggleFamilyMode() }
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 } label: {
                     HStack(spacing: 7) {

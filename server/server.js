@@ -26,9 +26,15 @@ const TOKEN_TTL_MS = 30 * 24 * 3600 * 1000;
 /* ---------- accounts, kept in one file ----------
  * accounts[id] = { id, createdAt, appleSubscription?, appleRefreshToken? } and
  * tokens[hash] = { account: id, issuedAt }; an id is "apple:" + Apple's user id. */
+/* A missing file is an empty database; a file that cannot be read is an
+ * error, never a reason to start over and overwrite every account. */
 function readAccounts() {
-  try { return JSON.parse(fs.readFileSync(ACCOUNTS_FILE, "utf8")); }
-  catch (e) { return { accounts: {}, tokens: {} }; }
+  let text;
+  try { text = fs.readFileSync(ACCOUNTS_FILE, "utf8"); }
+  catch (e) { if (e.code === "ENOENT") return { accounts: {}, tokens: {} }; throw e; }
+  const db = JSON.parse(text);
+  if (!db || typeof db !== "object" || !db.accounts || !db.tokens) throw new Error("accounts.json is not an accounts file");
+  return db;
 }
 /* Written to a sibling file and renamed over the original. */
 function writeAccounts(db) {
@@ -219,11 +225,13 @@ function missing(raw, forms, via) {
 }
 
 /* ---------- entitlement ---------- */
+/* "active" holds until the paid period ends, plus the days a late notice
+ * from Apple can take: a missed EXPIRED notice cannot keep access open. */
 function activeFrom(a) {
   if (!a) return false;
-  if (a.status === "active") return true;
-  if (a.status === "past_due" && a.periodEnd)
-    return Date.now() < new Date(a.periodEnd).getTime() + GRACE_DAYS * 864e5;
+  const end = a.periodEnd ? new Date(a.periodEnd).getTime() : NaN;
+  if (a.status === "active") return !Number.isFinite(end) || Date.now() < end + GRACE_DAYS * 864e5;
+  if (a.status === "past_due" && Number.isFinite(end)) return Date.now() < end + GRACE_DAYS * 864e5;
   return false;
 }
 /* The App Store is the only subscription source. */
@@ -247,7 +255,8 @@ function loadCatalogue() {
   const stat = fs.statSync(p);
   if (!catalogueCache || catalogueCache.mtime !== stat.mtimeMs) {
     const list = JSON.parse(fs.readFileSync(p, "utf8"));
-    const byId = {};
+    /* No prototype: "__proto__" or "constructor" is not a recipe. */
+    const byId = Object.create(null);
     list.forEach(function (c) { byId[c.id] = c; });
     catalogueCache = { mtime: stat.mtimeMs, list: list, byId: byId };
   }
@@ -574,7 +583,7 @@ const routes = {
   /* Aggregates for a list of recipes, plus the account's own rating.
    * Other people's ratings are never exposed, only the totals. */
   "GET /api/ratings": function (req, res, ctx) {
-    const ids = (ctx.url.searchParams.get("ids") || "").split(",").filter(Boolean).slice(0, 200);
+    const ids = (ctx.url.searchParams.get("ids") || "").split(",").filter(Ratings.isRecipeId).slice(0, 200);
     if (!ids.length) return json(res, 200, {});
     json(res, 200, Ratings.aggregates(ids, ctx.account && ctx.account.id ? voterKey(ctx.account.id) : null));
   },
@@ -866,6 +875,9 @@ function fail(req, res, err) {
 /* Every API read an address may make in a minute: far above what a phone
  * syncing needs, far below what a scraper wants. Photos are not counted. */
 const READS_PER_MINUTE = 300;
+/* Every other API call an address may make in a minute: sign-ins, ratings,
+ * purchases, Apple's notices. Far above a person; below a loop. */
+const WRITES_PER_MINUTE = 120;
 
 async function handle(req, res, settings) {
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -878,12 +890,16 @@ async function handle(req, res, settings) {
     pathname = decodeURIComponent(url.pathname);
   } catch (e) { return json(res, 400, { error: "bad request" }); }
   if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
-  const route = routes[req.method + " " + url.pathname];
+  /* HEAD is GET without a body: Node drops the body of a HEAD answer. */
+  const method = req.method === "HEAD" ? "GET" : req.method;
+  const route = routes[method + " " + url.pathname];
   if (!route) return serveStatic(res, pathname);
   const client = clientAddress(req, settings.clientIPHeader);
-  if (req.method === "GET" && url.pathname.indexOf("/api/") === 0 &&
-      !rateLimit("read:" + client, READS_PER_MINUTE)) {
-    return json(res, 429, { error: "too many requests" });
+  if (url.pathname.indexOf("/api/") === 0) {
+    const reading = method === "GET";
+    if (!rateLimit((reading ? "read:" : "write:") + client, reading ? READS_PER_MINUTE : WRITES_PER_MINUTE)) {
+      return json(res, 429, { error: "too many requests" });
+    }
   }
   const db = readAccounts();
   await route(req, res, {
@@ -930,6 +946,11 @@ if (require.main === module) {
     console.error("ALLOW_INSECURE_LOGIN is set in production. The server did not start.");
     process.exit(1);
   }
+  try { readAccounts(); Ratings.verify(); }
+  catch (e) {
+    console.error("A data file in DATA_DIR cannot be read (" + e.message + "). The server did not start, so nothing was overwritten.");
+    process.exit(1);
+  }
   sweepAccounts();
   setInterval(sweepAccounts, 864e5).unref();
   createServer().listen(PORT, function () {
@@ -942,4 +963,5 @@ module.exports = { createServer: createServer, canReadBody: canReadBody,
                    /* Exposed for the tests only. */
                    _ProductCache: ProductCache, _OffBudget: OffBudget,
                    _MAX_BODY: MAX_BODY, _TOKEN_TTL_MS: TOKEN_TTL_MS, _sweepAccounts: sweepAccounts,
+                   _WRITES_PER_MINUTE: WRITES_PER_MINUTE,
                    _hashToken: hashToken };

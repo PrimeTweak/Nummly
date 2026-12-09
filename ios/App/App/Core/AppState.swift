@@ -13,7 +13,7 @@ final class AppState {
     var profiles: [ChildProfile] = []
     var activeProfileID: String?
     /// Persisted: "Everyone" chosen in a store must still hold at home.
-    var familyMode = false {
+    private(set) var familyMode = false {
         didSet { local.writeFamilyMode(familyMode) }
     }
 
@@ -169,6 +169,8 @@ final class AppState {
         /* The week may have rolled over since the last read: the cooked set
          * is keyed on the week, so it is reloaded with the plan. */
         loadCooked()
+        /* No child yet: a week drawn now would freeze for a default profile. */
+        guard !profiles.isEmpty else { plan = .empty; return }
         let start = weekStart(0)
         let week = picks(week: 0)
         /* The whole current week is frozen; a change lands next Monday.
@@ -348,7 +350,7 @@ final class AppState {
 
     func adaptPreview(_ recipe: Recipe, for profile: ChildProfile) -> AdaptedRecipe? {
         guard let engine, engine.isReady else { return nil }
-        return try? engine.adapt([recipe], for: profile).first
+        return try? engine.adapt(recipe, for: profile)
     }
 
     func tally(for profile: ChildProfile) -> ProfileTally {
@@ -491,8 +493,13 @@ final class AppState {
 
         loadLocalCorpus()
         recompute()
+        /* A purchase StoreKit verified on this phone holds offline, from launch. */
+        await subscription.refreshEntitlements()
         isLoading = false
         refreshPlan()
+        /* A renewal, a refund or an approved purchase arriving later reads access again. */
+        subscription.onUpdate = { [weak self] in await self?.sync() }
+        Task { await subscription.load() }
         await sync()
     }
 
@@ -549,7 +556,7 @@ final class AppState {
             }
             let cat = try await remote.catalogue().catalogue
             /* Keep every body already here; take the card's fields fresh. */
-            let bodies = Dictionary(uniqueKeysWithValues: recipes.filter { $0.hasBody }.map { ($0.id, $0) })
+            let bodies = Dictionary(recipes.filter { $0.hasBody }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
             recipes = cat.map { c in bodies[c.id].map { c.with(body: $0) } ?? c }.sorted { $0.name < $1.name }
 
             await fetchMissingBodies(token: token)
@@ -599,6 +606,12 @@ final class AppState {
         recipes = recipes.map { c in byId[c.id].map { c.with(body: $0) } ?? c }
     }
 
+    /// The same, for bodies shipped in the app.
+    private func mergeBodies(_ got: [RecipeBody]) {
+        let byId = Dictionary(got.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        recipes = recipes.map { c in byId[c.id].map { c.with(body: $0) } ?? c }
+    }
+
     /// Bodies for the three weeks on the rail, asked for together; on a
     /// refusal, the free ones are asked for alone.
     private func fetchMissingBodies(token: String?) async {
@@ -639,7 +652,7 @@ final class AppState {
 
     /// Recipe and result paired, in corpus order.
     var pairs: [(recipe: Recipe, result: AdaptedRecipe)] {
-        let byID = Dictionary(uniqueKeysWithValues: adapted.map { ($0.id, $0) })
+        let byID = Dictionary(adapted.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         return recipes.compactMap { r in
             guard let res = byID[r.id] else { return nil }
             return (r, res)
@@ -649,6 +662,7 @@ final class AppState {
     // MARK: - Profiles
 
     func save(_ profile: ChildProfile) {
+        let first = profiles.isEmpty
         if let i = profiles.firstIndex(where: { $0.id == profile.id }) {
             profiles[i] = profile
         } else {
@@ -657,6 +671,13 @@ final class AppState {
         }
         local.writeProfiles(profiles)
         recompute()
+        /* The first child draws this week from their own age and allergens;
+         * days frozen for a child removed earlier give way. */
+        if first {
+            history = history.filter { $0.key < weekStart(0) }
+            local.writeHistory(history)
+            refreshPlan()
+        }
     }
 
     func remove(_ profile: ChildProfile) {
@@ -697,6 +718,10 @@ final class AppState {
         }
     }
 
+    /// The first month of the child's stage: the server ranks by band, and the
+    /// exact age never leaves the phone.
+    private var ageBand: Int { AgeStage.of(activeProfile.ageMonths).min }
+
     /// Rates a recipe. Without an account the note stays on this phone: the
     /// shared ranking needs one, or a single person could vote a hundred times.
     func rate(_ recipeID: String, note: Int?) async {
@@ -707,7 +732,7 @@ final class AppState {
                                            average: shared?.average, myRating: mine)
         guard let token = subscription.serverToken else { return }
         do {
-            let a = try await remote.rate(recipeID, note: note, ageMonths: activeProfile.ageMonths, token: token)
+            let a = try await remote.rate(recipeID, note: note, ageMonths: ageBand, token: token)
             ratings[recipeID] = a
         } catch RepositoryError.network(401) {
             /* The session ran out: the note stays here until the next sign-in. */
@@ -730,7 +755,7 @@ final class AppState {
     /// pool, so a ranked recipe opens and is found by search.
     func loadTopRated() async {
         let token = await entitlementToken()
-        guard let r = try? await remote.topRated(ageMonths: activeProfile.ageMonths, token: token) else { return }
+        guard let r = try? await remote.topRated(ageMonths: ageBand, token: token) else { return }
         topRated = r.recipes
         ratingThreshold = r.threshold
         let bodiesBefore = recipes.filter(\.hasBody).count
@@ -936,7 +961,7 @@ final class AppState {
             Keychain.write(appleUser, for: Self.appleUserKey)
             accountMessage = nil
             for (id, note) in local.readLocalRatings().prefix(50) {
-                _ = try? await remote.rate(id, note: note, ageMonths: activeProfile.ageMonths, token: session.token)
+                _ = try? await remote.rate(id, note: note, ageMonths: ageBand, token: session.token)
             }
             await loadRatings()
         } catch {
@@ -976,6 +1001,10 @@ final class AppState {
             Keychain.delete(Self.appleUserKey)
             accountMessage = nil
             await loadRatings()
+        } catch RepositoryError.network(401) {
+            /* The session ended: sign in again, and Delete account deletes. */
+            subscription.clearToken()
+            accountMessage = String(localized: "Your session has ended. Sign in with Apple again, then delete the account.")
         } catch {
             accountMessage = String(localized: "The account couldn’t be deleted. Check your connection and try again.")
         }

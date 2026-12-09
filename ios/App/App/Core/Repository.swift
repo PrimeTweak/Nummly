@@ -26,11 +26,11 @@ enum Resources {
     }
 
     /// One recipe body shipped inside the app: the free ones in every build,
-    /// every one in a test build.
-    static func bundledBody(_ id: String) -> Recipe? {
+    /// every one in a test build. The file holds the body alone, no card.
+    static func bundledBody(_ id: String) -> RecipeBody? {
         guard let u = Bundle.main.url(forResource: id, withExtension: "json", subdirectory: "Bundled/recipes"),
               let d = try? Data(contentsOf: u) else { return nil }
-        return try? JSONDecoder().decode(Recipe.self, from: d)
+        return try? JSONDecoder().decode(RecipeBody.self, from: d)
     }
 }
 
@@ -58,9 +58,11 @@ enum RepositoryError: LocalizedError {
 enum Settings {
     /// The address of the deployed service.
     static var serverBase: URL {
+        #if DEBUG || NUMMLY_SIDELOAD
         if let s = ProcessInfo.processInfo.environment["NUMMLY_SERVER"], let u = URL(string: s) {
             return u
         }
+        #endif
         if let s = Bundle.main.object(forInfoDictionaryKey: "NummlyServerURL") as? String,
            let u = URL(string: s) {
             return u

@@ -27,7 +27,7 @@
 "Scan a product" = "Scan a product";
 "Allow camera access" = "Allow camera access";
 "Camera access denied" = "Camera access denied";
-"The scanner needs the camera to read barcodes. You can allow it in Settings." = "The scanner needs the camera to read barcodes. You can allow it in Settings.";
+"The scanner needs the camera to read barcodes. You can allow it in Settings, or type the code." = "The scanner needs the camera to read barcodes. You can allow it in Settings, or type the code.";
 "Open Settings" = "Open Settings";
 "Reading the label…" = "Reading the label…";
 "Your children" = "Your children";
@@ -52,7 +52,6 @@
 "Privacy" = "Privacy";
 "Terms" = "Terms";
 "Your subscription is active" = "Your subscription is active";
-"Subscriptions aren’t available here." = "Subscriptions aren’t available here.";
 "Subscription restored." = "Subscription restored.";
 "No active subscription on this Apple account." = "No active subscription on this Apple account.";
 "Restore failed. Try again in a moment." = "Restore failed. Try again in a moment.";
@@ -276,7 +275,7 @@
 "One week that works for everyone: the youngest age, every allergen combined." = "One week that works for everyone: the youngest age, every allergen combined.";
 "%lld MONTHS" = "%lld MONTHS";
 "NO " = "NO ";
-"SAFE FOR ALL" = "SAFE FOR ALL";
+"READY FOR ALL" = "READY FOR ALL";
 "NEED A SWAP" = "NEED A SWAP";
 "%lld of %lld" = "%lld of %lld";
 "Remove this child" = "Remove this child";
@@ -336,7 +335,6 @@
 "Age: %lld months, %@" = "Age: %lld months, %@";
 "The engine could not adapt the recipes: %@" = "The engine could not adapt the recipes: %@";
 "Not in any open database yet." = "Not in any open database yet.";
-"Sign in with Apple works in the App Store version." = "Sign in with Apple works in the App Store version.";
 "Sign in with Apple didn’t go through. Try again in a moment." = "Sign in with Apple didn’t go through. Try again in a moment.";
 "The account couldn’t be deleted. Check your connection and try again." = "The account couldn’t be deleted. Check your connection and try again.";
 "Account" = "Account";
@@ -346,13 +344,10 @@
 "Count your ratings" = "Count your ratings";
 "Delete your account?" = "Delete your account?";
 "Your ratings leave the shared ranking. Profiles and saved recipes stay on this phone." = "Your ratings leave the shared ranking. Profiles and saved recipes stay on this phone.";
-"Test build" = "Test build";
 "Kept on this phone. Sign in with Apple and it joins the shared ranking." = "Kept on this phone. Sign in with Apple and it joins the shared ranking.";
 "Add this product" = "Add this product";
 "Point at a barcode: Nummly reads the ingredient list and runs it through the same engine as your recipes. Only the barcode number leaves the phone, to find the product." = "Point at a barcode: Nummly reads the ingredient list and runs it through the same engine as your recipes. Only the barcode number leaves the phone, to find the product.";
 "The timer is done." = "The timer is done.";
-"This test build can open them on this phone, without a purchase." = "This test build can open them on this phone, without a purchase.";
-"Turn on Premium" = "Turn on Premium";
 "Hi, I’m Miette! Tap one — I’ll fix the recipe on the spot." = "Hi, I’m Miette! Tap one — I’ll fix the recipe on the spot.";
 "Who are we cooking for?" = "Who are we cooking for?";
 "Stays on this phone" = "Stays on this phone";
@@ -384,8 +379,6 @@
 "Hi %@! I’ll be on your recipes." = "Hi %@! I’ll be on your recipes.";
 "Try them all on. Premium keeps the one you pick." = "Try them all on. Premium keeps the one you pick.";
 "the initial" = "the initial";
-"Keep %@ · %lld days free" = "Keep %@ · %lld days free";
-"Keep %@ · Subscribe" = "Keep %@ · Subscribe";
 "Keep %@" = "Keep %@";
 "%@, with Premium" = "%@, with Premium";
 "Give %@ a buddy" = "Give %@ a buddy";
@@ -401,7 +394,6 @@
 "Last check: %@" = "Last check: %@";
 "Help" = "Help";
 "Premium" = "Premium";
-"Sideloaded builds only" = "Sideloaded builds only";
 "A new week\nevery Monday" = "A new week\nevery Monday";
 "A buddy for each child" = "A buddy for each child";
 "See plans" = "See plans";
@@ -537,3 +529,16 @@
 "%1$@/%2$@ after %3$lld days free" = "%1$@/%2$@ after %3$lld days free";
 "Deleting the account does not cancel the subscription: Apple bills it until you cancel it." = "Deleting the account does not cancel the subscription: Apple bills it until you cancel it.";
 "Write to us" = "Write to us";
+"Left out — do not add it" = "Left out — do not add it";
+"Loading the plans" = "Loading the plans";
+"Try again" = "Try again";
+"Enter the code" = "Enter the code";
+"Barcode number" = "Barcode number";
+"Look up" = "Look up";
+"The number printed under the barcode, 8 to 14 digits." = "The number printed under the barcode, 8 to 14 digits.";
+"Camera unavailable" = "Camera unavailable";
+"The camera is restricted on this iPhone, by Screen Time or a profile. You can type the code printed under the barcode." = "The camera is restricted on this iPhone, by Screen Time or a profile. You can type the code printed under the barcode.";
+"Your session has ended. Sign in with Apple again, then delete the account." = "Your session has ended. Sign in with Apple again, then delete the account.";
+"Locked, with Premium" = "Locked, with Premium";
+"Keep %@ · See plans" = "Keep %@ · See plans";
+"Notifications are off for Nummly in the iPhone’s Settings." = "Notifications are off for Nummly in the iPhone’s Settings.";

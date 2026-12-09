@@ -377,7 +377,10 @@ struct RecipesScreen: View {
                                          targeted: $targetedRecipe))
             }
         } else {
-            Button { showPaywall = true } label: {
+            /* A subscriber whose body has not arrived gets it fetched, not the offer. */
+            Button {
+                if app.subscribed { Task { await app.sync() } } else { showPaywall = true }
+            } label: {
                 RecipeRow(recipe: pair.recipe, result: pair.result, locked: true)
             }
             .buttonStyle(.plain)
@@ -668,6 +671,9 @@ private struct CookedSwipe<Content: View>: View {
             .onTapGesture { if offset == 0 { open() } else { close() } }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
+            .accessibilityAction(named: Text(cooked ? "Not cooked" : "Cooked")) {
+                if cooked { app.unmarkCooked(recipe.id) } else { app.markCooked(recipe.id) }
+            }
     }
 
     private var row: some View {
@@ -873,6 +879,7 @@ struct RecipeRow: View {
         .padding(.vertical, 13)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+        .accessibilityValue(Text(locked ? String(localized: "Locked, with Premium") : ""))
         .accessibilityHint(Text(spoken))
     }
 

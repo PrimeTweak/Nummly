@@ -13,13 +13,33 @@ const ANCHOR = 3.5;
 
 const FILE = path.join(process.env.DATA_DIR || __dirname, "ratings.json");
 
+/* A missing file is no rating yet; a file that cannot be read is an error,
+ * never a reason to start over. Recipes and voters live in maps with no
+ * prototype, so no id can reach Object.prototype. */
 function read() {
-  try { return JSON.parse(fs.readFileSync(FILE, "utf8")); }
-  catch (e) { return { ratings: {} }; }
+  let text;
+  try { text = fs.readFileSync(FILE, "utf8"); }
+  catch (e) { if (e.code === "ENOENT") return { ratings: Object.create(null) }; throw e; }
+  const db = JSON.parse(text);
+  if (!db || typeof db !== "object" || !db.ratings || typeof db.ratings !== "object") throw new Error("ratings.json is not a ratings file");
+  const ratings = Object.create(null);
+  Object.keys(db.ratings).forEach(function (id) {
+    ratings[id] = Object.assign(Object.create(null), db.ratings[id]);
+  });
+  return { ratings: ratings };
 }
+/* Written to a sibling file and renamed over the original: a crash mid-write
+ * leaves the old file whole. */
 function write(db) {
-  fs.writeFileSync(FILE, JSON.stringify(db, null, 2));
+  const tmp = FILE + "." + process.pid + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
+  fs.renameSync(tmp, FILE);
 }
+/* Throws when the file exists and cannot be read; the server checks at start. */
+function verify() { read(); }
+
+/* A recipe id as the catalogue writes them: lowercase words and dashes. */
+function isRecipeId(id) { return typeof id === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(id) && id.length <= 120; }
 
 /* ratings[recipeId][voter] = { rating, at, band } — voter is a hash of the account,
  * never the address itself. */
@@ -39,16 +59,17 @@ function rate(recipeId, voter, rating, ageMonths) {
   if (!Number.isInteger(n) || n < 1 || n > 5) {
     return { ok: false, reason: "the rating must be an integer from 1 to 5" };
   }
-  if (!recipeId || !voter) return { ok: false, reason: "recipe or account missing" };
+  if (!isRecipeId(recipeId) || !voter) return { ok: false, reason: "recipe or account missing" };
 
   const db = read();
-  if (!db.ratings[recipeId]) db.ratings[recipeId] = {};
+  if (!db.ratings[recipeId]) db.ratings[recipeId] = Object.create(null);
   db.ratings[recipeId][voter] = { rating: n, at: new Date().toISOString(), band: ageBand(ageMonths) };
   write(db);
   return { ok: true, aggregate: aggregate(recipeId, db) };
 }
 
 function removeRating(recipeId, voter) {
+  if (!isRecipeId(recipeId)) return { ok: false, reason: "recipe or account missing" };
   const db = read();
   if (db.ratings[recipeId]) {
     delete db.ratings[recipeId][voter];
@@ -164,6 +185,7 @@ module.exports = {
   TOP: 15,
   MIN_VOTES: MIN_VOTES, WEIGHT: WEIGHT, ANCHOR: ANCHOR,
   rate: rate, removeRating: removeRating, removeVoter: removeVoter, ratingBy: ratingBy,
+  verify: verify, isRecipeId: isRecipeId,
   aggregate: aggregate, aggregates: aggregates, ranking: ranking,
   progress: progress
 };

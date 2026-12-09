@@ -68,7 +68,7 @@ them with the Premium switch. Never publish a "Release Nummly" draft.
 | Subtitle | Allergy-friendly family meals | Repas adaptés aux allergies |
 | Keywords | allergy,recipes,toddler,baby food,meal plan,dairy free,egg free,nut free,picky eater,grocery,scanner | allergies,recettes,bambin,bébé,menu,sans lactose,sans oeufs,sans noix,épicerie,famille,scanner |
 | Privacy Policy URL | https://nummly-production.up.railway.app/en/privacy | https://nummly-production.up.railway.app/fr/privacy |
-| Support URL | https://nummly-production.up.railway.app/en/terms | https://nummly-production.up.railway.app/fr/terms |
+| Support URL | https://nummly-production.up.railway.app/en/support — page to write first (section 11) | https://nummly-production.up.railway.app/fr/support |
 
   - Categories: Food & Drink, then Lifestyle. Never the Kids category.
   - License Agreement: paste the text of /en/terms (it holds the clauses
@@ -220,13 +220,18 @@ review reads as a broken scanner.
        adapt. Then pick an age (try 9 months) and tick Milk and Eggs. The
        first name is optional.
     2. Recipes tab: one meal and one snack per day. Open a recipe: each
-       replaced ingredient shows what it replaces and the ratio. Tap Start
-       cooking for the step-by-step mode. When chicken replaces fish, the
-       steps give a safe core temperature instead of the fish's cue.
+       replaced ingredient shows what it replaces and the ratio, and an
+       ingredient left out is struck through. A recipe the child cannot have
+       says why at the top and does not open cooking mode. Tap Start cooking
+       for the step-by-step mode: its safety notes appear on the steps they
+       concern. When chicken replaces fish, the steps give a safe core
+       temperature instead of the fish's cue.
     3. Scan tab (needs a connection): point the camera at a packaged food
-       barcode. Test barcodes: [three barcodes]. The verdict says what the
-       listed ingredients contain and asks the parent to check the package.
-       A "may contain" line is shown to the parent, never decided for them.
+       barcode, or tap Enter the code and type one of these: [three
+       barcodes]. The verdict says what the listed ingredients contain and
+       asks the parent to check the package. A "may contain" line is shown
+       to the parent, never decided for them. Only the product number is
+       sent to the server.
     4. Subscription: Family tab > gear > See plans, or the card under the
        week. Monthly and Yearly plans in one group, with a 7-day free trial
        for eligible Apple accounts. The amount billed is the largest price
@@ -247,6 +252,10 @@ review reads as a broken scanner.
     of every package. About and First tastes say to call 911 at signs of a
     severe reaction. Nothing in the app or on the store page claims a
     product or recipe is guaranteed allergen-free.
+
+    No hidden features
+    The App Store build has no debug menu, no test switch and no remotely
+    enabled feature.
 
     Product data
     Open Food Facts (ODbL), credited on every product sheet.
@@ -304,6 +313,10 @@ review reads as a broken scanner.
   - [ ] Open Food Facts attribution is visible on the product sheet
   - [ ] The three test barcodes in the notes resolve today
   - [ ] The legal pages show your contact and your name, not placeholders
+  - [ ] The Support URL opens a support page, not the terms
+  - [ ] A typed barcode (Scan tab > Enter the code) returns a verdict
+  - [ ] The age-rating questionnaire includes Shared Location and Dating
+        and Relationships, answered No (required by 12 January 2027)
 
 ## 11. Open items
 
@@ -332,6 +345,13 @@ Known to be pending, in the order they unblock each other.
         USDA FoodData Central, CC0).
   - [ ] **Railway region.** Confirm it (section 1 says US East) and name it
         under "Where data is held", in both languages.
+  - [ ] **Support page.** /en/support and /fr/support: how to write to us,
+        how to cancel the subscription, how to delete the account.
+  - [ ] **Wording review.** "already safe", "safe list", "can have these
+        tonight", "every one adapted": replace with facts, with the lawyer.
+  - [ ] **Top rated in the offer.** The ranking is empty until five parents
+        rate a recipe in one age band: drop "The fifteen best" from the offer
+        or reword it until it fills.
   - [ ] **Notice of changes.** The terms promise 30 days' written notice
         before a change that affects a subscription: decide how it reaches
         subscribers.

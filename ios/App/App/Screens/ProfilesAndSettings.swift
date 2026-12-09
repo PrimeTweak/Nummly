@@ -73,7 +73,7 @@ struct ProfileEditor: View {
             .sheet(isPresented: $showBuddies) {
                 BuddyPicker(profile: profile) { profile.buddy = $0 }
             }
-            .navigationTitle(profile.name.isEmpty ? "New child" : profile.name)
+            .navigationTitle(profile.name.isEmpty ? String(localized: "New child") : profile.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -280,7 +280,7 @@ struct SettingsScreen: View {
                     }
                     .lineLimit(1)
                     HStack(spacing: 6) {
-                        Figure(value: t.safeForAll, label: String(localized: "SAFE FOR ALL"), tone: Tone.text)
+                        Figure(value: t.safeForAll, label: String(localized: "READY FOR ALL"), tone: Tone.text)
                         Figure(value: t.needASwap, label: String(localized: "NEED A SWAP"), tone: Tone.swap)
                     }
                 }

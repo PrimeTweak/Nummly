@@ -17,7 +17,7 @@ struct AppleSignInButton: View {
     var body: some View {
         #if NUMMLY_SIDELOAD
         /* A sideloaded build carries no Sign in with Apple entitlement. */
-        Text("Sign in with Apple works in the App Store version.")
+        Text(verbatim: "Sign in with Apple works in the App Store version.")
             .scaledFont(Type.caption)
             .foregroundStyle(Tone.text3)
             .fixedSize(horizontal: false, vertical: true)

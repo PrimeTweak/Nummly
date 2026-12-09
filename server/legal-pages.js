@@ -4,9 +4,12 @@
 
 /* The contact address is configuration, not text: NUMMLY_CONTACT on the
  * server, or the fallback below. */
-const CONTACT = process.env.NUMMLY_CONTACT || "contact@nummly.example";
-const OFFICER_EN = process.env.NUMMLY_PRIVACY_OFFICER || "the founder of Nummly";
-const OFFICER_FR = process.env.NUMMLY_PRIVACY_OFFICER || "le fondateur de Nummly";
+/* Values from the environment are escaped: they land inside HTML. */
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const CONTACT = escapeHtml(process.env.NUMMLY_CONTACT || "contact@nummly.example");
+const OFFICER_EN = escapeHtml(process.env.NUMMLY_PRIVACY_OFFICER || "the founder of Nummly");
+const OFFICER_FR = escapeHtml(process.env.NUMMLY_PRIVACY_OFFICER || "le fondateur de Nummly");
 
 const TEMPLATE = (title, body, lang) => `<!DOCTYPE html>
 <html lang="${lang || "en"}">

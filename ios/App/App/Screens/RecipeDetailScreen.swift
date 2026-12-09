@@ -69,6 +69,7 @@ struct RecipeDetailScreen: View {
                 }
 
                 VStack(alignment: .leading, spacing: 0) {
+                    blockingAlerts
                     ingredientList
                     alerts
                     preparationBlock
@@ -142,11 +143,11 @@ struct RecipeDetailScreen: View {
             .padding(.top, 22)
             .padding(.bottom, 4)
 
-            ForEach(result.ingredients) { item in
+            ForEach(result.ingredients, id: \.listID) { item in
                 IngredientLine(item: item) {
                     if item.status == .swapped { openRule = item }
                 }
-                if item.id != result.ingredients.last?.id {
+                if item.listID != result.ingredients.last?.listID {
                     Divider().overlay(Tone.hairline).padding(.leading, 78)
                 }
             }
@@ -155,10 +156,20 @@ struct RecipeDetailScreen: View {
         }
     }
 
+    /// Cooking opens only on a recipe this child can have, with its steps here.
+    private var canCook: Bool {
+        result.status != .notAdaptable && !(result.steps.isEmpty && recipe.steps.isEmpty)
+    }
+
     /// Start cooking: the page's one button, into cooking mode.
     private var startButton: some View {
-        Button("Start cooking") { cooking = true }
+        Button { cooking = true } label: {
+            Text(result.status == .notAdaptable
+                 ? String(format: String(localized: "Not this one for %@"), firstName)
+                 : String(localized: "Start cooking"))
+        }
         .buttonStyle(PrimaryButton(height: 58))
+        .disabled(!canCook)
         .padding(.horizontal, 20)
         .padding(.bottom, 26)
         .padding(.top, 40)
@@ -177,6 +188,38 @@ struct RecipeDetailScreen: View {
     }
 
     // MARK: - Sections
+
+    /// Why this child cannot have the recipe, first, in the colour of a stop.
+    @ViewBuilder
+    private var blockingAlerts: some View {
+        let list = result.alerts.filter { $0.level == .blocking }
+        if !list.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(String(format: String(localized: "Not this one for %@"), firstName))
+                    .scaledFont(Type.heading, weight: .bold)
+                    .foregroundStyle(Tone.text)
+                ForEach(list) { a in
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: a.level.symbol)
+                            .scaledFont(Type.secondary, weight: .semibold)
+                            .foregroundStyle(a.level.color)
+                            .frame(width: 18)
+                            .padding(.top, 1)
+                        Text(a.message)
+                            .scaledFont(Type.secondary)
+                            .foregroundStyle(Tone.text)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Tone.no.opacity(0.09),
+                        in: RoundedRectangle(cornerRadius: Layout.mediumRadius, style: .continuous))
+            .accessibilityElement(children: .combine)
+            .padding(.top, 22)
+        }
+    }
 
     @ViewBuilder
     private var alerts: some View {
@@ -370,6 +413,8 @@ struct IngredientLine: View {
     var tap: (() -> Void)? = nil
 
     private var swapped: Bool { item.status == .swapped }
+    /// Left out with no replacement, or kept out because no safe swap exists.
+    private var removed: Bool { item.status == .omitted || item.status == .blocked }
     private var opens: Bool { swapped && tap != nil }
 
     var body: some View {
@@ -379,13 +424,15 @@ struct IngredientLine: View {
                 Text(item.displayQuantity)
                     .scaledFont(Type.secondary, weight: .semibold)
                     .monospacedDigit()
-                    .foregroundStyle(Tone.text)
+                    .strikethrough(removed, color: Tone.text3)
+                    .foregroundStyle(removed ? Tone.text3 : Tone.text)
                     .frame(width: 64, alignment: .trailing)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 7) {
                         Text(item.toName ?? item.name)
                             .scaledFont(Type.body, weight: swapped ? .semibold : .regular)
-                            .foregroundStyle(Tone.text)
+                            .strikethrough(removed, color: Tone.text3)
+                            .foregroundStyle(removed ? Tone.text2 : Tone.text)
                             .multilineTextAlignment(.leading)
                         if swapped {
                             Image(systemName: "arrow.left.arrow.right")
@@ -394,6 +441,15 @@ struct IngredientLine: View {
                                 .frame(width: 20, height: 20)
                                 .background(Tone.swap.opacity(0.12), in: Circle())
                         }
+                    }
+                    if item.status == .omitted {
+                        Text("Left out — do not add it")
+                            .scaledFont(Type.caption, weight: .semibold)
+                            .foregroundStyle(Tone.swapInk)
+                    } else if item.status == .blocked {
+                        Text("No safe swap here")
+                            .scaledFont(Type.caption, weight: .semibold)
+                            .foregroundStyle(Tone.no)
                     }
                     if swapped {
                         Text(String(format: String(localized: "instead of %@"), item.name.lowercased()))

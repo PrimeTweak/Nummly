@@ -27,6 +27,7 @@ struct NummlyApp: App {
                  * and the hero follow the calendar. */
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active {
+                        app.keepsakes.reloadIfNeeded()
                         app.refreshPlan()
                         Task { await app.checkAppleCredential() }
                     }

@@ -114,8 +114,11 @@ final class RecipeEngine {
         }
     }
 
-    private func key(_ profile: ChildProfile, _ recipeCount: Int) -> String {
-        "\(profile.ageMonths)|\(profile.allergens.sorted().joined(separator: ","))|\(recipeCount)"
+    /// The profile and every recipe by id and by whether its body is here: two
+    /// lists of the same length never share a result.
+    private func key(_ profile: ChildProfile, _ recipes: [Recipe]) -> String {
+        "\(profile.ageMonths)|\(profile.allergens.sorted().joined(separator: ","))|"
+            + recipes.map { $0.id + ($0.hasBody ? "+" : "-") }.joined(separator: ",")
     }
 
     // MARK: - Public API
@@ -124,7 +127,7 @@ final class RecipeEngine {
     /// profile.
     func adapt(_ recipes: [Recipe], for profile: ChildProfile) throws -> [AdaptedRecipe] {
         guard isReady else { throw EngineError.exception("data not loaded") }
-        let k = key(profile, recipes.count)
+        let k = key(profile, recipes)
         if let existing = cache[k] { return existing }
 
         let encoder = JSONEncoder()
@@ -134,6 +137,7 @@ final class RecipeEngine {
 
         let raw = try call("adaptBatch", [jsonRecipes, jsonProfile])
         let results = try decode([AdaptedRecipe].self, raw, "adaptBatch")
+        if cache.count >= 24 { cache.removeAll() }
         cache[k] = results
         return results
     }

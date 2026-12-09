@@ -1,6 +1,6 @@
 {
-  "build": 248,
-  "date": "2026-12-07",
+  "build": 249,
+  "date": "2026-12-08",
   "carries": [
     "PHOTOS. A run of 104 photos stopped for one prompt: the convention checker found the framing by keyword and matched 'angle' inside 'flatbread tri-ANGLE-s' — the dish's own name — then reported it as a framing with no distance. The framing is the fourth part of every prompt by construction; the checker reads it there, on word boundaries",
     "a prompt outside the convention now sets its own recipe aside, by name, and the rest are photographed; one drifted prompt no longer stops the run",
@@ -227,6 +227,23 @@
     "the child's first name is hidden in the widget on a locked screen and in StandBy, and the Monday notification no longer carries it",
     "docs/APP-STORE.md holds the audit's values: four App Privacy types, the 13+ questionnaire, export compliance, the listing, 6.9-inch screenshots, the new review notes, the two Apple notification addresses and the IPA inspection; the README no longer cites a README-fr.md that does not exist",
     "the workflows arrive in the chat: the TestFlight one reads the signed IPA back before uploading it, and every action is pinned to a commit",
-    "app icons: no characters any more. Miette, Strawberry, Broccoli and Blueberry leave the picker; Classic stays free and ten Premium colourways of the same bitten n take their place — Night, Cream, Sage, Honey, Berry, Ocean, Mono, Sunset, Gold and Retro. Miette's 'pick me' bubble left with her icon. The buddies stay as children's avatars"
+    "app icons: no characters any more. Miette, Strawberry, Broccoli and Blueberry leave the picker; Classic stays free and ten Premium colourways of the same bitten n take their place — Night, Cream, Sage, Honey, Berry, Ocean, Mono, Sunset, Gold and Retro. Miette's 'pick me' bubble left with her icon. The buddies stay as children's avatars",
+    "pre-submission audit, build 248, merged with the build 246 audit: 22 of its 36 findings fixed, 9 partly, 5 open; this build carries lots A1 to A5. Lots B (developer only) and C (together) stay open",
+    "SAFETY. The recipe page listed an ingredient the engine had left out — Dijon mustard for a mustard-free child — with its quantity, like any other. A left-out line is struck through and says 'Left out — do not add it'; a blocked one says 'No safe swap here'. A recipe the child cannot have opens on why, in a stop card, and its button reads 'Not this one for Emma', disabled",
+    "SAFETY. The product sheet put a green 'none present, no trace warning' beside a 'may contain' label, an unread word or an empty list: the line listed every allergen the ingredients did not name, whatever the verdict. It appears on a clean verdict only. 'Can have these tonight' lists only recipes the engine adapted or kept",
+    "SAFETY. The scanner's Everyone button flipped the family mode without recomputing: the recipes stayed adapted for the previous child. Every switch goes through toggleFamilyMode, and familyMode is private(set)",
+    "SAFETY. The first week was drawn and frozen at launch, before the onboarding, for the default nine-month profile with no allergen. No week is drawn without a child; the first child draws it",
+    "SAFETY. When chicken replaced salmon in a recipe that cooked nothing ('Flake cooked salmon into the bowl'), no step gave the core temperature and the cooking mode showed no alert. The first step naming the replacement carries it, 'flake' becomes 'shred', and the cooking mode shows the engine's notes on the steps they concern. A test holds all 18 recipes",
+    "the onboarding demo could show another recipe's verdict: the engine cache was keyed on the number of recipes, and every single-recipe preview counted one. The key names the recipes; the preview is never cached",
+    "the 28 free bodies shipped in the app never decoded — the file holds the body alone, the decoder wanted a card — so a first launch without a connection had no recipe. They decode as RecipeBody, and check-decoding reads every bundled body",
+    "a subscriber relaunching offline was free until Settings or an offer opened: StoreKit's verified purchase is read at launch. A renewal, a refund or an approved Ask to Buy arriving later syncs; a subscriber missing a body gets it fetched instead of the offer",
+    "the purchase screen showed 'Subscriptions aren’t available right now' while StoreKit was still answering. It shows a spinner until the App Store answers, then the plans or the message with Try again. The trial named is the plan's own",
+    "SCANNER. A code can be typed (Enter the code), in every camera state; a restricted camera has its own text; a camera that cannot start says so. Only the product number leaves the phone: BarcodePayload mirrors engine/barcode.js, 26 inputs compared",
+    "portrait only; NSPhotoLibraryAddUsageDescription for Save Image on the shared poster; the committed Info.plist follows project.yml; the poster's 'every recipe adapted' line only when it is true, and its file goes when the sheet closes",
+    "SERVER. An 'active' subscription ends with its period plus three days; recipe ids live in maps with no prototype, so '__proto__' is not a recipe; accounts.json and ratings.json are never overwritten after a failed read, ratings are written then renamed, and the server refuses to start on an unreadable file; every API call is rate-limited; HEAD answers like GET; values from the environment are escaped in the legal pages",
+    "ratings and Top rated send the first month of the child's stage, never the exact age",
+    "Delete account with an ended session asks for Sign in with Apple again instead of blaming the connection; keepsakes a locked phone could not read are never written over and are read again on return; a refused notification permission says where to turn it on",
+    "the test-build texts are written verbatim and leave the shipped string tables; NUMMLY_SERVER moves the server in a debug or test build only; the buddy button says See plans, not a trial; rows say when they are locked and cooked can be marked with VoiceOver",
+    "docs/APP-STORE.md: support URL, review notes (typed code, left-out ingredients, no hidden features), the 12 January 2027 age-rating deadline, and the open items this audit adds"
   ]
 }

@@ -192,6 +192,11 @@ struct Recipe: Codable, Hashable, Identifiable, Sendable {
         Recipe(card: self, ingredients: body.ingredients, steps: body.steps)
     }
 
+    /// The card, with a body shipped in the app merged in.
+    func with(body: RecipeBody) -> Recipe {
+        Recipe(card: self, ingredients: body.ingredients, steps: body.steps)
+    }
+
     init(card: Recipe, ingredients: [RecipeIngredient], steps: [String]) {
         id = card.id; name = card.name; category = card.category; servings = card.servings
         minAgeMonths = card.minAgeMonths; timeMinutes = card.timeMinutes
@@ -207,6 +212,13 @@ struct Recipe: Codable, Hashable, Identifiable, Sendable {
         if let p = servings, !p.isEmpty { parts.append(p) }
         return parts.joined(separator: " · ")
     }
+}
+
+/// A body as dist/recipes holds it and the app bundles it: no card fields.
+struct RecipeBody: Decodable, Sendable {
+    let id: String
+    let ingredients: [RecipeIngredient]
+    let steps: [String]
 }
 
 // MARK: - Adaptation result

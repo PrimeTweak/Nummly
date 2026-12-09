@@ -36,6 +36,7 @@ struct CookingMode: View {
                     stepLabel
                     stage
                     stepText
+                    stepNotes
                     stepIngredients
                 }
                 .padding(.horizontal, Layout.gutter)
@@ -117,7 +118,7 @@ struct CookingMode: View {
         ZStack {
             LinearGradient(colors: [Tone.brand.opacity(0.05), Tone.brand.opacity(0.13)],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
-            if StepVerbs.family(for: steps[step]) != nil {
+            if steps.indices.contains(step), StepVerbs.family(for: steps[step]) != nil {
                 StepVerbView(step: steps[step])
                     .id(step)
                     .transition(.opacity)
@@ -140,6 +141,43 @@ struct CookingMode: View {
             .padding(.top, 18)
             .contentTransition(.opacity)
             .id(step)
+    }
+
+    /// The engine's safety and caution notes: all of them on the first step,
+    /// then each on the steps that use the ingredient it names.
+    private var stepAlerts: [Alert] {
+        let notes = result.alerts.filter { $0.level == .safety || $0.level == .caution }
+        guard step > 0 else { return notes }
+        let names = ingredientsInStep.map { ($0.toName ?? $0.name).lowercased() }
+        return notes.filter { a in names.contains { a.message.lowercased().contains($0) } }
+    }
+
+    @ViewBuilder
+    private var stepNotes: some View {
+        let notes = stepAlerts
+        if !notes.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(notes) { a in
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: a.level.symbol)
+                            .scaledFont(Type.secondary, weight: .semibold)
+                            .foregroundStyle(a.level.color)
+                            .frame(width: 18)
+                            .padding(.top, 1)
+                        Text(a.message)
+                            .scaledFont(Type.secondary)
+                            .foregroundStyle(Tone.text)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(a.level.color.opacity(0.08),
+                                in: RoundedRectangle(cornerRadius: Layout.mediumRadius, style: .continuous))
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .padding(.top, 16)
+        }
     }
 
     /// The ingredients this step names, with their quantities; a swap in

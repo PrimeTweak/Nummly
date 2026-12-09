@@ -45,7 +45,7 @@
       .sort(function (a, b) { return b.name.length - a.name.length; });
     if (!changed.length) return steps;
 
-    return steps.map(function (step) {
+    var rewritten = steps.map(function (step) {
       var text = typeof step === "string" ? step : step.text;
       if (!text) return step;
 
@@ -63,6 +63,41 @@
       });
 
       return typeof step === "string" ? text : Object.assign({}, step, { text: text });
+    });
+    return ensureDoneness(rewritten, ingredients, catalogue);
+  }
+
+  /* A replacement safe only at a core temperature states it in a step even
+   * when the original gave no cue: the first step naming it carries the cue,
+   * and "flake" becomes "shred" wherever it is named. */
+  function ensureDoneness(steps, ingredients, catalogue) {
+    var needs = ingredients.filter(function (i) {
+      if (i.status !== "swapped" || !i.toName || !catalogue) return false;
+      var def = catalogue[i.to], original = catalogue[i.id];
+      return !!(def && def.doneness) && !(original && original.doneness);
+    });
+    if (!needs.length) return steps;
+    var texts = steps.map(function (s) { return typeof s === "string" ? s : (s && s.text) || ""; });
+    needs.forEach(function (i) {
+      var done = catalogue[i.to].doneness;
+      var name = plainName(i.toName).toLowerCase();
+      var named = new RegExp("\\b" + escapeRegExp(name) + "s?\\b", "i");
+      texts = texts.map(function (t) {
+        if (!named.test(t)) return t;
+        return t.replace(/\b([Ff])lake(d?)\b/g, function (w, f, d) {
+          return (f === "F" ? "S" : "s") + "hred" + (d ? "ded" : "");
+        });
+      });
+      var stated = texts.some(function (t) { return t.indexOf(done) !== -1; });
+      for (var k = 0; k < texts.length && !stated; k++) {
+        if (!named.test(texts[k])) continue;
+        var body = texts[k].replace(/\s+$/, "");
+        texts[k] = body + (/[.!?]$/.test(body) ? " " : ". ") + "The " + name + " is cooked when it " + done + ".";
+        stated = true;
+      }
+    });
+    return steps.map(function (s, k) {
+      return typeof s === "string" ? texts[k] : Object.assign({}, s, { text: texts[k] });
     });
   }
 

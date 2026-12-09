@@ -17,6 +17,8 @@ struct SettingsSheet: View {
     @State private var buddyFor: ChildProfile?
     @State private var showIcons = false
     @State private var reminderOn = WeeklyReminder.enabled
+    /// The system refused the reminder: say where it is turned back on.
+    @State private var notificationsOff = false
     @State private var syncing = false
     @State private var height: CGFloat = 0
 
@@ -162,6 +164,7 @@ struct SettingsSheet: View {
                         Task {
                             if on {
                                 reminderOn = await WeeklyReminder.enable()
+                                notificationsOff = !reminderOn
                             } else {
                                 WeeklyReminder.disable()
                                 reminderOn = false
@@ -170,6 +173,23 @@ struct SettingsSheet: View {
                     }))
                 .labelsHidden()
                 .tint(Tone.brand)
+            }
+        } note: {
+            if notificationsOff {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Notifications are off for Nummly in the iPhone’s Settings.")
+                        .scaledFont(Type.note)
+                        .foregroundStyle(Tone.text2)
+                    Button {
+                        if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
+                    } label: {
+                        Text("Open Settings")
+                            .scaledFont(Type.note, weight: .semibold)
+                            .foregroundStyle(Tone.brand)
+                            .tapArea(18, .vertical)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
     }
@@ -238,7 +258,7 @@ struct SettingsSheet: View {
     private var testBuildSection: some View {
         group("Test build") {
             IconRow(symbol: "hammer.fill", tint: Tone.inkFill, title: "Premium",
-                    detail: String(localized: "Sideloaded builds only")) {
+                    detail: "Sideloaded builds only") {
                 Toggle("Premium", isOn: Binding(get: { app.testPass }, set: { app.setTestPass($0) }))
                     .labelsHidden()
                     .tint(Tone.brand)

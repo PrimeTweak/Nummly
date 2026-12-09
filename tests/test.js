@@ -220,8 +220,11 @@ test("steps: chicken replacing seafood is cooked to a core temperature, never to
       if (!r.ingredients.some((i) => i.status === "swapped" && i.to === "chicken")) continue;
       checked++;
       r.steps.forEach((s) => assert(!fishCue.test(s), recipe.id + ": " + s));
-      if (recipe.steps.some((s) => /flakes easily|opaque|no pink remains/i.test(s)))
-        assert(r.steps.some((s) => s.indexOf("74 °C (165 °F)") !== -1), recipe.id + " lost its doneness cue");
+      /* Every recipe, not only those that had a fish cue: the cooking mode
+       * shows the steps, and the core temperature must be among them. */
+      assert(r.steps.some((s) => s.indexOf("74 °C (165 °F)") !== -1), recipe.id + " gives no core temperature in a step");
+      r.steps.filter((s) => /chicken/i.test(s)).forEach((s) =>
+        assert(!/\bflaked?\b/i.test(s), recipe.id + " still flakes the chicken: " + s));
       assert(r.alerts.some((a) => a.level === "caution" && a.message.indexOf("74 °C") !== -1),
         recipe.id + " carries no cooking note");
     }
@@ -2381,6 +2384,131 @@ test("weeks: the app fetches every day a locked week shows, never one less", () 
   assert(!/Array\(0\.\.<3\)/.test(screen), "the display still hard-codes three days");
 });
 
+/* ---------- what the app shows a parent about safety ---------- */
+
+const swiftSource = (f) => fs.readFileSync(path.join(__dirname, "..", "ios", "App", "App", f), "utf8");
+
+test("recipe page: a left-out or blocked ingredient is marked, and a blocked recipe does not open cooking", () => {
+  const page = swiftSource("Screens/RecipeDetailScreen.swift");
+  assert(/item\.status == \.omitted \|\| item\.status == \.blocked/.test(page), "removed ingredients are not told apart");
+  assert(page.includes(".strikethrough(removed"), "a removed ingredient is not struck through");
+  assert(page.includes("blockingAlerts"), "the blocking alert is not shown");
+  assert(page.includes(".disabled(!canCook)"), "Start cooking opens on a recipe the child cannot have");
+  assert(/result\.status != \.notAdaptable/.test(page), "canCook ignores the verdict");
+  /* The engine side: what the page has to mark exists today. */
+  const corpus = readRoot("dist/catalogue.json").map((c) =>
+    Object.assign({}, c, readRoot("dist/recipes/" + c.id + ".json")));
+  const meatballs = Engine.adaptRecipe(corpus.find((c) => c.id === "turkey-and-apple-meatballs"),
+    { allergens: ["mustard"], ageMonths: 24 }, data);
+  assert(meatballs.ingredients.some((i) => i.status === "omitted"), "the mustard is no longer left out");
+});
+
+test("cooking mode: a step out of range draws nothing, and the safety notes are shown", () => {
+  const mode = swiftSource("Screens/CookingMode.swift");
+  assert(mode.includes("steps.indices.contains(step), StepVerbs.family"), "the stage reads steps[step] unguarded");
+  assert(mode.includes("stepNotes") && /level == \.safety \|\| \$0\.level == \.caution/.test(mode),
+    "the cooking mode does not show the engine's notes");
+});
+
+test("scanner: the all-clear line appears only on a clean verdict", () => {
+  const scanner = swiftSource("Screens/ScannerScreen.swift");
+  assert(scanner.includes("guard verdict.status == .safe else { return [] }"),
+    "the detail sheet can say 'none present' beside a warning or an unread label");
+  assert(/\.filter \{ \$0\.result\.status == \.asIs \|\| \$0\.result\.status == \.adapted \}/.test(scanner),
+    "'can have these tonight' lists recipes without checking them");
+});
+
+test("family: every switch to Everyone recomputes the recipes", () => {
+  const state = swiftSource("Core/AppState.swift");
+  assert(state.includes("private(set) var familyMode"), "familyMode can be set without a recompute");
+  const dir = path.join(__dirname, "..", "ios", "App", "App");
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith(".swift") ? [path.join(d, e.name)] : []);
+  walk(dir).filter((f) => !f.endsWith("AppState.swift")).forEach((f) =>
+    assert(!/app\.familyMode\.toggle\(\)|app\.familyMode = /.test(fs.readFileSync(f, "utf8")), path.basename(f) + " sets app.familyMode directly"));
+});
+
+test("week: nothing is drawn or frozen before a child exists", () => {
+  const state = swiftSource("Core/AppState.swift");
+  assert(state.includes("guard !profiles.isEmpty else { plan = .empty; return }"), "refreshPlan draws for the default profile");
+  assert(/let first = profiles\.isEmpty[\s\S]*if first \{[\s\S]*refreshPlan\(\)/.test(state), "the first child does not draw the week");
+});
+
+test("engine cache: one recipe's preview never answers for another", () => {
+  const bridge = swiftSource("Core/RecipeEngine.swift");
+  const state = swiftSource("Core/AppState.swift");
+  assert(!/recipeCount/.test(bridge), "the cache is still keyed on the number of recipes");
+  assert(bridge.includes("$0.id + ($0.hasBody"), "the cache key does not name the recipes");
+  assert(state.includes("try? engine.adapt(recipe, for: profile)"), "the preview goes through the batch cache");
+});
+
+test("bundle: every body shipped in the app is read as a body, not as a card", () => {
+  const repo = swiftSource("Core/Repository.swift");
+  assert(repo.includes("decode(RecipeBody.self, from: d)"), "a bundled body is decoded as a full Recipe, which needs card fields");
+  readRoot("dist/manifest.json").free.forEach((id) => {
+    const body = readRoot("dist/recipes/" + id + ".json");
+    assert.deepStrictEqual(Object.keys(body).sort(), ["id", "ingredients", "steps"], id + " changed shape");
+  });
+});
+
+test("subscription: access is read at launch, and the purchase screen tells loading from failing", () => {
+  const state = swiftSource("Core/AppState.swift");
+  const offer = swiftSource("Screens/Offer.swift");
+  const sub = swiftSource("Services/Subscription.swift");
+  assert(/loadLocalCorpus\(\)[\s\S]{0,200}await subscription\.refreshEntitlements\(\)[\s\S]{0,400}await sync\(\)/.test(state),
+    "StoreKit's verified purchase is not read before the first sync");
+  assert(state.includes("subscription.onUpdate = "), "a renewal arriving later does not reach the server");
+  assert(sub.includes("await self?.onUpdate?()"), "the transaction listener calls nothing after an update");
+  assert(offer.includes("app.subscription.isLoading || !app.subscription.hasAnswered"), "an empty list during loading reads as unavailable");
+  assert(offer.includes("Try again"), "the unavailable state has no retry");
+});
+
+test("scanner: a code can be typed, and only its product number leaves the phone", () => {
+  const scanner = swiftSource("Screens/ScannerScreen.swift");
+  assert(scanner.includes("guard let number = BarcodePayload.digits(code)"), "the raw payload is sent to the server");
+  assert(scanner.includes(".keyboardType(.numberPad)") && scanner.includes("enterCodeButton"), "no way to type a code");
+  assert(/case \.restricted: restricted/.test(scanner), "a restricted camera reads as a refusal");
+  /* The Swift reader mirrors engine/barcode.js: the same three branches. */
+  ["/01/[0-9]{14}", "^01[0-9]{14}", "(6...14)"].forEach((s) => assert(scanner.includes(s), "BarcodePayload lost " + s));
+});
+
+test("ratings: the exact age never leaves the phone, only the first month of its band", () => {
+  const state = swiftSource("Core/AppState.swift");
+  assert(!/ageMonths: activeProfile\.ageMonths/.test(state), "a call still sends the child's exact age");
+  assert(state.includes("AgeStage.of(activeProfile.ageMonths).min"), "the band is not computed on the phone");
+  /* The first month of every stage is a band start on the server. */
+  [6, 9, 12, 24, 48].forEach((m) => assert.equal(Ratings.ageBand(m), m));
+});
+
+test("app: portrait only, and saving the week's image is declared", () => {
+  const yml = fs.readFileSync(path.join(__dirname, "..", "ios", "project.yml"), "utf8");
+  assert(!/UIInterfaceOrientationLandscape/.test(yml), "landscape is enabled with no screen laid out for it");
+  assert(/NSPhotoLibraryAddUsageDescription:/.test(yml), "Save Image has no purpose string");
+  ["en", "fr"].forEach((l) => assert(/NSPhotoLibraryAddUsageDescription/.test(
+    swiftSource("Localization/" + l + ".lproj/InfoPlist.strings")), l + " has no photo purpose string"));
+});
+
+test("release: test-build texts and the server override stay out of the App Store build", () => {
+  ["en", "fr"].forEach((l) => {
+    const strings = swiftSource("Localization/" + l + ".lproj/Localizable.strings");
+    ["Turn on Premium", "This test build", "Sideloaded builds only", "Subscriptions aren’t available here.",
+     "Sign in with Apple works in the App Store version."].forEach((s) =>
+      assert(!strings.includes(s), l + " ships the test-build text \"" + s + "\""));
+  });
+  const repo = swiftSource("Core/Repository.swift");
+  assert(/#if DEBUG \|\| NUMMLY_SIDELOAD\s+if let s = ProcessInfo\.processInfo\.environment\["NUMMLY_SERVER"\]/.test(repo),
+    "the server address can be moved in an App Store build");
+});
+
+test("account and keepsakes: an ended session can still delete, and a locked file is never written over", () => {
+  const state = swiftSource("Core/AppState.swift");
+  assert(/catch RepositoryError\.network\(401\) \{[\s\S]{0,200}Sign in with Apple again, then delete the account/.test(state),
+    "an ended session makes Delete account fail with a connection message");
+  const keep = swiftSource("Services/Keepsakes.swift");
+  assert(keep.includes("guard !unreadable.contains(url)"), "a keepsake file read as empty can be overwritten");
+  assert(swiftSource("Screens/NummlyApp.swift").includes("app.keepsakes.reloadIfNeeded()"), "unreadable keepsakes are never read again");
+});
+
 test("weeks: without a subscription the week draws from the free recipes, always", () => {
   /* The free window lasted fourteen days; past it the sequence drew from
    * the whole pool and the server refused the paid bodies — padlocks in a
@@ -2603,6 +2731,72 @@ test("server: in production it refuses to start with sign-in by e-mail alone", (
     [path.join(__dirname, "..", "server", "server.js")], { env: env, encoding: "utf8", timeout: 10000 });
   assert.equal(r.status, 1, "the server started with ALLOW_INSECURE_LOGIN in production");
   assert(/ALLOW_INSECURE_LOGIN/.test(r.stderr), "the refusal does not name ALLOW_INSECURE_LOGIN");
+});
+
+test("server: an unreadable data file stops the start, and a request never overwrites it", async () => {
+  for (const name of ["accounts.json", "ratings.json"]) {
+    const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "nummly-corrupt-"));
+    fs.writeFileSync(path.join(dir, name), "{ half a file");
+    const env = Object.assign({}, process.env, { NODE_ENV: "production", PORT: "0", DATA_DIR: dir });
+    const r = require("child_process").spawnSync(process.execPath,
+      [path.join(__dirname, "..", "server", "server.js")], { env: env, encoding: "utf8", timeout: 10000 });
+    assert.equal(r.status, 1, "the server started on an unreadable " + name);
+    assert.equal(fs.readFileSync(path.join(dir, name), "utf8"), "{ half a file", name + " was overwritten");
+  }
+  const t = await testServer(null, { allowInsecureLogin: true });
+  fs.writeFileSync(path.join(t.dir, "accounts.json"), "{ half a file");
+  const r = await t.call("POST", "/api/login", JSON.stringify({ email: "a@b.co" }), { "content-type": "application/json" });
+  assert.equal(r.status, 500, "a sign-in went through on an unreadable accounts file");
+  assert.equal(fs.readFileSync(path.join(t.dir, "accounts.json"), "utf8"), "{ half a file", "the accounts file was replaced");
+  t.close();
+});
+
+test("server: an active subscription ends with its period, whatever notice was missed", () => {
+  const S = require("../server/server.js");
+  const ago = (days) => new Date(Date.now() - days * 864e5).toISOString();
+  assert.equal(S.subscriptionActive({ appleSubscription: { status: "active", periodEnd: ago(-20) } }), true);
+  assert.equal(S.subscriptionActive({ appleSubscription: { status: "active", periodEnd: ago(1) } }), true, "the grace days were lost");
+  assert.equal(S.subscriptionActive({ appleSubscription: { status: "active", periodEnd: ago(10) } }), false,
+    "an active state outlived its period by ten days");
+});
+
+test("server: no recipe id reaches Object.prototype", async () => {
+  const t = await testServer(null, { allowInsecureLogin: true });
+  const login = await t.call("POST", "/api/login", JSON.stringify({ email: "proto@b.co" }));
+  const auth = { authorization: "Bearer " + login.json.token };
+  for (const id of ["__proto__", "constructor", "toString", "hasOwnProperty"]) {
+    const r = await t.call("POST", "/api/rating", JSON.stringify({ recipe: id, rating: 5 }), auth);
+    assert.equal(r.status, 400, id + " was accepted as a recipe");
+    const g = await t.call("GET", "/api/recipes?ids=" + id);
+    assert.equal(g.status, 404, id + " was found in the catalogue");
+  }
+  assert.equal(Object.keys(Object.prototype).length, 0, "Object.prototype gained a key");
+  const free = read("../dist/catalogue.json").find((c) => c.free).id;
+  const mine = await t.call("GET", "/api/ratings?ids=" + free + ",__proto__", null, auth);
+  assert.deepStrictEqual(Object.keys(mine.json), [free], "a non-recipe id came back with a rating");
+  assert.equal(Ratings.rate("__proto__", "v", 5).ok, false, "the ratings module took __proto__");
+  t.close();
+});
+
+test("server: every API call is counted, and HEAD answers like GET", async () => {
+  const t = await testServer();
+  let last = null;
+  for (let i = 0; i <= t.S._WRITES_PER_MINUTE; i++) last = await t.call("POST", "/api/logout");
+  assert.equal(last.status, 429, "an address can post without limit");
+  for (const route of ["/en/privacy", "/fr/terms", "/privacy"]) {
+    const h = await t.call("HEAD", route);
+    assert.equal(h.status, 200, "HEAD " + route + " answered " + h.status);
+  }
+  t.close();
+});
+
+test("legal pages: a value from the environment is escaped", () => {
+  const env = Object.assign({}, process.env, { NUMMLY_CONTACT: "a@b.co<script>x</script>", NUMMLY_PRIVACY_OFFICER: "Jane \"J\" Doe" });
+  const out = require("child_process").spawnSync(process.execPath, ["-e",
+    "const L=require(" + JSON.stringify(path.join(__dirname, "..", "server", "legal-pages.js")) + ");process.stdout.write(L.PRIVACY_EN)"],
+    { env: env, encoding: "utf8" }).stdout;
+  assert(!out.includes("<script>"), "the contact was written into the page as HTML");
+  assert(out.includes("&lt;script&gt;") && out.includes("&quot;J&quot;"), "the values were not escaped");
 });
 
 test("server: every answer carries the transport and framing headers, the legal pages included", async () => {

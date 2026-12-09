@@ -27,7 +27,7 @@
 "Scan a product" = "Scanner un produit";
 "Allow camera access" = "Autoriser la caméra";
 "Camera access denied" = "Caméra refusée";
-"The scanner needs the camera to read barcodes. You can allow it in Settings." = "Le scanner a besoin de la caméra pour lire les codes-barres. Vous pouvez l’autoriser dans Réglages.";
+"The scanner needs the camera to read barcodes. You can allow it in Settings, or type the code." = "Le scanner a besoin de la caméra pour lire les codes-barres. Vous pouvez l’autoriser dans Réglages, ou saisir le code.";
 "Open Settings" = "Ouvrir Réglages";
 "Reading the label…" = "Lecture de l’étiquette…";
 "Your children" = "Vos enfants";
@@ -52,7 +52,6 @@
 "Privacy" = "Confidentialité";
 "Terms" = "Conditions";
 "Your subscription is active" = "Votre abonnement est actif";
-"Subscriptions aren’t available here." = "Les abonnements ne sont pas disponibles ici.";
 "Subscription restored." = "Abonnement restauré.";
 "No active subscription on this Apple account." = "Aucun abonnement actif sur ce compte Apple.";
 "Restore failed. Try again in a moment." = "La restauration a échoué. Réessayez dans un moment.";
@@ -276,7 +275,7 @@
 "One week that works for everyone: the youngest age, every allergen combined." = "Une semaine qui convient à tous : l'âge du plus jeune, tous les allergènes réunis.";
 "%lld MONTHS" = "%lld MOIS";
 "NO " = "SANS ";
-"SAFE FOR ALL" = "POUR TOUS";
+"READY FOR ALL" = "POUR TOUS";
 "NEED A SWAP" = "AVEC ÉCHANGE";
 "%lld of %lld" = "%lld sur %lld";
 "Remove this child" = "Retirer cet enfant";
@@ -336,7 +335,6 @@
 "Age: %lld months, %@" = "Âge : %lld mois, %@";
 "The engine could not adapt the recipes: %@" = "Le moteur n’a pas pu adapter les recettes : %@";
 "Not in any open database yet." = "Dans aucune base ouverte pour l’instant.";
-"Sign in with Apple works in the App Store version." = "Se connecter avec Apple fonctionne dans la version App Store.";
 "Sign in with Apple didn’t go through. Try again in a moment." = "La connexion avec Apple n’a pas abouti. Réessayez dans un instant.";
 "The account couldn’t be deleted. Check your connection and try again." = "Le compte n’a pas pu être supprimé. Vérifiez votre connexion et réessayez.";
 "Account" = "Compte";
@@ -346,13 +344,10 @@
 "Count your ratings" = "Faites compter vos notes";
 "Delete your account?" = "Supprimer votre compte ?";
 "Your ratings leave the shared ranking. Profiles and saved recipes stay on this phone." = "Vos notes quittent le classement partagé. Les profils et les recettes enregistrées restent sur ce téléphone.";
-"Test build" = "Version de test";
 "Kept on this phone. Sign in with Apple and it joins the shared ranking." = "Gardée sur ce téléphone. Connectez-vous avec Apple et elle rejoint le classement partagé.";
 "Add this product" = "Ajouter ce produit";
 "Point at a barcode: Nummly reads the ingredient list and runs it through the same engine as your recipes. Only the barcode number leaves the phone, to find the product." = "Visez un code-barres : Nummly lit la liste d’ingrédients et la passe par le même moteur que vos recettes. Seul le numéro du code-barres quitte le téléphone, pour trouver le produit.";
 "The timer is done." = "Le minuteur est terminé.";
-"This test build can open them on this phone, without a purchase." = "Cette version de test peut les ouvrir sur ce téléphone, sans achat.";
-"Turn on Premium" = "Activer Premium";
 "Hi, I’m Miette! Tap one — I’ll fix the recipe on the spot." = "Salut, moi c’est Miette ! Touchez-en un — j’adapte la recette tout de suite.";
 "Who are we cooking for?" = "Pour qui cuisine-t-on ?";
 "Stays on this phone" = "Reste sur ce téléphone";
@@ -384,8 +379,6 @@
 "Hi %@! I’ll be on your recipes." = "Salut %@ ! Je serai sur tes recettes.";
 "Try them all on. Premium keeps the one you pick." = "Essayez-les tous. Premium garde celui que vous choisissez.";
 "the initial" = "l’initiale";
-"Keep %@ · %lld days free" = "Garder %@ · %lld jours gratuits";
-"Keep %@ · Subscribe" = "Garder %@ · S’abonner";
 "Keep %@" = "Garder %@";
 "%@, with Premium" = "%@, avec Premium";
 "Give %@ a buddy" = "Un compagnon pour %@";
@@ -401,7 +394,6 @@
 "Last check: %@" = "Dernière vérification : %@";
 "Help" = "Aide";
 "Premium" = "Premium";
-"Sideloaded builds only" = "Versions installées hors App Store seulement";
 "A new week\nevery Monday" = "Une nouvelle semaine\nchaque lundi";
 "A buddy for each child" = "Un compagnon pour chaque enfant";
 "See plans" = "Voir les forfaits";
@@ -537,3 +529,16 @@
 "%1$@/%2$@ after %3$lld days free" = "%1$@/%2$@ après %3$lld jours gratuits";
 "Deleting the account does not cancel the subscription: Apple bills it until you cancel it." = "Supprimer le compte n’annule pas l’abonnement : Apple le facture jusqu’à ce que vous l’annuliez.";
 "Write to us" = "Nous écrire";
+"Left out — do not add it" = "Retiré — ne pas l’ajouter";
+"Loading the plans" = "Chargement des forfaits";
+"Try again" = "Réessayer";
+"Enter the code" = "Saisir le code";
+"Barcode number" = "Numéro du code-barres";
+"Look up" = "Chercher";
+"The number printed under the barcode, 8 to 14 digits." = "Le numéro imprimé sous le code-barres, de 8 à 14 chiffres.";
+"Camera unavailable" = "Caméra non disponible";
+"The camera is restricted on this iPhone, by Screen Time or a profile. You can type the code printed under the barcode." = "La caméra est restreinte sur cet iPhone, par Temps d’écran ou un profil. Vous pouvez saisir le numéro imprimé sous le code-barres.";
+"Your session has ended. Sign in with Apple again, then delete the account." = "Votre session a pris fin. Reconnectez-vous avec Apple, puis supprimez le compte.";
+"Locked, with Premium" = "Verrouillée, avec Premium";
+"Keep %@ · See plans" = "Garder %@ · Voir les forfaits";
+"Notifications are off for Nummly in the iPhone’s Settings." = "Les notifications de Nummly sont désactivées dans les Réglages de l’iPhone.";

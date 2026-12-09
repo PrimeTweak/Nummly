@@ -72,7 +72,17 @@ const CASES = [
   { struct: "Recipe", sample: corpus[0], label: "recipe" },
   { struct: "Recipe", sample: catalogueCard(), label: "catalogue card", defaulted: ["ingredients", "steps"] },
   { struct: "RecipeIngredient", sample: corpus[0].ingredients[0], label: "recipe ingredient" }
-].concat(sourceShapes());
+].concat(sourceShapes()).concat(bundledBodies());
+
+/* Every body the app bundles, exactly as tools/bundle-resources.sh copies it:
+ * the body alone, which the app reads as RecipeBody. */
+function bundledBodies() {
+  let ids = [];
+  try { ids = read("dist/manifest.json").free; } catch (e) { return []; }
+  return ids.map(function (id) {
+    return { struct: "RecipeBody", sample: read("dist/recipes/" + id + ".json"), label: "bundled body " + id };
+  });
+}
 
 const problems = [];
 CASES.forEach(function (c) {

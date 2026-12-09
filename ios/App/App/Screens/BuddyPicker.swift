@@ -148,10 +148,7 @@ struct BuddyPicker: View {
     private var cta: String {
         let name = choice?.name ?? String(localized: "the initial")
         if locked {
-            if let days = app.subscription.trialDays {
-                return String(format: String(localized: "Keep %@ · %lld days free"), name, days)
-            }
-            return String(format: String(localized: "Keep %@ · Subscribe"), name)
+            return String(format: String(localized: "Keep %@ · See plans"), name)
         }
         if choice == profile.buddy { return String(localized: "Done") }
         return String(format: String(localized: "Keep %@"), name)
