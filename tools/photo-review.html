@@ -126,6 +126,7 @@ kbd { font: 600 10px/1 -apple-system, system-ui, sans-serif; padding: 3px 5px; b
     <div class="seg" id="tabs">
       <button data-tab="waiting">Waiting <span></span></button>
       <button data-tab="confirm">To confirm <span></span></button>
+      <button data-tab="trial">Trial <span></span></button>
       <button data-tab="redo">Redo <span></span></button>
       <button data-tab="all">All <span></span></button>
     </div>
@@ -166,6 +167,7 @@ function rows() {
   let list = data.items;
   if (tab === "waiting") list = list.filter((i) => i.waiting);
   if (tab === "confirm") list = list.filter((i) => i.unconfirmed && !i.waiting);
+  if (tab === "trial") list = list.filter((i) => i.trial);
   if (tab === "redo") list = list.filter((i) => i.redo || (i.older && !i.waiting));
   if (query) list = list.filter((i) => i.name.toLowerCase().includes(query));
   return list.slice().sort((a, b) => {
@@ -187,6 +189,7 @@ function renderTabs() {
   const counts = {
     waiting: data.items.filter((i) => i.waiting).length,
     confirm: data.items.filter((i) => i.unconfirmed && !i.waiting).length,
+    trial: data.items.filter((i) => i.trial).length,
     redo: data.items.filter((i) => i.redo || (i.older && !i.waiting)).length,
     all: data.items.length
   };
@@ -201,7 +204,8 @@ function renderList() {
   if (!list.length) {
     $("list").innerHTML = '<li class="empty-list">' + (tab === "waiting"
       ? "No new photo waiting.<br>PHOTOS-REDO.command makes them."
-      : tab === "confirm" ? "Every photo in the app has been seen by you." : "Nothing here.") + "</li>";
+      : tab === "confirm" ? "Every photo in the app has been seen by you."
+      : tab === "trial" ? "No trial yet.<br>PHOTOS-TRIAL.command makes one, one model at a time." : "Nothing here.") + "</li>";
     return;
   }
   $("list").innerHTML = list.map((i) => {
@@ -275,7 +279,9 @@ function renderMain() {
       : '<button class="btn" data-act="redo"><kbd>R</kbd> Redo</button>') + "<span></span></div>";
   }
 
-  html += '<section class="hist"><div class="hl">Every generation of this photo</div><div class="cards">' +
+  html += '<section class="hist"><div class="hl">' + (tab === "trial"
+    ? "Every generation, newest first: the trial photos carry their model's name"
+    : "Every generation of this photo") + '</div><div class="cards">' +
     i.history.map((r) => {
       const back = ["replaced", "rejected", "superseded"].includes(r.status);
       return '<div class="hc"><img loading="lazy" alt="" src="' + r.url + '"><div class="c">' +
@@ -283,7 +289,8 @@ function renderMain() {
         '<div class="row2"><span class="pill ' + r.status + '">' + STATUS[r.status] + "</span>" +
         (back ? '<button class="mini" data-act="restore" data-gen="' + r.generation + '"' + (r.current ? "" : ' disabled title="Made for other ingredients"') + ">Put back</button>" : "") +
         "</div>" +
-        '<div class="why">' + esc([r.label, date(r.at)].filter(Boolean).join(" · ")) + "</div>" +
+        '<div class="why"><b>' + esc(r.model || r.label) + "</b>" + esc([r.reason === "trial" ? "trial" : "", date(r.at)]
+          .filter(Boolean).map((x) => " · " + x).join("")) + "</div>" +
         (r.errors ? '<div class="why">' + esc(r.errors[0]) + "</div>" : "") +
         "</div></div>";
     }).join("") + "</div></section>";

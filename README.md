@@ -46,7 +46,9 @@ Debug uses `MARKETING_VERSION` in `ios/project.yml`. The build number is the com
 
     PHOTOS.command           makes the missing photos; they wait for the review page
     PHOTOS-REDO.command      remakes the photos marked Redo, and those made with another model
+    PHOTOS-TRIAL.command     ten recipes with the selected model, to compare models (tab Trial)
     PHOTOS-REVIEW.command    each new photo beside the one in the app; Done publishes
+    PHOTOS-SHRINK.command    remakes the app's JPEG copies of every photo
 
 No photo reaches the app before a person chooses it on the review page, a
 first photo included, and no recipe reaches the app without its chosen

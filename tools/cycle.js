@@ -221,6 +221,7 @@ async function clearedModel(mImage) {
   History.setModel(model);
   console.log("  image model: " + model.name + " (" + model.licence + ")" +
               (model.source === "declared" ? " — as typed in PHOTOS.command" : ""));
+  if (cleared.conditions) console.log("  licence conditions: " + cleared.conditions);
   return model;
 }
 

@@ -86,6 +86,7 @@ async function ask(route) {
                        raw: raw, source: source });
     notes.push("model: " + cleared.name + " (" + cleared.licence + ")" +
                (source === "declared" ? ", as typed" : ""));
+    if (cleared.conditions) notes.push("licence conditions: " + cleared.conditions);
   }
 
   /* 3. How many images would run, and what does that cost? */

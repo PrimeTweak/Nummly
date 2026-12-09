@@ -3319,13 +3319,38 @@ test("photos: only a model whose licence allows a paid app makes photos", () => 
    "z_image_turbo_1.0_q8p.ckpt", "Qwen Image 2512", "qwen_image_edit_2511_q8p.ckpt", "gpt-image-1"]
     .forEach((m) => assert.equal(ImageModels.check(m).allowed, true, m + " must be allowed"));
   ["flux_1_dev_q8p.ckpt", "FLUX.1 Krea [dev]", "flux_1_krea_dev_q8p.ckpt", "flux_2_klein_9b_q8p.ckpt",
-   "FLUX.2 [dev]", "realvisxl_v5.safetensors", "", "simulated"]
+   "FLUX.2 [dev]", "realvisxl_v5.safetensors", "", "simulated",
+   "Qwen Image 2.1", "qwen_image_2.1_q8p.ckpt", "Ideogram 4", "ideogram_4_q8p.ckpt",
+   "Krea 2 Turbo", "krea_2_turbo_q6p.ckpt"]
     .forEach((m) => assert.equal(ImageModels.check(m).allowed, false, JSON.stringify(m) + " must be refused"));
+  /* A model with licence conditions says them, every time it is checked. */
+  const klein3 = ImageModels.check("flux_3_klein_5.6b_q8p.ckpt");
+  assert.equal(klein3.allowed, true);
+  assert(/US\$5M/.test(klein3.conditions) && /review/.test(klein3.conditions), "the conditions travel with it");
+  assert.equal(ImageModels.check("z_image_turbo_1.0_q8p.ckpt").conditions, null, "Apache has none");
   const r = byId["fluffy-pancakes"];
   const dev = Images.publishable(photoEntry(r, { model: { raw: "flux_1_dev_q8p.ckpt" } }), r, data, { imagesFolder: false });
   assert.equal(dev.ok, false, "a published photo is checked again, not only at the draw");
   const unknown = Images.publishable(photoEntry(r, { model: undefined }), r, data, { imagesFolder: false });
   assert(unknown.flags.some((f) => /model was not recorded/.test(f)), "a photo of an unrecorded model is flagged");
+});
+
+test("photos: the trial photographs ten recipes that exist, the hard cases among them", () => {
+  const Redo = require(path.join(__dirname, "..", "tools", "photos-redo.js"));
+  const listed = readRoot("generation/photo-trial.json").recipes;
+  const ids = Redo.trialIds(fullCorpus);
+  assert.equal(listed.length, 10);
+  assert.deepEqual(ids, listed, "every trial recipe is in the corpus");
+  ["fluffy-pancakes", "mac-and-cheese-with-hidden-squash"].forEach((id) =>
+    assert(ids.includes(id), id + ": the demo recipe and a dish that will need a variant are in the trial"));
+  assert(fs.existsSync(path.join(__dirname, "..", "PHOTOS-TRIAL.command")));
+});
+
+test("photos: Draw Things' own settings are kept with each photo", () => {
+  const ImageEngines = require(path.join(__dirname, "..", "generation", "image-engines.js"));
+  assert.deepEqual(ImageEngines.statusSettings({ model: "x", steps: 16, guidance_scale: 1, sampler: 15, shift: 3 }),
+                   { steps: 16, cfg: 1, sampler: 15, shift: 3 });
+  assert.deepEqual(ImageEngines.statusSettings(null), {});
 });
 
 test("photos: Draw Things' model is read under any key its versions use", () => {

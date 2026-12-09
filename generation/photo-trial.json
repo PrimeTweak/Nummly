@@ -1,0 +1,15 @@
+{
+  "note": "The recipes PHOTOS-TRIAL.command photographs with the model selected in Draw Things, to compare models on the review page (tab Trial) before the full run. Chosen to cover the hard cases: the demo recipe, dishes that will need a variant (cheese, salmon, two allergies), a soup, baked goods, a drink, a bowl, and three photos the check doubted (too many balls, wrong dish, a fish seen in a chicken bowl).",
+  "recipes": [
+    "fluffy-pancakes",
+    "mac-and-cheese-with-hidden-squash",
+    "baked-salmon-with-sweet-potato-and-broccoli",
+    "mild-chicken-quesadillas",
+    "squash-and-coconut-soup",
+    "banana-oat-muffins",
+    "date-and-oat-energy-balls",
+    "banana-coconut-oat-flatbread",
+    "mango-banana-smoothie",
+    "green-pea-and-chicken-quinoa-bowl"
+  ]
+}

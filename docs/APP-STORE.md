@@ -49,8 +49,13 @@ account holds a month after its period ends, at start and once a day.
 
 PHOTOS.command reads the model selected in Draw Things and refuses any model
 not listed in `generation/image-models.js`: FLUX.1 [schnell], FLUX.2 [klein]
-4B, Z-Image Turbo, Qwen-Image (all Apache-2.0). FLUX.1 [dev], FLUX.1 Krea
-[dev] and FLUX.2 [klein] 9B forbid commercial use and are refused. Every photo
+4B, Z-Image Turbo, Qwen-Image 2512 (all Apache-2.0), and FLUX 3 Image Klein
+(FLUX Kommunity License: free for commercial outputs only under US$5M of
+yearly revenue, outputs reviewed and AI use disclosed, licence revocable on
+notice — to confirm with the lawyer before choosing it). FLUX.1 [dev], FLUX.1
+Krea [dev], FLUX.2 [klein] 9B, Qwen-Image 2.1 (research only), Ideogram 4
+(non-commercial weights) and Krea 2 (US$1M cap, revocable on 30 days) are
+refused. PHOTOS-TRIAL.command compares models on ten recipes first. Every photo
 records its model; the 210 photos made before that record none, so they are
 regenerated with a listed model, one night on the Mac, then chosen on the
 review page, before submitting.

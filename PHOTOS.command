@@ -144,6 +144,19 @@ if [ "$PHOTOS_RUN" = "redo" ]; then
   exit 0
 fi
 
+# ------------------------------------------------------ 4. Trial (TRIAL)
+# PHOTOS-TRIAL.command runs this file with PHOTOS_RUN=trial: ten recipes
+# with the model selected in Draw Things, to compare models side by side.
+if [ "$PHOTOS_RUN" = "trial" ]; then
+  echo "  Trial: ten recipes with the model selected in Draw Things."
+  echo "  A few minutes per image. Nothing reaches the app until you"
+  echo "  choose it on the review page."
+  node tools/photos-redo.js --trial
+  offer_review
+  read -n 1 -p "  Press any key to close."
+  exit 0
+fi
+
 # ------------------------------------------------------------- 4. Generate
 echo "  Generating. A few minutes per image."
 echo "  You can leave it running and come back."

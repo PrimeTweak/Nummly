@@ -33,9 +33,19 @@ function getJSON(url, ms) {
   });
 }
 
+/* The settings Draw Things will draw with when the request does not name
+ * them (steps, guidance, sampler, shift), as its status gives them. */
+function statusSettings(status) {
+  const out = {};
+  if (!status || typeof status !== "object") return out;
+  [["steps", "steps"], ["guidance_scale", "cfg"], ["sampler", "sampler"], ["shift", "shift"]]
+    .forEach(function (k) { if (status[k[0]] !== undefined && status[k[0]] !== null) out[k[1]] = status[k[0]]; });
+  return out;
+}
+
 /* The settings a photo was drawn with, so it can be drawn again. */
-function drawSettings(body) {
-  const out = { width: body.width, height: body.height };
+function drawSettings(body, fromStatus) {
+  const out = Object.assign({}, fromStatus || {}, { width: body.width, height: body.height });
   if (body.steps !== undefined) out.steps = body.steps;
   if (body.cfg_scale !== undefined) out.cfg = body.cfg_scale;
   if (body.sampler_name !== undefined) out.sampler = body.sampler_name;
@@ -86,10 +96,13 @@ const drawthings = {
    * version does not say, the one typed in PHOTOS.command for this run. */
   model: async function () {
     const base = process.env.DRAWTHINGS_URL || "http://127.0.0.1:7860";
-    const raw = modelOf(await getJSON(base + "/"));
-    if (raw) return { raw: raw, source: "read" };
+    const status = await getJSON(base + "/");
+    const raw = modelOf(status);
+    if (raw) return { raw: raw, source: "read", settings: statusSettings(status) };
     const declared = require("./photo-history.js").currentModel();
-    if (declared && declared.source === "declared") return { raw: declared.raw, source: "declared" };
+    if (declared && declared.source === "declared") {
+      return { raw: declared.raw, source: "declared", settings: statusSettings(status) };
+    }
     return null;
   },
   generate: async function (spec) {
@@ -266,7 +279,7 @@ const drawthings = {
              model: { id: cleared.id, name: cleared.name, licence: cleared.licence,
                       raw: selected.raw, source: selected.source },
              seed: body.seed !== undefined ? body.seed : null,
-             settings: drawSettings(body) };
+             settings: drawSettings(body, selected.settings) };
   }
 };
 
@@ -366,4 +379,5 @@ function choose(name) {
   return simulated;
 }
 
-module.exports = { choose: choose, ENGINES: ENGINES, plainPng: plainPng, modelOf: modelOf, imageSize: imageSize };
+module.exports = { choose: choose, ENGINES: ENGINES, plainPng: plainPng, modelOf: modelOf, imageSize: imageSize,
+                   statusSettings: statusSettings };

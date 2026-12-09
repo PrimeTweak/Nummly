@@ -68,6 +68,8 @@ function item(ledger, manifest, id) {
     waiting: (function () { const w = History.waiting(ledger, id); return w ? view(id, w) : null; })(),
     history: records.map(function (r) { return view(id, r); }),
     redo: ledger.redo.indexOf(id) >= 0,
+    /* Photographed by PHOTOS-TRIAL, to compare models. */
+    trial: records.some(function (r) { return r.reason === "trial"; }),
     older: !!manifest[id] && History.isOlder(manifest[id]),
     /* In the app on the word of the automatic check alone. */
     unconfirmed: !!manifest[id] && !Images.isHumanReview(manifest[id].reviewedBy)

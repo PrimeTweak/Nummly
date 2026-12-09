@@ -1,13 +1,23 @@
 /* The image models whose licence allows photos in a paid app. A model not
- * named here makes no photo: a "[dev]" model, FLUX.1 Krea [dev] and
- * FLUX.2 [klein] 9B forbid commercial use, and an unknown fine-tune has an
- * unknown licence. Licences read on the model pages, 9 December 2026. */
+ * named here makes no photo: a "[dev]" model, FLUX.1 Krea [dev], FLUX.2
+ * [klein] 9B, Qwen-Image 2.1 (research only) and Ideogram 4 (non-commercial
+ * weights) forbid it; Krea 2 caps it at US$1M of revenue and can be ended on
+ * 30 days' notice; an unknown fine-tune has an unknown licence. Licences
+ * read on the model pages, 9 December 2026. A model with conditions says
+ * them: each is a question for the lawyer before the full run. */
 "use strict";
 
 const ALLOWED = [
   { id: "flux-1-schnell", name: "FLUX.1 [schnell]", licence: "Apache-2.0",
     page: "https://huggingface.co/black-forest-labs/FLUX.1-schnell",
     match: /\bflux 1\b.*\bschnell\b/ },
+  { id: "flux-3-image-klein", name: "FLUX 3 Image Klein", licence: "FLUX Kommunity License v1.0",
+    page: "https://huggingface.co/black-forest-labs/flux-3-image-klein",
+    conditions: "outputs free for commercial use only while yearly revenue, affiliates included, " +
+                "stays under US$5M (section 1.e); every output reviewed before distribution, which " +
+                "the review page does, and AI use disclosed, which About and the terms do (2.e); " +
+                "Black Forest Labs may end the licence at any time on notice (8.b)",
+    match: /\bflux 3\b.*\bklein\b/ },
   { id: "flux-2-klein-4b", name: "FLUX.2 [klein] 4B", licence: "Apache-2.0",
     page: "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B",
     match: /\bflux 2\b.*\bklein\b.*\b4b\b/ },
@@ -22,8 +32,9 @@ const ALLOWED = [
     match: /^gpt image 1$/ }
 ];
 
-/* Words that rule a model out even when an allowed name is in it. */
-const REFUSED = /\b(dev|krea|9b)\b/;
+/* Words that rule a model out even when an allowed name is in it: Qwen-Image
+ * 2.x is research only, unlike the Apache Qwen-Image releases. */
+const REFUSED = /\b(dev|krea|9b)\b|\bqwen image (edit )?(2 \d+)\b/;
 
 function normalize(raw) {
   return String(raw || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -43,9 +54,10 @@ function check(raw) {
   if (!model) {
     return { allowed: false, raw: raw,
              reason: "\"" + raw + "\" is not on the list of models whose licence allows a paid app" +
-                     (refused ? " (\"" + refused[1] + "\" models forbid commercial use)" : "") };
+                     (refused ? " (\"" + refused[0] + "\" models forbid it)" : "") };
   }
-  return { allowed: true, id: model.id, name: model.name, licence: model.licence, raw: raw };
+  return { allowed: true, id: model.id, name: model.name, licence: model.licence,
+           conditions: model.conditions || null, raw: raw };
 }
 
 /* The same check, as an error that stops a photo run. */

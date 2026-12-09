@@ -35,7 +35,16 @@ function queue(ledger, manifest, corpus) {
   return asked.concat(older).filter(function (id) { return !History.waiting(ledger, id); });
 }
 
+/* The trial: the recipes of generation/photo-trial.json, photographed with
+ * the model selected now whatever photo they have, to compare models on
+ * the review page before the full run. */
+function trialIds(corpus) {
+  const known = new Set(corpus.map(function (r) { return r.id; }));
+  return read("generation/photo-trial.json").recipes.filter(function (id) { return known.has(id); });
+}
+
 async function run() {
+  const trial = process.argv.indexOf("--trial") >= 0;
   const data = {
     catalogue: read("data/ingredients.json"),
     substitutions: read("data/substitutions.json"),
@@ -58,13 +67,14 @@ async function run() {
   }
   /* Before the queue: which photos are "older" depends on the model
    * selected now. */
-  await Cycle.clearedModel(mImage);
+  const model = await Cycle.clearedModel(mImage);
 
   const ledger = History.load();
-  const ids = queue(ledger, manifest, corpus);
+  const ids = trial ? trialIds(corpus) : queue(ledger, manifest, corpus);
   console.log("");
-  console.log("  To remake: " + ids.length + " photo(s)" +
-              (ledger.redo.length ? " — " + ledger.redo.length + " asked for on the review page" : ""));
+  if (trial) console.log("  Trial: " + ids.length + " recipes with " + model.name);
+  else console.log("  To remake: " + ids.length + " photo(s)" +
+                   (ledger.redo.length ? " — " + ledger.redo.length + " asked for on the review page" : ""));
   if (!ids.length) {
     console.log("  Nothing to remake.");
     return;
@@ -97,10 +107,10 @@ async function run() {
     }
     attempts++;
     const record = History.update(function (fresh) {
-      const reason = fresh.redo.indexOf(id) >= 0 ? "asked for" : "another model";
+      const reason = trial ? "trial" : fresh.redo.indexOf(id) >= 0 ? "asked for" : "another model";
       const g = History.addCandidate(fresh, id, Cycle.candidate(shot, recipe, p), reason);
       const added = History.records(fresh, id).find(function (r) { return r.generation === g; });
-      if (added.status === "waiting") fresh.redo = fresh.redo.filter(function (r) { return r !== id; });
+      if (!trial && added.status === "waiting") fresh.redo = fresh.redo.filter(function (r) { return r !== id; });
       return added;
     });
     if (record.status === "waiting") {
@@ -114,11 +124,14 @@ async function run() {
 
   console.log("");
   console.log("  " + made + " new photo(s) wait for your review.");
-  if (made) console.log("  Double-click PHOTOS-REVIEW.command to compare and choose.");
+  if (trial) {
+    console.log("  To compare models: select the next model in Draw Things and run");
+    console.log("  PHOTOS-TRIAL.command again, then open the Trial tab of PHOTOS-REVIEW.command.");
+  } else if (made) console.log("  Double-click PHOTOS-REVIEW.command to compare and choose.");
 }
 
 if (require.main === module) {
   run().catch(function (e) { console.error("  Stopped: " + e.message); process.exit(1); });
 }
 
-module.exports = { queue: queue };
+module.exports = { queue: queue, trialIds: trialIds };
