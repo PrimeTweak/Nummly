@@ -127,7 +127,7 @@ struct ChildProductsSheet: View {
     private func title(_ f: Filter) -> String {
         switch f {
         case .all: return String(format: String(localized: "All %lld"), all.count)
-        case .good: return String(localized: "Good")
+        case .good: return String(localized: "Nothing listed")
         case .avoid: return String(format: String(localized: "Not for %@"), child.firstName)
         case .check: return String(localized: "Check")
         }

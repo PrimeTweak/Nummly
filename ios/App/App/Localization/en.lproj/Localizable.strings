@@ -200,9 +200,9 @@
 "The reason" = "The reason";
 "Contains %@" = "Contains %@";
 "Read from the ingredient list, not from a database tag." = "Read from the ingredient list, not from a database tag.";
-"%@ — none present, no trace warning." = "%@ — none present, no trace warning.";
+"%@ — none listed, no trace warning." = "%@ — none listed, no trace warning.";
 "%lld read · %lld recognised" = "%lld read · %lld recognised";
-"%@ can have these tonight" = "%@ can have these tonight";
+"Adapted for %@ this week" = "Adapted for %@ this week";
 "Last week" = "Last week";
 "Next week" = "Next week";
 "today" = "today";
@@ -268,7 +268,7 @@
 "%@'s week is ready." = "%@'s week is ready.";
 "Your child" = "Your child";
 "What the scanner reads" = "What the scanner reads";
-"**The printed ingredient list.** It finds the allergens %@ avoids, under every name they hide behind — casein, whey, albumin." = "**The printed ingredient list.** It finds the allergens %@ avoids, under every name they hide behind — casein, whey, albumin.";
+"**The printed ingredient list.** It looks for the allergens %@ avoids, under the names it knows — casein, whey, albumin." = "**The printed ingredient list.** It looks for the allergens %@ avoids, under the names it knows — casein, whey, albumin.";
 "**What it cannot see:** cross-contamination. A \"may contain\" line is shown to you, not decided for you. That call is yours." = "**What it cannot see:** cross-contamination. A \"may contain\" line is shown to you, not decided for you. That call is yours.";
 "Got it" = "Got it";
 "Cook for all %lld" = "Cook for all %lld";
@@ -313,7 +313,7 @@
 "Sunday" = "Sunday";
 "In the cart" = "In the cart";
 "%@ and %lld more" = "%@ and %lld more";
-"Each child gets their own safe list." = "Each child gets their own safe list.";
+"Each child gets their own adapted list." = "Each child gets their own adapted list.";
 
 "Initial" = "Initial";
 "Tap it to say hi" = "Tap it to say hi";
@@ -354,7 +354,7 @@
 "Textures change month by month — I follow along." = "Textures change month by month — I follow along.";
 "Exactly" = "Exactly";
 "Not medical advice — an allergist’s plan comes first." = "Not medical advice — an allergist’s plan comes first.";
-"Ta-da! Fourteen recipes, every one adapted to %@." = "Ta-da! Fourteen recipes, every one adapted to %@.";
+"Ta-da! Fourteen recipes, each checked for %@." = "Ta-da! Fourteen recipes, each checked for %@.";
 "Also in your pocket" = "Also in your pocket";
 "Scanner" = "Scanner";
 "Reads a label in a second." = "Reads a label in a second.";
@@ -366,7 +366,7 @@
 "A new week, every Monday." = "A new week, every Monday.";
 "Next Monday" = "Next Monday";
 "%lld new recipes next Monday" = "%lld new recipes next Monday";
-"The fifteen best for %@" = "The fifteen best for %@";
+"Rated by parents, %@" = "Rated by parents, %@";
 "Yearly" = "Yearly";
 "Monthly" = "Monthly";
 "Weekly" = "Weekly";
@@ -408,7 +408,7 @@
 "Signs of a severe reaction: call 911." = "Signs of a severe reaction: call 911.";
 "Illustrations, sometimes made with AI. The ingredients, the quantities and the verdict come from the recipe, never from a photo." = "Illustrations, sometimes made with AI. The ingredients, the quantities and the verdict come from the recipe, never from a photo.";
 "Profiles stay on this phone. An age band travels with a rating or Top rated; a scanned barcode, only to find the product." = "Profiles stay on this phone. An age band travels with a rating or Top rated; a scanned barcode, only to find the product.";
-"Product data from Open Food Facts (ODbL)." = "Product data from Open Food Facts (ODbL).";
+"Product data from Open Food Facts (ODbL) and USDA FoodData Central (public domain)." = "Product data from Open Food Facts (ODbL) and USDA FoodData Central (public domain).";
 "Terms of Use" = "Terms of Use";
 "Privacy Policy" = "Privacy Policy";
 "%@ · renews %@" = "%@ · renews %@";
@@ -423,7 +423,7 @@
 "Not this one… let me find another." = "Not this one… let me find another.";
 "%lld swaps, same dish." = "%lld swaps, same dish.";
 "There — one swap, same dish." = "There — one swap, same dish.";
-"Nothing to change — it’s already safe." = "Nothing to change — it’s already safe.";
+"Nothing to change — no swap needed." = "Nothing to change — no swap needed.";
 "no safe swap" = "no safe swap";
 "No safe swap here" = "No safe swap here";
 "%@’s note" = "%@’s note";
@@ -444,7 +444,7 @@
 "Favourites" = "Favourites";
 "For daycare, family, or the fridge door." = "For daycare, family, or the fridge door.";
 "Format" = "Format";
-"Good" = "Good";
+"Nothing listed" = "Nothing listed";
 "Image" = "Image";
 "Kept on this phone. Tap one to see why. Products change — read the label before you buy." = "Kept on this phone. Tap one to see why. Products change — read the label before you buy.";
 "Liked it" = "Liked it";
@@ -542,3 +542,6 @@
 "Locked, with Premium" = "Locked, with Premium";
 "Keep %@ · See plans" = "Keep %@ · See plans";
 "Notifications are off for Nummly in the iPhone’s Settings." = "Notifications are off for Nummly in the iPhone’s Settings.";
+"That was a lot of new products in one minute. Wait a moment, then scan again — and when in doubt, read the label." = "That was a lot of new products in one minute. Wait a moment, then scan again — and when in doubt, read the label.";
+"Offline copy of Open Food Facts (ODbL)" = "Offline copy of Open Food Facts (ODbL)";
+"%@ — offline copy of %@" = "%@ — offline copy of %@";

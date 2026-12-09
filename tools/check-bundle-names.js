@@ -11,6 +11,8 @@ const copied = new Set();
 for (const m of script.matchAll(/cp\s+((?:\S+\s+)+)"\$R\/"/g)) {
   for (const f of m[1].trim().split(/\s+/)) copied.add(path.basename(f));
 }
+/* Files the script's Python writes into a subfolder of the bundle. */
+for (const m of script.matchAll(/dest \/ '([A-Za-z0-9_.-]+)'/g)) copied.add(m[1]);
 
 /* What the Swift asks for. */
 const swiftDir = path.join(root, "ios/App/App");

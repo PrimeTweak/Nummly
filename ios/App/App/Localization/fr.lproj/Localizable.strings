@@ -200,9 +200,9 @@
 "The reason" = "La raison";
 "Contains %@" = "Contient %@";
 "Read from the ingredient list, not from a database tag." = "Lu dans la liste d’ingrédients, pas dans une étiquette de la base.";
-"%@ — none present, no trace warning." = "%@ — absents, aucune mention de traces.";
+"%@ — none listed, no trace warning." = "%@ — absents de la liste, aucune mention de traces.";
 "%lld read · %lld recognised" = "%lld lus · %lld reconnus";
-"%@ can have these tonight" = "%@ peut manger ça ce soir";
+"Adapted for %@ this week" = "Adaptées pour %@ cette semaine";
 "Last week" = "Semaine passée";
 "Next week" = "Semaine prochaine";
 "today" = "aujourd'hui";
@@ -268,7 +268,7 @@
 "%@'s week is ready." = "La semaine de %@ est prête.";
 "Your child" = "Votre enfant";
 "What the scanner reads" = "Ce que le scanner lit";
-"**The printed ingredient list.** It finds the allergens %@ avoids, under every name they hide behind — casein, whey, albumin." = "**La liste d'ingrédients imprimée.** Il trouve les allergènes que %@ évite, sous tous les noms qui les cachent — caséine, lactosérum, albumine.";
+"**The printed ingredient list.** It looks for the allergens %@ avoids, under the names it knows — casein, whey, albumin." = "**La liste d'ingrédients imprimée.** Il cherche les allergènes que %@ évite, sous les noms qu’il connaît — caséine, lactosérum, albumine.";
 "**What it cannot see:** cross-contamination. A \"may contain\" line is shown to you, not decided for you. That call is yours." = "**Ce qu'il ne voit pas :** la contamination croisée. Une mention « peut contenir » vous est montrée, pas décidée à votre place. Ce choix est le vôtre.";
 "Got it" = "Compris";
 "Cook for all %lld" = "Cuisiner pour les %lld";
@@ -313,7 +313,7 @@
 "Sunday" = "Dimanche";
 "In the cart" = "Dans le panier";
 "%@ and %lld more" = "%@ et %lld autres";
-"Each child gets their own safe list." = "Chaque enfant a sa propre liste de recettes sûres.";
+"Each child gets their own adapted list." = "Chaque enfant a sa propre liste adaptée.";
 
 "Initial" = "Initiale";
 "Tap it to say hi" = "Touchez-le pour dire bonjour";
@@ -354,7 +354,7 @@
 "Textures change month by month — I follow along." = "Les textures changent de mois en mois — je suis le rythme.";
 "Exactly" = "Précisément";
 "Not medical advice — an allergist’s plan comes first." = "Ce n’est pas un avis médical — le plan d’un allergologue passe en premier.";
-"Ta-da! Fourteen recipes, every one adapted to %@." = "Et voilà ! Quatorze recettes, toutes adaptées à %@.";
+"Ta-da! Fourteen recipes, each checked for %@." = "Et voilà ! Quatorze recettes, chacune vérifiée pour %@.";
 "Also in your pocket" = "Aussi dans votre poche";
 "Scanner" = "Lecteur";
 "Reads a label in a second." = "Lit une étiquette en une seconde.";
@@ -366,7 +366,7 @@
 "A new week, every Monday." = "Une nouvelle semaine, chaque lundi.";
 "Next Monday" = "Lundi prochain";
 "%lld new recipes next Monday" = "%lld nouvelles recettes lundi prochain";
-"The fifteen best for %@" = "Les quinze meilleures pour %@";
+"Rated by parents, %@" = "Notées par les parents, %@";
 "Yearly" = "Annuel";
 "Monthly" = "Mensuel";
 "Weekly" = "Hebdomadaire";
@@ -408,7 +408,7 @@
 "Signs of a severe reaction: call 911." = "Signes d’une réaction grave : composez le 911.";
 "Illustrations, sometimes made with AI. The ingredients, the quantities and the verdict come from the recipe, never from a photo." = "Des illustrations, parfois créées avec l’IA. Les ingrédients, les quantités et le verdict viennent de la recette, jamais d’une photo.";
 "Profiles stay on this phone. An age band travels with a rating or Top rated; a scanned barcode, only to find the product." = "Les profils restent sur ce téléphone. Une tranche d’âge voyage avec une note ou Les mieux notées ; un code-barres scanné, seulement pour trouver le produit.";
-"Product data from Open Food Facts (ODbL)." = "Données produits : Open Food Facts (ODbL).";
+"Product data from Open Food Facts (ODbL) and USDA FoodData Central (public domain)." = "Données sur les produits : Open Food Facts (ODbL) et USDA FoodData Central (domaine public).";
 "Terms of Use" = "Conditions d’utilisation";
 "Privacy Policy" = "Politique de confidentialité";
 "%@ · renews %@" = "%@ · renouvellement le %@";
@@ -423,7 +423,7 @@
 "Not this one… let me find another." = "Pas celle-ci… je vous en trouve une autre.";
 "%lld swaps, same dish." = "%lld échanges, même plat.";
 "There — one swap, same dish." = "Voilà — un échange, même plat.";
-"Nothing to change — it’s already safe." = "Rien à changer — c’est déjà sans danger.";
+"Nothing to change — no swap needed." = "Rien à changer — aucun remplacement nécessaire.";
 "no safe swap" = "aucun échange sûr";
 "No safe swap here" = "Aucun échange sûr ici";
 "%@’s note" = "Note de %@";
@@ -444,7 +444,7 @@
 "Favourites" = "Favoris";
 "For daycare, family, or the fridge door." = "Pour la garderie, la famille ou la porte du frigo.";
 "Format" = "Format";
-"Good" = "Bon";
+"Nothing listed" = "Rien d’indiqué";
 "Image" = "Image";
 "Kept on this phone. Tap one to see why. Products change — read the label before you buy." = "Gardé sur ce téléphone. Touchez-en un pour voir pourquoi. Les produits changent — lisez l’étiquette avant d’acheter.";
 "Liked it" = "Aimé";
@@ -542,3 +542,6 @@
 "Locked, with Premium" = "Verrouillée, avec Premium";
 "Keep %@ · See plans" = "Garder %@ · Voir les forfaits";
 "Notifications are off for Nummly in the iPhone’s Settings." = "Les notifications de Nummly sont désactivées dans les Réglages de l’iPhone.";
+"That was a lot of new products in one minute. Wait a moment, then scan again — and when in doubt, read the label." = "Beaucoup de nouveaux produits en une minute. Attendez un instant, puis scannez de nouveau — et dans le doute, lisez l’étiquette.";
+"Offline copy of Open Food Facts (ODbL)" = "Copie hors ligne d’Open Food Facts (ODbL)";
+"%@ — offline copy of %@" = "%@ — copie hors ligne du %@";

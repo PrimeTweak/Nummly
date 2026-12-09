@@ -36,8 +36,8 @@ if [ -z "$USDA_CSV" ]; then
   if [ -n "$ZIP" ]; then
     echo "  Archive found in your Downloads:"
     echo "    $(basename "$ZIP")"
-    echo "  Extracting branded_food.csv (2.9 GB once open)..."
-    unzip -o -j -q "$ZIP" "*branded_food.csv" -d "$WORK" 2>/dev/null
+    echo "  Extracting branded_food.csv and food.csv (1.3 GB once open)..."
+    unzip -o -j -q "$ZIP" "*branded_food.csv" "*/food.csv" -d "$WORK" 2>/dev/null
     USDA_CSV=$(ls "$WORK"/branded_food.csv 2>/dev/null | head -1)
   fi
 fi
@@ -60,8 +60,8 @@ if [ -z "$USDA_CSV" ]; then
   echo ""
   echo "  1. Open  fdc.nal.usda.gov/download-datasets"
   echo "  2. In the  Latest Downloads  table, go to the  Branded  row"
-  echo "  3. Click the  December 2025 (CSV)  button"
-  echo "     427 MB to download, 2.9 GB once open."
+  echo "  3. Click the newest  (CSV)  button of that row"
+  echo "     About 450 MB to download."
   echo "  4. Leave the result in your Downloads folder, whether Safari"
   echo "     opened the .zip or not — both work."
   echo "  5. Double-click this file again"
@@ -78,22 +78,22 @@ fi
 echo "  American file: $(basename "$USDA_CSV")"
 
 # --------------------------------------------------- 3. The Canadian file
-# Seven gigabytes on a home connection get cut: -C - resumes, and a partial
-# file is KEPT on failure so the next run picks up where this one stopped.
-OFF_GZ="$WORK/openfoodfacts-products.jsonl.gz"
-OFF_URL="https://static.openfoodfacts.org/data/openfoodfacts-products.jsonl.gz"
+# The CSV export: 1.6 GB against 14 for the JSONL dump, with every field the
+# pack keeps. -C - resumes, and a partial file is KEPT on failure.
+OFF_GZ="$WORK/openfoodfacts-products.csv.gz"
+OFF_URL="https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz"
 AGENT="${OFF_USER_AGENT:-Nummly/1.0 (https://nummly-production.up.railway.app)}"
 
 if [ ! -f "$OFF_GZ" ]; then
   # Free space, in GB: the download, the American CSV already open, and room
   # to write the pack.
   FREE=$(df -g "$WORK" 2>/dev/null | awk 'NR==2 {print $4}')
-  if [ -n "$FREE" ] && [ "$FREE" -lt 14 ]; then
+  if [ -n "$FREE" ] && [ "$FREE" -lt 5 ]; then
     echo "  NOT ENOUGH DISK SPACE"
     echo ""
-    echo "  $FREE GB left. About 14 are needed:"
-    echo "    7 to 10 GB  the Open Food Facts database"
-    echo "    2.9 GB      the American CSV, already open"
+    echo "  $FREE GB left. About 5 are needed:"
+    echo "    1.6 GB      the Open Food Facts export"
+    echo "    1.3 GB      the American files, already open"
     echo "    the rest    the pack itself"
     echo ""
     read -n 1 -p "  Press any key to close."
@@ -104,7 +104,7 @@ if [ ! -f "$OFF_GZ" ]; then
     ALREADY=$(du -h "$OFF_GZ.partial" | cut -f1)
     echo "  Resuming the previous download ($ALREADY already received)."
   else
-    echo "  Downloading the Open Food Facts database (7 to 10 GB)."
+    echo "  Downloading the Open Food Facts export (about 1.6 GB)."
   fi
   echo "  You can leave it running and come back later."
   echo "  If it stops, run it again: it resumes where it was."
@@ -134,12 +134,12 @@ if [ ! -f "$OFF_GZ" ]; then
   mv "$OFF_GZ.partial" "$OFF_GZ"
 else
   echo "  Open Food Facts database already on disk."
-  echo "  Delete  pack/sources/openfoodfacts-products.jsonl.gz  to refresh it."
+  echo "  Delete  pack/sources/openfoodfacts-products.csv.gz  to refresh it."
 fi
 
 # --------------------------------------------------------- 4. The build
 echo ""
-node tools/build-product-pack.js --usda "$USDA_CSV" --off "$OFF_GZ"
+node --max-old-space-size=6144 tools/build-product-pack.js --usda "$USDA_CSV" --off-csv "$OFF_GZ"
 if [ $? -ne 0 ]; then
   echo ""
   read -n 1 -p "  Press any key to close."
@@ -157,12 +157,18 @@ if [ $? -ne 0 ]; then
   exit 1
 fi
 
+# ------------------------------------------------------- 6. Into the repo
+# data/pack is what the server reads and what the app build ships.
+mkdir -p data/pack
+cp pack/products-ca.jsonl.gz pack/products-us.jsonl.gz pack/manifest.json data/pack/
+
 echo ""
 echo "  NEXT"
-echo "  The files are in  pack/  and do NOT go into Git."
-echo "  They are uploaded as Release files on GitHub."
+echo "  The pack is copied to  data/pack/ : commit it, then push."
+echo "  The server reads it at its next start; the next app build ships"
+echo "  the Canadian half for scans with no connection."
 echo ""
-echo "  You can delete  pack/sources/  to get about ten GB back."
+echo "  You can delete  pack/sources/  to get about three GB back."
 echo "  Keep it if you plan to rebuild the pack soon."
 echo ""
 read -n 1 -p "  Press any key to close."

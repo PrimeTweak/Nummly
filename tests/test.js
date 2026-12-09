@@ -1751,6 +1751,71 @@ test("server: a full miss spends one unit per request made, and nothing before t
   t.close();
 });
 
+/* ---------- the product pack, behind the live lookup ---------- */
+
+function tinyPack(records) {
+  const zlib = require("zlib");
+  const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "nummly-pack-"));
+  fs.writeFileSync(path.join(dir, "manifest.json"), JSON.stringify({ built: "2026-12-08" }));
+  for (const s of ["ca", "us"]) {
+    const lines = records.filter((r) => r.s === s).map((r) => JSON.stringify(r)).join("\n") + "\n";
+    fs.writeFileSync(path.join(dir, "products-" + s + ".jsonl.gz"), zlib.gzipSync(lines));
+  }
+  return require("../server/pack.js").create(dir, path.join(dir, "work"));
+}
+
+test("pack: a product Open Food Facts lacks is answered from the pack, with its source", async () => {
+  const pack = tinyPack([
+    { c: "0068100084245", n: "Peanut butter", b: "Kraft", i: "peanuts, salt", s: "ca" },
+    { c: "0051000227478", n: "Tomato basil", b: "Campbell", i: "tomatoes, basil", s: "us" }
+  ]);
+  const t = await testServer(null, { pack: pack });
+  t.S._OffBudget._reset(); t.S._ProductCache._reset();
+  const realFetch = global.fetch;
+  global.fetch = async () => ({ status: 200, headers: { get: () => "application/json" },
+                                json: async () => ({ status: 0 }) });
+  try {
+    const ca = await t.call("GET", "/api/product?code=068100084245");
+    assert.equal(ca.status, 200, "the Canadian record did not answer a UPC-A");
+    assert.equal(ca.json.source, "pack-ca");
+    assert(/Open Food Facts/.test(ca.json.attribution), "the ODbL notice is missing");
+    const us = await t.call("GET", "/api/product?code=0051000227478");
+    assert.equal(us.json.source, "pack-us");
+    assert(/USDA FoodData Central/.test(us.json.attribution), "the USDA notice is missing");
+    const none = await t.call("GET", "/api/product?code=0000000000017");
+    assert.equal(none.status, 404, "a code in no source was answered");
+  } finally { global.fetch = realFetch; }
+  t.close();
+});
+
+test("pack: once the read budget is spent, the pack answers instead of 'busy'", async () => {
+  const pack = tinyPack([{ c: "0068100084245", n: "Peanut butter", b: "Kraft", i: "peanuts, salt", s: "ca" }]);
+  const t = await testServer(null, { pack: pack });
+  t.S._ProductCache._reset();
+  while (t.S._OffBudget.take()) { /* spend it */ }
+  const realFetch = global.fetch;
+  global.fetch = async () => { throw new Error("no call expected"); };
+  try {
+    const r = await t.call("GET", "/api/product?code=0068100084245");
+    assert.equal(r.status, 200, "a spent budget still answers 503 for a product the pack holds");
+    const other = await t.call("GET", "/api/product?code=0051000227478");
+    assert.equal(other.status, 503, "a product the pack lacks is not 'unavailable'");
+  } finally { global.fetch = realFetch; t.S._OffBudget._reset(); }
+  t.close();
+});
+
+test("pack: the server and the builder key a barcode the same way", () => {
+  const P = require("../server/pack.js");
+  const src = fs.readFileSync(path.join(__dirname, "..", "tools", "build-product-pack.js"), "utf8");
+  const body = (s) => s.slice(s.indexOf("function normalise"), s.indexOf("return n;", s.indexOf("function normalise")));
+  const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, "");
+  assert.equal(strip(body(src)), strip(body(fs.readFileSync(path.join(__dirname, "..", "server", "pack.js"), "utf8"))),
+    "the server's normalise drifted from the builder's");
+  assert.equal(P.normalise("068100084245"), "0068100084245");
+  assert.equal(P.normalise("00068100084245"), "0068100084245");
+  assert.equal(P.normalise("12345"), null);
+});
+
 /* ---------- the wall, on a live instance ---------- */
 
 test("wall: the catalogue is public and carries no body", async () => {
@@ -2410,6 +2475,17 @@ test("cooking mode: a step out of range draws nothing, and the safety notes are 
     "the cooking mode does not show the engine's notes");
 });
 
+test("scanner: the detail sheet finds every family the reader names, by id or by name", () => {
+  /* The reader answers with family names ("peanuts"); a profile holds ids
+   * ("peanut"). Five of the eleven differ, so the sheet must match both. */
+  const scanner = swiftSource("Screens/ScannerScreen.swift");
+  assert(scanner.includes("found.contains(a.lowercased()) || found.contains(name.lowercased())"),
+    "the reason card matches ids only and misses peanuts, eggs, tree nuts, wheat and shellfish");
+  const differ = read("base.json").allergens.filter((a) => a.id !== a.name.toLowerCase()).map((a) => a.id);
+  assert.deepStrictEqual(differ.sort(), ["egg", "peanut", "shellfish", "tree_nut", "wheat"],
+    "the families whose name differs from their id changed: check the sheet still matches them");
+});
+
 test("scanner: the all-clear line appears only on a clean verdict", () => {
   const scanner = swiftSource("Screens/ScannerScreen.swift");
   assert(scanner.includes("guard verdict.status == .safe else { return [] }"),
@@ -2507,6 +2583,37 @@ test("account and keepsakes: an ended session can still delete, and a locked fil
   const keep = swiftSource("Services/Keepsakes.swift");
   assert(keep.includes("guard !unreadable.contains(url)"), "a keepsake file read as empty can be overwritten");
   assert(swiftSource("Screens/NummlyApp.swift").includes("app.keepsakes.reloadIfNeeded()"), "unreadable keepsakes are never read again");
+});
+
+test("wording: the app never tells a parent a dish or a product is safe", () => {
+  /* Facts only: what was swapped, what is listed. "Safe" stays in negative
+   * statements ("no safe swap"), never in a promise. */
+  const banned = [/already safe/i, /safe list/i, /can have these/i, /every one adapted/i, /none present/i,
+    /sans danger/i, /recettes sûres/i, /under every name/i, /sous tous les noms/i];
+  ["en", "fr"].forEach((l) => {
+    const strings = swiftSource("Localization/" + l + ".lproj/Localizable.strings");
+    banned.forEach((re) => assert(!re.test(strings), l + " still says " + re));
+  });
+});
+
+test("offer: Top rated is not sold while the ranking can be empty", () => {
+  const offer = swiftSource("Screens/Offer.swift");
+  const settings = swiftSource("Screens/SettingsSheet.swift");
+  assert(!/fifteen best/i.test(offer + settings), "the offer still sells the fifteen best");
+  ["en", "fr"].forEach((l) => assert(!/fifteen best/i.test(swiftSource("Localization/" + l + ".lproj/Localizable.strings")),
+    l + " still carries the fifteen best"));
+});
+
+test("pack: the app's offline copy is keyed and sharded the way the pack is", () => {
+  const offline = swiftSource("Services/OfflinePack.swift");
+  assert(offline.includes('while n.count > 13 && n.first == "0"') && offline.includes('if n.count == 12 { n = "0" + n }'),
+    "the app keys a barcode differently from the pack");
+  assert(offline.includes("String(k.suffix(2))"), "the app looks for a shard the bundle does not name");
+  const bundle = fs.readFileSync(path.join(__dirname, "..", "tools", "bundle-resources.sh"), "utf8");
+  assert(bundle.includes("r['c'][-2:]") && bundle.includes("Bundled/pack-ca"), "the bundle does not shard the Canadian pack");
+  assert(!/products-us/.test(bundle), "the American half would ship in the app");
+  const scanner = swiftSource("Screens/ScannerScreen.swift");
+  assert(scanner.includes("OfflinePack.product(for: number)"), "a scan with no connection never reads the shipped copy");
 });
 
 test("weeks: without a subscription the week draws from the free recipes, always", () => {

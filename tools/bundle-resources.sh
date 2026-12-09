@@ -23,4 +23,26 @@ for rid in sorted(ids):
         shutil.copy(src, dest / src.name)
 print('bundled bodies:', len(list(dest.glob('*.json'))), 'of', len(ids), '(every one)' if every else '(free)')
 PY
-ls -R "$R"
+# The Canadian product pack, cut in a hundred shards by the last two digits of
+# the barcode: a scan with no connection reads one small file.
+python3 - <<'PY'
+import gzip, json, pathlib
+src = pathlib.Path('data/pack/products-ca.jsonl.gz')
+dest = pathlib.Path('ios/App/App/Bundled/pack-ca')
+if src.exists():
+    dest.mkdir(parents=True, exist_ok=True)
+    shards = {}
+    with gzip.open(src, 'rt', encoding='utf-8') as f:
+        for line in f:
+            r = json.loads(line)
+            shards.setdefault(r['c'][-2:], {})[r['c']] = {'n': r.get('n'), 'b': r.get('b'), 'i': r['i']}
+    for k, table in shards.items():
+        (dest / (k + '.json')).write_text(json.dumps(table, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    m = json.load(open('data/pack/manifest.json', encoding='utf-8'))
+    json.dump({'built': m.get('built'), 'notice': m.get('notices', {}).get('ca')},
+              open(dest / 'manifest.json', 'w', encoding='utf-8'), ensure_ascii=False)
+    print('offline pack:', sum(len(t) for t in shards.values()), 'products in', len(shards), 'shards')
+else:
+    print('offline pack: none in data/pack')
+PY
+ls "$R"

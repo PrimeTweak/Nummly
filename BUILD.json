@@ -1,5 +1,5 @@
 {
-  "build": 249,
+  "build": 250,
   "date": "2026-12-08",
   "carries": [
     "PHOTOS. A run of 104 photos stopped for one prompt: the convention checker found the framing by keyword and matched 'angle' inside 'flatbread tri-ANGLE-s' — the dish's own name — then reported it as a framing with no distance. The framing is the fourth part of every prompt by construction; the checker reads it there, on word boundaries",
@@ -244,6 +244,16 @@
     "ratings and Top rated send the first month of the child's stage, never the exact age",
     "Delete account with an ended session asks for Sign in with Apple again instead of blaming the connection; keepsakes a locked phone could not read are never written over and are read again on return; a refused notification permission says where to turn it on",
     "the test-build texts are written verbatim and leave the shipped string tables; NUMMLY_SERVER moves the server in a debug or test build only; the buddy button says See plans, not a trial; rows say when they are locked and cooked can be marked with VoiceOver",
-    "docs/APP-STORE.md: support URL, review notes (typed code, left-out ingredients, no hidden features), the 12 January 2027 age-rating deadline, and the open items this audit adds"
+    "docs/APP-STORE.md: support URL, review notes (typed code, left-out ingredients, no hidden features), the 12 January 2027 age-rating deadline, and the open items this audit adds",
+    "WORDING (C2). No string promises safety any more: 'already safe' is 'no swap needed', the 'safe list' an 'adapted list', 'can have these tonight' 'Adapted for Emma this week', 'every one adapted' 'each checked', 'none present' 'none listed', the scanner looks for allergens 'under the names it knows', and the products filter 'Good' reads 'Nothing listed'. A test keeps them out, in both languages",
+    "OFFER (C3). 'The fifteen best for…' is out of the offer and the Premium card: the ranking needs five ratings in one age band and is empty at launch. Top rated stays in the app; the subscriber's hub calls it 'Rated by parents'",
+    "SCANNER. Measured on 8 December: 131,806 Canadian products in Open Food Facts, 23,359 with a complete ingredient list; Compliments 452 of 1,727, President's Choice 638 of 1,910. The server asked Open Food Facts alone, at most 15 reads a minute for every parent together, and the app had nothing offline",
+    "PACK. Built for the first time: USDA FoodData Central, Branded Foods of 29 October 2026, 441,124 products with an ingredient list and their names from food.csv; Open Food Facts filtered on Canada from the CSV export (1.6 GB, not the 14 GB JSONL). One row per barcode. Committed in data/pack",
+    "the server reads the pack (server/pack.js): unpacked once into DATA_DIR/pack, indexed by barcode, one line read per lookup. Open Food Facts live first; the pack answers when it has no product, no ingredient list, or no read left in the budget. Each answer carries its own notice",
+    "the app ships the Canadian half, in a hundred shards by the barcode's last two digits, and reads it when the server cannot be reached: the verdict says it comes from the offline copy, with its date",
+    "a phone that looked up more than ten new products in a minute read 'Check your connection'; it reads that it was a lot of products in one minute. A product found without its ingredient list is looked up again after a day, not thirty. English ingredient text is asked for too",
+    "PACK.command downloads the CSV export, extracts food.csv, and copies the pack into data/pack; the legal pages and About credit USDA FoodData Central and describe both copies",
+    "SAFETY. The product sheet matched the reader's answer against the profile's ids, but the reader names families: 'peanuts', 'eggs', 'tree nuts', 'wheat and triticale', 'crustaceans and molluscs'. For those five, an avoid verdict showed no 'Contains' card — and, before build 249, a green 'none present' line. The sheet matches id or name; a test pins the five",
+    "measured with the real pack: USDA answers 117,080 products the live lookup cannot (65,424 absent from Open Food Facts, 51,656 without a list); the server holds it in about 240 MB; the app's Canadian copy is 23,509 products, 8.4 MB installed, about 3 MB to download, and Open Food Facts' underscored allergens ('_peanuts_') are read"
   ]
 }

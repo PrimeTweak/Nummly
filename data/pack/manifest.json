@@ -1,0 +1,23 @@
+{
+  "built": "2026-12-09",
+  "userAgent": "Nummly/1.0 (https://nummly-production.up.railway.app)",
+  "files": {
+    "products-us.jsonl.gz": {
+      "source": "USDA FoodData Central, Branded Foods",
+      "licence": "CC0-1.0",
+      "records": 441124,
+      "bytes": 34909356
+    },
+    "products-ca.jsonl.gz": {
+      "source": "Open Food Facts, filtered on Canada",
+      "licence": "ODbL-1.0",
+      "records": 23509,
+      "bytes": 3035521
+    }
+  },
+  "notices": {
+    "us": "Data from USDA FoodData Central, Branded Foods. Public domain, CC0 1.0. Suggested citation: U.S. Department of Agriculture, Agricultural Research Service. FoodData Central, fdc.nal.usda.gov",
+    "ca": "Contains information from Open Food Facts, which is made available here under the Open Database License (ODbL). opendatacommons.org/licenses/odbl/1-0/"
+  },
+  "rule": "One source per file. These files are never merged with each other or with the Nummly catalogue: kept apart they form a collective database, and the ODbL share-alike reaches only the Canadian file."
+}

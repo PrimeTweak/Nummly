@@ -236,13 +236,14 @@ review reads as a broken scanner.
        week. Monthly and Yearly plans in one group, with a 7-day free trial
        for eligible Apple accounts. The amount billed is the largest price
        on the screen. Restore Purchases, Terms and Privacy are on the same
-       screen. A subscription opens last week and next week, Top rated,
+       screen. A subscription opens last week and next week,
        swapping a dish, alternate app icons, the widget and the first-tastes
        log.
     5. Offline: after the first launch with a connection, turn on Airplane
        Mode and reopen. The downloaded week, recipes, shopping list, cooking
-       mode and an active subscription keep working. Looking up a new
-       barcode needs a connection.
+       mode and an active subscription keep working. A barcode of a product
+       sold in Canada is answered from a copy of Open Food Facts shipped in
+       the app, marked as an offline copy with its date.
     6. Widget: long-press the Home Screen, tap +, choose Nummly.
 
     Safety notices
@@ -335,23 +336,15 @@ Known to be pending, in the order they unblock each other.
   - [ ] **Privacy Policy, both languages.** Say that the age range iOS may
         share stays on the phone, and that a withdrawn Sign in with Apple
         deletes the account.
-  - [ ] **Offline product pack.** Run PACK.command once, then ship the pack
-        in the app. Until then every scan goes to the server, and the legal
-        pages say so.
-  - [ ] **After the pack**, in both languages: the Privacy Policy (scans
-        answered on the phone; USDA FoodData Central for American products,
-        CC0; the Canadian Open Food Facts set kept as a separate file, ODbL),
-        the Terms' "Product scanning" section, and About › Licences (add
-        USDA FoodData Central, CC0).
+  - [ ] **Rebuild the product pack monthly.** PACK.command, then commit
+        data/pack: the server's copy and the app's offline copy follow.
   - [ ] **Railway region.** Confirm it (section 1 says US East) and name it
         under "Where data is held", in both languages.
   - [ ] **Support page.** /en/support and /fr/support: how to write to us,
         how to cancel the subscription, how to delete the account.
-  - [ ] **Wording review.** "already safe", "safe list", "can have these
-        tonight", "every one adapted": replace with facts, with the lawyer.
-  - [ ] **Top rated in the offer.** The ranking is empty until five parents
-        rate a recipe in one age band: drop "The fifteen best" from the offer
-        or reword it until it fills.
+  - [ ] **Wording review.** Build 249 replaced "already safe", "safe list",
+        "can have these tonight" and "every one adapted" with facts; the
+        lawyer confirms the new wording.
   - [ ] **Notice of changes.** The terms promise 30 days' written notice
         before a change that affects a subscription: decide how it reaches
         subscribers.

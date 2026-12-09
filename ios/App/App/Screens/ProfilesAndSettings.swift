@@ -233,7 +233,7 @@ struct SettingsScreen: View {
                         Text("Add a child")
                             .scaledFont(Type.body, weight: .semibold)
                             .foregroundStyle(Tone.brand)
-                        Text("Each child gets their own safe list.")
+                        Text("Each child gets their own adapted list.")
                             .scaledFont(Type.caption)
                             .foregroundStyle(Tone.text2)
                     }

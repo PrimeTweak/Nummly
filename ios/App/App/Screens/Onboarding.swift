@@ -259,7 +259,7 @@ private struct LiveDemoStep: View {
                 : String(localized: "There — one swap, same dish."))
         case .asIs, .unknown:
             return draft.allergens.isEmpty ? (.hello, hello)
-                : (.happy, String(localized: "Nothing to change — it’s already safe."))
+                : (.happy, String(localized: "Nothing to change — no swap needed."))
         }
     }
 
@@ -851,7 +851,7 @@ private struct WeekStep: View {
                     .padding(.top, 12)
 
                 MietteSays(pose: .delighted,
-                           line: String(format: String(localized: "Ta-da! Fourteen recipes, every one adapted to %@."), firstName),
+                           line: String(format: String(localized: "Ta-da! Fourteen recipes, each checked for %@."), firstName),
                            size: 70)
                     .padding(.top, 12)
 

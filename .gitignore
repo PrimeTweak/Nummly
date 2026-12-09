@@ -21,9 +21,9 @@ images/rejected/
 # The vision key, written by PHOTOS.command. Never leaves this machine.
 .env
 
-# The offline product pack and its raw sources (about 150 MB and 7 GB),
-# rebuilt by PACK.command.
-pack/
+# The pack's raw sources and working copy, rebuilt by PACK.command. The pack
+# itself is committed in data/pack.
+/pack/
 
 # The API key and the admin token the scripts read. Never versioned.
 secrets.txt

@@ -112,13 +112,30 @@ about twice a year — April and December in recent releases. Re-downloading
 427 MB every month fetches the same file. Rebuild when a newer release appears
 on the page.
 
-Open Food Facts is different: their dump is regenerated nightly, so the
-Canadian half is worth refreshing whenever the pack is rebuilt.
+Open Food Facts is different: their exports are regenerated nightly, so the
+Canadian half is worth refreshing whenever the pack is rebuilt — monthly is a
+reasonable rhythm, since a product's formulation can change.
 
 The launcher wants the USDA CSV from `fdc.nal.usda.gov/download-datasets` —
 the address carries the release date, so it is not guessed — and downloads the
-Open Food Facts dump itself. It accepts the archive whether or not the browser
-has already expanded it.
+Open Food Facts CSV export itself (about 1.6 GB; the JSONL dump is 14 GB and
+holds nothing more the pack needs). Product names come from USDA's `food.csv`,
+extracted beside `branded_food.csv`.
 
-The pack is not committed. Nothing in the app or the server reads it: the
-scanner asks the server, which asks Open Food Facts.
+## Where the pack is read
+
+The built pack is committed in `data/pack/`: `products-ca.jsonl.gz`,
+`products-us.jsonl.gz` and `manifest.json`. Two readers, never a merge:
+
+- **The server** (`server/pack.js`) unpacks both files once into
+  `DATA_DIR/pack` and indexes them by barcode. A scan asks Open Food Facts
+  live first, for the freshest label; the pack answers when Open Food Facts
+  has no product, no ingredient list, or no read left in its budget (15 a
+  minute for the whole server). Its answers are never cached.
+- **The app** ships the Canadian half only, cut into a hundred small files by
+  `tools/bundle-resources.sh`. It is read when the server cannot be reached,
+  so a scan in an aisle with no signal still gets a verdict, marked as an
+  offline copy with its date.
+
+Each answer carries its own notice: Open Food Facts (ODbL) or USDA FoodData
+Central (public domain).

@@ -244,7 +244,7 @@ struct ScannerScreen: View {
             Text("What the scanner reads")
                 .scaledFont(Type.heading, weight: .semibold)
                 .foregroundStyle(Tone.text)
-            Text(Self.markdown(String(format: String(localized: "**The printed ingredient list.** It finds the allergens %@ avoids, under every name they hide behind — casein, whey, albumin."), app.activeProfile.firstName)))
+            Text(Self.markdown(String(format: String(localized: "**The printed ingredient list.** It looks for the allergens %@ avoids, under the names it knows — casein, whey, albumin."), app.activeProfile.firstName)))
                 .scaledFont(Type.secondary)
                 .foregroundStyle(Tone.text2)
             Text("**What it cannot see:** cross-contamination. A \"may contain\" line is shown to you, not decided for you. That call is yours.")
@@ -368,37 +368,61 @@ struct ScannerScreen: View {
                 "That code is not a product barcode. Look for the striped one on the package.")
             return
         }
+        let found: GroceryProduct
         do {
-            let p = try await app.lookUpProduct(code: number)
-            product = p
-            guard let ingredients = p.ingredientsText, !ingredients.isEmpty else {
-                errorMessage = String(localized:
-                    "The database doesn’t have this product’s ingredient list. We can’t make a call — read the label.")
-                return
-            }
-            let v = try app.evaluateLabel(ingredients)
-            verdict = v
-            app.keepsakes.keep(p, verdict: v, for: app.activeProfile.id)
+            found = try await app.lookUpProduct(code: number)
         } catch RepositoryError.productMissing(let page) {
-            /* Every form of the code was tried on Open Food Facts: the
-             * product is absent, so the message gives the next step. */
+            /* Every form of the code was tried on Open Food Facts and in the
+             * server's copy: the message gives the next step. */
             errorMessage = String(localized:
                 "Not in any open database yet. Read the label — and you can add this product so the next parent finds it.")
             addPage = page
+            return
         } catch RepositoryError.network(400) {
             /* The code holds no product number: a website QR, a serial or a
              * coupon. */
             errorMessage = String(localized:
                 "That code is not a product barcode. Look for the striped one on the package.")
-        } catch RepositoryError.network(503) {
-            /* Rate-limited: the server is out of lookups for this minute, or
-             * the database refuses it. */
-            errorMessage = String(localized:
-                "The product database is busy. Try again in a moment — and when in doubt, read the label.")
+            return
         } catch {
+            /* No answer from the server, or not now: the copy shipped in the app. */
+            guard let offline = OfflinePack.product(for: number) else {
+                errorMessage = Self.unanswered(error)
+                return
+            }
+            found = offline
+        }
+        product = found
+        guard let ingredients = found.ingredientsText, !ingredients.isEmpty else {
+            errorMessage = String(localized:
+                "The database doesn’t have this product’s ingredient list. We can’t make a call — read the label.")
+            return
+        }
+        guard let v = try? app.evaluateLabel(ingredients) else {
             errorMessage = String(localized:
                 "Lookup failed. Check your connection — and when in doubt, read the label.")
+            return
         }
+        verdict = v
+        app.keepsakes.keep(found, verdict: v, for: app.activeProfile.id)
+    }
+
+    /// Why the server gave no product, when the shipped copy has none either.
+    private static func unanswered(_ error: Error) -> String {
+        if case .network(let status)? = error as? RepositoryError {
+            /* This phone looked up many new products in a minute. */
+            if status == 429 {
+                return String(localized:
+                    "That was a lot of new products in one minute. Wait a moment, then scan again — and when in doubt, read the label.")
+            }
+            /* The server is out of lookups for this minute, or the database refuses it. */
+            if status == 503 {
+                return String(localized:
+                    "The product database is busy. Try again in a moment — and when in doubt, read the label.")
+            }
+        }
+        return String(localized:
+            "Lookup failed. Check your connection — and when in doubt, read the label.")
     }
 
     /// A formatted string keeps its bold run: Text renders Markdown only from a literal.
@@ -745,10 +769,13 @@ struct ProductDetailSheet: View {
 
     private var profile: ChildProfile { app.activeProfile }
 
-    /// The allergens that are a problem, and the ones that are not.
+    /// The allergens that are a problem, and the ones that are not. The reader
+    /// names a family ("peanuts"), the profile holds its id ("peanut"): both match.
     private var blocking: [String] {
-        profile.allergens.filter { a in
-            verdict.allergensFound.contains { $0.caseInsensitiveCompare(a) == .orderedSame }
+        let found = Set(verdict.allergensFound.map { $0.lowercased() })
+        return profile.allergens.filter { a in
+            let name = app.knownAllergens.first { $0.id == a }?.name ?? a
+            return found.contains(a.lowercased()) || found.contains(name.lowercased())
         }
     }
     /// Said clear only on a clean verdict: never beside a factory warning, an
@@ -865,7 +892,7 @@ struct ProductDetailSheet: View {
                     .frame(width: 20, height: 20)
                     .background(Tone.yesFill, in: Circle())
 
-                Text(String(format: String(localized: "%@ — none present, no trace warning."),
+                Text(String(format: String(localized: "%@ — none listed, no trace warning."),
                             app.allergenNames(fine).joined(separator: ", ")))
                     .scaledFont(Type.note)
                     .foregroundStyle(Tone.text)
@@ -966,7 +993,7 @@ struct ProductDetailSheet: View {
             }
             let pool = Array(candidates.filter { $0.result.status == .asIs || $0.result.status == .adapted }.prefix(2))
             if !pool.isEmpty {
-                Text(String(format: String(localized: "%@ can have these tonight"),
+                Text(String(format: String(localized: "Adapted for %@ this week"),
                             profile.firstName))
                     .eyebrow()
                     .padding(.horizontal, Layout.gutter)

@@ -106,7 +106,11 @@ the recipe itself.</p>
 <h2>Product scanning</h2>
 <p>When you scan a barcode, the app sends that barcode to our server, which
 looks it up in <a href="https://world.openfoodfacts.org">Open Food Facts</a>,
-an open database maintained by contributors. That data may be incomplete or out
+an open database maintained by contributors, and, when that has no answer, in
+copies our server keeps of Open Food Facts' Canadian products and of USDA
+FoodData Central. When our server cannot be reached, the app looks in a copy of
+Open Food Facts' Canadian products stored on your phone and says the answer
+comes from that offline copy, with its date. That data may be incomplete or out
 of date. Nummly works out allergens from the ingredient list rather than
 trusting the database's own allergen tags, but it cannot guarantee the list
 itself is accurate. The label on the package is always the authority.</p>
@@ -234,11 +238,17 @@ targeted advertising.</p>
 to Open Food Facts and returns the result. Open Food Facts receives the barcode
 from our server, never your address or your device. The product's information
 is cached on our server and refreshed after 30 days (one day when nothing was
-found), filed by barcode only, never with who asked.</p>
+found), filed by barcode only, never with who asked. When Open Food Facts has
+no answer, our server looks in copies it keeps of Open Food Facts' Canadian
+products and of USDA FoodData Central; the barcode goes nowhere else. When our
+server cannot be reached, the app looks in a copy stored on your phone, and the
+barcode does not leave it.</p>
 <p>Product information comes from
 <a href="https://world.openfoodfacts.org">Open Food Facts</a> under the
 <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License
-(ODbL)</a>. The subset we cache is available on request under the same
+(ODbL)</a>, and, for products sold in the United States, from
+<a href="https://fdc.nal.usda.gov">USDA FoodData Central</a>, which is in the
+public domain. The subset we cache is available on request under the same
 licence. Allergens are worked out from the printed ingredient list by our own
 catalogue, at the moment you scan; a database's own allergen tags are treated
 as indicative only, never as the answer.</p>
@@ -366,8 +376,12 @@ viennent jamais d'une photo — ils viennent de la recette elle-même.</p>
 <h2>Lecture de produits</h2>
 <p>Quand vous lisez un code-barres, l'application l'envoie à notre serveur, qui le
 cherche dans <a href="https://world.openfoodfacts.org">Open Food Facts</a>, une
-base ouverte maintenue par des contributeurs. Ces données peuvent être incomplètes
-ou périmées. Nummly déduit les allergènes de la liste d'ingrédients plutôt que de
+base ouverte maintenue par des contributeurs, et, quand elle n'a pas de réponse,
+dans les copies que notre serveur garde des produits canadiens d'Open Food Facts
+et de USDA FoodData Central. Quand notre serveur est injoignable, l'application
+cherche dans une copie des produits canadiens d'Open Food Facts gardée sur votre
+téléphone et indique que la réponse vient de cette copie hors ligne, avec sa
+date. Ces données peuvent être incomplètes ou périmées. Nummly déduit les allergènes de la liste d'ingrédients plutôt que de
 se fier aux étiquettes d'allergènes de la base, mais ne peut pas garantir
 l'exactitude de la liste elle-même. L'étiquette sur l'emballage fait toujours
 autorité.</p>
@@ -505,11 +519,17 @@ transmet à Open Food Facts et renvoie le résultat. Open Food Facts reçoit le
 code-barres de notre serveur, jamais votre adresse ni votre appareil. Les
 renseignements du produit sont gardés en cache sur notre serveur et rafraîchis
 après 30 jours (un jour quand rien n'a été trouvé), classés par code-barres
-seulement, jamais avec la personne qui a demandé.</p>
+seulement, jamais avec la personne qui a demandé. Quand Open Food Facts n'a pas
+de réponse, notre serveur cherche dans les copies qu'il garde des produits
+canadiens d'Open Food Facts et de USDA FoodData Central ; le code-barres ne va
+nulle part ailleurs. Quand notre serveur est injoignable, l'application cherche
+dans une copie gardée sur votre téléphone, et le code-barres ne le quitte pas.</p>
 <p>Les renseignements sur les produits proviennent
 d'<a href="https://world.openfoodfacts.org">Open Food Facts</a> sous la licence
 <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License
-(ODbL)</a>. Le sous-ensemble que nous gardons en cache est offert sur demande sous
+(ODbL)</a> et, pour les produits vendus aux États-Unis, de
+<a href="https://fdc.nal.usda.gov">USDA FoodData Central</a>, qui est du domaine
+public. Le sous-ensemble que nous gardons en cache est offert sur demande sous
 la même licence. Les allergènes sont déduits de la liste d'ingrédients imprimée
 par notre propre catalogue, au moment de la lecture ; les étiquettes d'allergènes
 d'une base de données sont traitées comme indicatives seulement, jamais comme la

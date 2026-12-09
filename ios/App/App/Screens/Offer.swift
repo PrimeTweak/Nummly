@@ -25,8 +25,6 @@ struct OfferPitch: View {
             VStack(alignment: .leading, spacing: 10) {
                 perk("calendar", String(localized: "Last week stays open"))
                 perk("bookmark.fill", String(localized: "Everything you save stays yours"))
-                perk("star.fill", String(format: String(localized: "The fifteen best for %@"),
-                                         String(localized: AgeStage.of(profile.ageMonths).title)))
             }
             .padding(.top, 18)
         }

@@ -11,6 +11,7 @@ const Apple = require("./apple.js");
 const AppleID = require("./apple-id.js");
 const { TERMS_EN, PRIVACY_EN, TERMS_FR, PRIVACY_FR } = require("./legal-pages.js");
 const Ratings = require("./ratings.js");
+const Pack = require("./pack.js");
 
 const root = path.join(__dirname, "..");
 const dist = path.join(root, "dist");
@@ -158,7 +159,10 @@ const ProductCache = (function () {
        * vanish because one later lookup came back empty. */
       if (seed[code]) return { hit: true, payload: seed[code] };
       if (e) {
-        if (Date.now() - e.at > (e.hit ? HIT_TTL : MISS_TTL)) { delete table[code]; }
+        /* Found without its ingredient list counts as a miss: a contributor
+         * can complete it any day. */
+        const complete = e.hit && e.payload && e.payload.ingredientsText;
+        if (Date.now() - e.at > (complete ? HIT_TTL : MISS_TTL)) { delete table[code]; }
         else return e;
       }
       return null;
@@ -406,8 +410,22 @@ async function lookupProductOnce(ctx) {
   /* Keyed on the canonical form — the longest, which is the thirteen-digit
    * one — so a UPC-A and its EAN-13 twin share one entry. */
   const key = forms.reduce(function (a, b) { return b.length > a.length ? b : a; }, forms[0]);
+
+  /* The pack answers what the live lookup cannot; it is local, so never
+   * cached and never counted against the budget. */
+  async function fromPack() {
+    if (!ctx.pack) return null;
+    const hit = await ctx.pack.find(forms);
+    return hit ? { status: 200, body: ctx.pack.payload(hit, raw) } : null;
+  }
+
   const known = ProductCache.get(key);
   if (known) {
+    if (known.hit && known.payload && known.payload.ingredientsText) {
+      return { status: 200, body: withAttribution(known.payload) };
+    }
+    const packed = await fromPack();
+    if (packed) return packed;
     if (known.hit) return { status: 200, body: withAttribution(known.payload) };
     return { status: 404, body: missing(raw, forms, "cache") };
   }
@@ -415,12 +433,14 @@ async function lookupProductOnce(ctx) {
   /* One caller cannot spend the shared budget alone: its uncached lookups
    * are counted per address. Answers from the cache are never limited. */
   if (!rateLimit("product:" + ctx.client, LOOKUPS_PER_CLIENT)) {
-    return { status: 429, body: { error: "too many requests", scanned: raw } };
+    return (await fromPack()) || { status: 429, body: { error: "too many requests", scanned: raw } };
   }
 
   /* The budget stays under Open Food Facts' limit: once it is spent, the
-   * answer is "try again shortly". */
+   * pack answers, or "try again shortly". */
   if (!OffBudget.available()) {
+    const packed = await fromPack();
+    if (packed) return packed;
     return { status: 503, body: {
     error: "product database unavailable",
     retryAfterSeconds: OffBudget.secondsUntilFree(),
@@ -428,8 +448,8 @@ async function lookupProductOnce(ctx) {
     } };
   }
 
-  const fields = "product_name,product_name_fr,brands,ingredients_text_fr," +
-               "ingredients_text,allergens_tags,traces_tags,image_small_url";
+  const fields = "product_name,product_name_fr,product_name_en,brands,ingredients_text_fr," +
+               "ingredients_text,ingredients_text_en,allergens_tags,traces_tags,image_small_url";
   const headers = {
     /* The fallback names a domain that resolves, so Open Food Facts has
      * someone to contact. */
@@ -465,9 +485,9 @@ async function lookupProductOnce(ctx) {
       code: step.form,
       scanned: raw,
       source: step.kind,
-      name: p.product_name_fr || p.product_name || null,
+      name: p.product_name_fr || p.product_name || p.product_name_en || null,
       brand: p.brands || null,
-      ingredientsText: p.ingredients_text_fr || p.ingredients_text || null,
+      ingredientsText: p.ingredients_text_fr || p.ingredients_text || p.ingredients_text_en || null,
       allergenTags: p.allergens_tags || [],
       traceTags: p.traces_tags || [],
       image: p.image_small_url || null,
@@ -476,12 +496,16 @@ async function lookupProductOnce(ctx) {
               "re-derives everything from the ingredient list."
     };
     ProductCache.set(key, { hit: true, payload: payload });
+    /* Found without its ingredient list: the pack may hold one. */
+    if (!payload.ingredientsText) return (await fromPack()) || { status: 200, body: payload };
     return { status: 200, body: payload };
   }
 
   /* A miss is remembered only when Open Food Facts answered; a refusal is
-   * reported as such. */
+   * reported as such, unless the pack knows the product. */
   if (unavailable) {
+    const packed = await fromPack();
+    if (packed) return packed;
     return { status: 503, body: {
     error: "product database unavailable",
     retryAfterSeconds: OffBudget.secondsUntilFree(),
@@ -489,7 +513,7 @@ async function lookupProductOnce(ctx) {
     } };
   }
   ProductCache.set(key, { hit: false });
-  return { status: 404, body: missing(raw, forms, "live") };
+  return (await fromPack()) || { status: 404, body: missing(raw, forms, "live") };
 
 }
 
@@ -905,8 +929,18 @@ async function handle(req, res, settings) {
   await route(req, res, {
     db: db, url: url, client: client,
     account: accountFromRequest(req, db, settings.apple),
-    apple: settings.apple, appleId: settings.appleId, insecureLogin: settings.insecureLogin
+    apple: settings.apple, appleId: settings.appleId, insecureLogin: settings.insecureLogin,
+    pack: settings.pack
   });
+}
+
+/* data/pack, unpacked once into DATA_DIR/pack. */
+let sharedPack = null;
+function defaultPack() {
+  if (!sharedPack) {
+    sharedPack = Pack.create(process.env.PACK_DIR || path.join(root, "data", "pack"), path.join(DATA_DIR, "pack"));
+  }
+  return sharedPack;
 }
 
 /* Options are read once, here, so a test can open sign-in or trust its own
@@ -926,7 +960,10 @@ function createServer(options) {
       : process.env.ALLOW_INSECURE_LOGIN === "1",
     apple: options.apple || {},
     clientIPHeader: String(("clientIPHeader" in options ? options.clientIPHeader
-      : process.env.CLIENT_IP_HEADER) || "").trim().toLowerCase()
+      : process.env.CLIENT_IP_HEADER) || "").trim().toLowerCase(),
+    /* The product pack: given by a test, or the repository's own when the
+     * server runs for real. */
+    pack: "pack" in options ? options.pack : (require.main === module ? defaultPack() : null)
   };
   const server = http.createServer(function (req, res) {
     req.on("error", function () { /* aborted by rawBody; the 413 answers */ });

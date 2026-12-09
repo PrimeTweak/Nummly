@@ -299,8 +299,6 @@ private struct PremiumCard: View {
                 .padding(.top, 6)
             VStack(alignment: .leading, spacing: 8) {
                 perk("calendar", String(localized: "Last week stays open"))
-                perk("star.fill", String(format: String(localized: "The fifteen best for %@"),
-                                         String(localized: AgeStage.of(app.activeProfile.ageMonths).title)))
                 perk("face.smiling.inverse", String(localized: "A buddy for each child"))
             }
             .padding(.top, 12)
@@ -373,7 +371,7 @@ private struct PremiumHub: View {
             VStack(spacing: 0) {
                 row("calendar", "Last week", String(localized: "Its fourteen recipes, still open"), action: lastWeek)
                 row("star.fill", "Top rated",
-                    String(format: String(localized: "The fifteen best for %@"),
+                    String(format: String(localized: "Rated by parents, %@"),
                            String(localized: AgeStage.of(child.ageMonths).title)), action: topRated)
                 if let kid = app.buddyChild {
                     row("face.smiling.inverse", "Buddies", buddyLine(kid), action: buddies) {
@@ -596,7 +594,7 @@ struct AboutScreen: View {
                 notice("lock.fill", Tone.yesFill, "Your data", String(localized:
                     "Profiles stay on this phone. An age band travels with a rating or Top rated; a scanned barcode, only to find the product."))
                 notice("doc.text.fill", Tone.greyFill, "Licences", String(localized:
-                    "Product data from Open Food Facts (ODbL)."))
+                    "Product data from Open Food Facts (ODbL) and USDA FoodData Central (public domain)."))
 
                 VStack(spacing: 0) {
                     link("Terms of Use", Settings.terms)

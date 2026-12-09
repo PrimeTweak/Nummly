@@ -135,7 +135,27 @@ function columns(headers) {
   return col;
 }
 
+/* Product names live in food.csv beside branded_food.csv, by fdc_id. Read
+ * when the file is there; without it the American records carry no name. */
+async function usdaNames(file) {
+  const names = new Map();
+  const foodFile = path.join(path.dirname(file), "food.csv");
+  if (!fs.existsSync(foodFile)) return names;
+  const reader = readline.createInterface({ input: fs.createReadStream(foodFile), crlfDelay: Infinity });
+  let h = null;
+  for await (const line of reader) {
+    if (!line.trim()) continue;
+    if (!h) { h = readHeaders(line); continue; }
+    const f = parseCSVLine(line);
+    const id = f[h.indexOf("fdc_id")], name = (f[h.indexOf("description")] || "").trim();
+    if (id && name) names.set(id, name);
+  }
+  return names;
+}
+
 async function readUSDA(file, write) {
+  const names = await usdaNames(file);
+  console.log("    product names found        " + names.size);
   console.log("    First pass — locating the most recent version...");
   const newest = await newestVersions(file);
   console.log("    version judged by          " + newest.key);
@@ -171,7 +191,7 @@ async function readUSDA(file, write) {
 
     write({
       c: code,
-      n: (fields[col.name] || "").trim() || null,
+      n: (col.name >= 0 ? (fields[col.name] || "").trim() : "") || names.get(fields[col.id]) || null,
       b: col.brand >= 0 ? (fields[col.brand] || "").trim() || null : null,
       i: text,
       s: "us"
@@ -190,6 +210,7 @@ async function readOFF(file, write) {
   const reader = readline.createInterface({ input: source, crlfDelay: Infinity });
 
   let rowsRead = 0, canadian = 0, kept = 0, withoutIngredients = 0;
+  const written = new Set();
 
   for await (const line of reader) {
     if (!line.trim()) continue;
@@ -210,14 +231,15 @@ async function readOFF(file, write) {
     canadian++;
 
     const code = normalise(p.code);
-    if (!code) continue;
+    if (!code || written.has(code)) continue;
 
-    const text = (p.ingredients_text_fr || p.ingredients_text || "").trim();
+    const text = (p.ingredients_text_fr || p.ingredients_text || p.ingredients_text_en || "").trim();
     if (!text) { withoutIngredients++; continue; }
 
+    written.add(code);
     write({
       c: code,
-      n: (p.product_name_fr || p.product_name || "").trim() || null,
+      n: (p.product_name_fr || p.product_name || p.product_name_en || "").trim() || null,
       b: (p.brands || "").trim() || null,
       i: text,
       /* Kept as INDICATIVE only. Every verdict is re-derived from `i` by our
@@ -232,6 +254,65 @@ async function readOFF(file, write) {
   process.stdout.write("                                                        \r");
   return { rowsRead: rowsRead, canadian: canadian, kept: kept,
            withoutIngredients: withoutIngredients };
+}
+
+/* Open Food Facts' CSV export: one product per line, tab-separated, a header
+ * first. A ninth of the JSONL dump's size, with every field the pack keeps;
+ * the ingredient text is the product's main language, English or French. */
+async function readOFFCSV(file, write) {
+  const rawStream = fs.createReadStream(file);
+  const source = file.endsWith(".gz") ? rawStream.pipe(zlib.createGunzip()) : rawStream;
+  const reader = readline.createInterface({ input: source, crlfDelay: Infinity });
+
+  let col = null, width = 0;
+  let rowsRead = 0, canadian = 0, kept = 0, withoutIngredients = 0, malformed = 0;
+  const written = new Set();
+  const tags = (s) => String(s || "").split(",").map((x) => x.trim()).filter(Boolean);
+
+  for await (const line of reader) {
+    if (!col) {
+      const h = line.split("\t");
+      width = h.length;
+      col = { code: h.indexOf("code"), name: h.indexOf("product_name"), brands: h.indexOf("brands"),
+              countries: h.indexOf("countries_tags"), ingredients: h.indexOf("ingredients_text"),
+              allergens: h.indexOf("allergens"), traces: h.indexOf("traces_tags") };
+      if (col.code < 0 || col.countries < 0 || col.ingredients < 0) {
+        throw new Error("Open Food Facts CSV is missing code, countries_tags or ingredients_text");
+      }
+      continue;
+    }
+    if (!line) continue;
+    rowsRead++;
+    if (rowsRead % 250000 === 0) {
+      process.stdout.write("    ... " + rowsRead + " lines read, " + kept + " kept\r");
+    }
+    const f = line.split("\t");
+    if (f.length !== width) { malformed++; continue; }
+    if (tags(f[col.countries]).indexOf("en:canada") < 0) continue;
+    canadian++;
+
+    const code = normalise(f[col.code]);
+    if (!code || written.has(code)) continue;
+    const text = (f[col.ingredients] || "").trim();
+    if (!text) { withoutIngredients++; continue; }
+
+    written.add(code);
+    write({
+      c: code,
+      n: (f[col.name] || "").trim() || null,
+      b: col.brands >= 0 ? (f[col.brands] || "").trim() || null : null,
+      i: text,
+      /* Indicative only, as in the JSONL reader. */
+      a: col.allergens >= 0 ? tags(f[col.allergens]) : [],
+      t: col.traces >= 0 ? tags(f[col.traces]) : [],
+      s: "ca"
+    });
+    kept++;
+  }
+
+  process.stdout.write("                                                        \r");
+  return { rowsRead: rowsRead, canadian: canadian, kept: kept,
+           withoutIngredients: withoutIngredients, malformed: malformed };
 }
 
 /* -------------------------------------------------------------------- write */
@@ -261,12 +342,14 @@ async function main() {
   }
   const fUSDA = opt("--usda");
   const fOFF = opt("--off");
+  const fOFFCSV = opt("--off-csv");
 
-  if (!fUSDA && !fOFF) {
+  if (!fUSDA && !fOFF && !fOFFCSV) {
     console.log("");
     console.log("  Nothing to read.");
     console.log("");
-    console.log("  node tools/build-product-pack.js --usda <file.csv> --off <file.jsonl.gz>");
+    console.log("  node tools/build-product-pack.js --usda <file.csv> --off-csv <file.csv.gz>");
+    console.log("  (or --off <file.jsonl.gz> for the full JSONL dump)");
     console.log("");
     process.exit(1);
   }
@@ -309,11 +392,11 @@ async function main() {
     console.log("    kept                       " + stats.kept);
   }
 
-  if (fOFF) {
+  if (fOFF || fOFFCSV) {
     console.log("");
     console.log("  CANADA — Open Food Facts");
     const out = output("products-ca.jsonl.gz");
-    const stats = await readOFF(fOFF, out.write);
+    const stats = fOFFCSV ? await readOFFCSV(fOFFCSV, out.write) : await readOFF(fOFF, out.write);
     await out.close();
     manifest.files["products-ca.jsonl.gz"] = {
       source: "Open Food Facts, filtered on Canada",
