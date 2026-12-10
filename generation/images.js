@@ -12,21 +12,34 @@ const read = (p) => JSON.parse(fs.readFileSync(path.join(root, p), "utf8"));
  * fills: anything narrower is upscaled on screen. */
 const MIN_WIDTH = 1320;
 
-/* Where the dish sits and what blurs behind it. No furniture is named:
- * furniture pulls the camera back into the room. */
+/* Past this the style, the last clause, is what a model drops
+ * (docs/PROMPT-CONVENTION.md). tools/check-prompts.js holds every recipe to it. */
+const PROMPT_LIMIT = 500;
+
+/* Where the dish sits and what blurs behind it: a family home, warm and
+ * lived-in. Marble, stone, concrete and steel read as a show kitchen, and the
+ * 2026-12 trial drew exactly that from them. No vessel here: the
+ * presentation carries it. */
 const SURFACES = [
-  "on a honed marble counter, warm wood cabinetry blurred behind",
-  "on a pale oak worktop, a softly lit kitchen falling away behind",
-  "on a matte ceramic plate on dark stone, warm light and soft shapes behind",
-  "on a light concrete counter, the warm blur of a kitchen behind"
+  "on a wooden family table, a cosy kitchen blurred behind",
+  "on a butcher-block counter, a lived-in kitchen blurred behind",
+  "on a light wood table, a linen napkin, a dining nook blurred behind",
+  "on a pine table, a tea towel, a homey kitchen blurred behind"
 ];
 
 /* Short, and without light (MOMENTS carries it): the prompt stays under
- * 500 characters, past which the style is what the model drops. */
+ * 500 characters, past which the style is what the model drops.
+ * Semi-professional: styled and well lit, in a home rather than a studio.
+ * "Candid home photo, handheld" came out as a phone snapshot. */
 const STYLE = [
-  "candid home photo, handheld",
-  "shallow depth of field, 85mm macro"
+  "warm, inviting home-style food photo",
+  "85mm, shallow focus"
 ].join(", ");
+
+/* Nothing the recipe does not hold: the trial models added seeds, flaked
+ * nuts, syrup, a glass of milk and a pear, and the vision read the seeds as
+ * sesame. Stated without naming them: a named food is a drawn food. */
+const NOTHING_ADDED = "no garnish or toppings, no other food";
 
 /* One named imperfection per recipe, so the photo looks taken, not styled.
  * A piece broken open also shows the crumb. */
@@ -39,6 +52,13 @@ const IMPERFECTIONS = [
   /* Sideways only: the hero's title covers the lower third. */
   "the dish a little to one side"
 ];
+/* For a soup, a smoothie or a bowl: "uneven browning across the top" and
+ * "one cut in half" mean nothing there. */
+const SPOONED_IMPERFECTIONS = [
+  "a spoon left beside it",
+  "the dish a little to one side",
+  "a small drip on the rim"
+];
 
 /* Each framing is close, states the distance and keeps the dish high: the
  * hero's title covers the lower third. Checked by tools/framing.js. */
@@ -49,11 +69,12 @@ const FRAMINGS = [
   "low eye-level, close to the crumb, the dish high in frame"
 ];
 
-/* The light: warm and directional in all three. */
+/* The light: warm and directional in all three, and bright enough to
+ * invite. "The background dim" read as a restaurant at night. */
 const MOMENTS = [
-  "warm light raking across from the left, deep soft shadows",
-  "warm light from behind and to the side, the edges glowing",
-  "warm overhead light pooling on the surface, the background dim"
+  "soft warm window light from the left",
+  "warm golden backlight, glowing edges",
+  "soft warm light from above, inviting"
 ];
 
 const NEGATIVE = [
@@ -61,14 +82,14 @@ const NEGATIVE = [
   "no watermark", "no people", "no hands", "no faces",
   "no polished silverware", "no black background", "no studio lighting",
   "no artificial steam", "no garnish that is not listed",
-  /* What makes a render look bought rather than baked. */
-  "not a cookbook photo", "no food styling", "no perfect symmetry",
+  /* A family home, not a show kitchen. */
+  "no luxury kitchen", "no marble", "no stainless steel", "no perfect symmetry",
   /* Keeps the camera close. */
   "not shot from across a room", "no wide shot", "no empty space around the dish",
   "no blown-out highlights", "no bare wall behind the dish",
   "no cluttered background", "no visible room corners",
   "no wiped plate rim", "no garnish placed for the photo",
-  "no props arranged around the dish", "no even studio-flat lighting",
+  "no even studio-flat lighting",
   "blurry", "grainy", "noisy", "distorted", "deformed", "low quality",
   "oversaturated", "plastic looking", "cgi", "illustration", "cartoon"
 ].join(", ");
@@ -86,9 +107,11 @@ const PHOTO_NAMES = {
   egg: "egg", applesauce: "unsweetened applesauce", mashed_banana: "mashed banana",
   ground_flaxseed: "ground flaxseed", chia_seeds: "chia seeds", aquafaba: "aquafaba",
 
+  /* Cheese in a cooked dish is melted: "cheddar cheese" came out as raw
+   * shreds laid on top. */
   cow_milk: "milk", butter: "butter", heavy_cream: "heavy cream",
-  cheddar: "cheddar cheese", parmesan: "parmesan",
-  mozzarella: "mozzarella", plain_yogurt: "plain yogurt",
+  cheddar: "melted cheddar", parmesan: "grated parmesan",
+  mozzarella: "melted mozzarella", plain_yogurt: "plain yogurt",
   greek_yogurt: "greek yogurt", soy_beverage: "soy milk", oat_beverage: "oat milk",
   coconut_milk: "coconut milk", coconut_yogurt: "coconut yogurt", soy_yogurt: "soy yogurt",
   dairy_free_margarine: "dairy-free margarine", nutritional_yeast: "nutritional yeast",
@@ -126,8 +149,46 @@ const DISH_TYPES = {
   "Snack": "snack", "Dessert": "dessert"
 };
 
-/* How the dish is presented, read off the servings field ("12 muffins",
- * "1 loaf"): a small count, photographed close. */
+/* How the dish is presented, read off its NAME first: "4 portions" says
+ * nothing about a quesadilla, and the fallback served quesadillas and a
+ * flatbread in a bowl. Each names a count, and a vessel where it matters. */
+const SHAPES_BY_NAME = [
+  [/\bdip\b.*\bsticks?\b/i,          "one small bowl of dip, vegetable sticks beside it on a plate"],
+  [/\bdip\b.*\bpita\b|\bpita\b.*\bdip\b/i, "one small bowl of dip, pita triangles beside it on a plate"],
+  [/quesadillas?/i,                   "four golden quesadilla wedges on a plate, the filling showing at the cut"],
+  [/pinwheels?/i,                     "four pinwheel slices on a plate, the spiral facing up"],
+  [/flatbread/i,                      "four flatbread pieces on a plate, golden at the edges"],
+  [/\bpita\b/i,                       "four topped pita rounds on a plate"],
+  [/pancakes?|cr[e\u00ea]pes?/i,      "a short stack of three pancakes"],
+  [/\bcakes\b/i,                      "three small golden cakes on a plate"],
+  [/toast fingers?/i,                 "four toast fingers on a plate, side by side"],
+  /* Never "fingers" alone: the model draws a hand. */
+  [/\bfingers?\b/i,                   "four small baked bars on a plate, one broken open"],
+  [/\bsticks?\b|\bfries\b|\bwedges\b/i, "one small pile of roasted sticks on a plate"],
+  [/stuffed (bell )?peppers?/i,       "two stuffed pepper halves on a plate"],
+  [/shepherd'?s pie|\bpie\b|lasagn|casserole|gratin/i,
+                                      "one square portion on a plate, the layers showing at the cut"],
+  [/\bbake\b/i,                       "one generous portion on a plate, the top golden from the oven"],
+  /* The servings shapes, read off the name too, whole words only. */
+  [/\bbars?\b/i,                       "two cut bars, one stacked on the other"],
+  [/\b(bites?|balls?)\b/i,             "four small round bites"],
+  [/\bpatties\b/i,                     "two browned patties"],
+  [/\brounds\b/i,                      "four topped rounds on a plate"],
+  [/\bcups\b/i,                        "one small glass cup, filled"],
+  [/smoothie/i,                       "one glass of smooth smoothie, nothing on top"],
+  [/pur[e\u00e9]e/i,                   "one small bowl of smooth pur\u00e9e"]
+];
+
+/* A soup or a purée that is blended is smooth: "made with butternut squash"
+ * drew squash cubes floating on top. */
+const BLENDED_DISH = /soup|pur[e\u00e9]e|smoothie/i;
+const BLENDS = /\b(blend|blender|pur[e\u00e9]e)/i;
+function isBlended(recipe) {
+  return BLENDED_DISH.test(recipe.name) && BLENDS.test((recipe.steps || []).join(" "));
+}
+
+/* Then the servings field ("12 muffins", "1 loaf"): a small count,
+ * photographed close. */
 const PRESENTATION = [
   [/muffins?/i,             "three muffins in paper liners, close together"],
   [/cr[e\u00ea]pes?|pancakes?/i, "a short stack of three pancakes"],
@@ -144,6 +205,12 @@ const PRESENTATION = [
 ];
 
 function presentationFor(recipe) {
+  for (let i = 0; i < SHAPES_BY_NAME.length; i++) {
+    if (SHAPES_BY_NAME[i][0].test(recipe.name)) return SHAPES_BY_NAME[i][1];
+  }
+  if (/soup/i.test(recipe.name)) {
+    return isBlended(recipe) ? "one bowl of smooth, velvety soup" : "one bowl of soup, filled to the rim";
+  }
   const p = String(recipe.servings || "");
   for (let i = 0; i < PRESENTATION.length; i++) {
     if (PRESENTATION[i][0].test(p)) return PRESENTATION[i][1];
@@ -196,8 +263,22 @@ function promptFor(recipe, data) {
     .filter(Boolean)
     .filter(function (x) { return ["seasoning", "leavening"].indexOf(x.role) === -1; })
     .sort(function (a, b) { return a.rank - b.rank; })
-    .slice(0, 6)
     .map(function (x) { return x.name; });
+
+  /* "Mac and cheese with hidden squash": the hidden one is blended into the
+   * sauce. Named among the ingredients, or left in the dish's name, it came
+   * out as cubes laid on top, with both trial models. */
+  const hiddenMatch = /\s+with hidden ([a-z ]+)$/i.exec(recipe.name);
+  const hiddenWord = hiddenMatch ? hiddenMatch[1].trim().toLowerCase() : null;
+  const shown = visible
+    .filter(function (n) { return !hiddenWord || n.indexOf(hiddenWord) === -1; })
+    .slice(0, 6);
+  /* Not named at all: "blended invisibly" still drew it. */
+  const dishName = hiddenMatch
+    ? recipe.name.slice(0, hiddenMatch.index).toLowerCase() + " in a smooth, creamy sauce"
+    : recipe.name.toLowerCase();
+  /* A smoothie is not cooked: "cooked" drew a layered parfait. */
+  const readiness = /smoothie/i.test(recipe.name) ? "freshly blended and ready to drink" : "cooked and ready to eat";
 
   const present = require(path.join(__dirname, "..", "engine", "engine.js"))
     .analyseAllergens(recipe, catalogue);
@@ -208,7 +289,8 @@ function promptFor(recipe, data) {
     egg: /pattie|cake|muffin|bread|pancake|fritter/i,
     milk: /puree|soup|sauce|pasta|risotto|oatmeal|mash|rice/i,
     shellfish: /fish|salmon|risotto|rice|paella/i,
-    fish: /pasta|rice|patty|cake/i
+    /* A whole word: "pancake" is not a fish cake. */
+    fish: /pasta|rice|patty|\bcakes?\b/i
   };
   const exclusions = Object.keys(EXCLUSIONS)
     .filter(function (id) { return present.indexOf(id) === -1; })
@@ -219,7 +301,12 @@ function promptFor(recipe, data) {
     .slice(0, 1);
 
   const g = seed(recipe.id);
-  const framing = FRAMINGS[g % FRAMINGS.length];
+  const presentation = presentationFor(recipe);
+  /* Eaten with a spoon or drunk: no crumb to show, nothing to break open. */
+  const spooned = /bowl|glass|cup|pile/.test(presentation);
+  const framing = spooned
+    ? FRAMINGS[g % FRAMINGS.length].replace("close to the crumb", "very close")
+    : FRAMINGS[g % FRAMINGS.length];
   /* Same seed as the framing, so one recipe always gets the same kitchen. */
   const surface = SURFACES[g % SURFACES.length];
   const moment = MOMENTS[Math.floor(g / FRAMINGS.length) % MOMENTS.length];
@@ -227,26 +314,39 @@ function promptFor(recipe, data) {
 
   /* One imperfection, on the same seed, so a recipe always gets the same
    * prompt. */
-  const marks = IMPERFECTIONS[g % IMPERFECTIONS.length];
+  const marks = spooned
+    ? SPOONED_IMPERFECTIONS[g % SPOONED_IMPERFECTIONS.length]
+    : IMPERFECTIONS[g % IMPERFECTIONS.length];
 
   /* The recipe name leads, then how it is presented, then what it is made
-   * of: an unnamed dish comes out as a bowl of loose ingredients. */
-  return {
-    positive: [
+   * of: an unnamed dish comes out as a bowl of loose ingredients. A long
+   * name pushes past the limit: then three ingredients, then no
+   * imperfection, always in that order so the prompt stays the same. */
+  function build(count, withMarks) {
+    return [
       /* "Cooked and ready to eat" keeps raw ingredients out of the frame. */
-      "Homemade " + recipe.name.toLowerCase() + ", cooked and ready to eat",
-      presentationFor(recipe),
-      "made with " + visible.slice(0, 4).join(", "),
+      "Homemade " + dishName + ", " + readiness,
+      presentation,
+      /* A blended dish is drawn smooth only if the list says so. */
+      (isBlended(recipe) ? "blended from " : "made with ") + shown.slice(0, count).join(", "),
       framing,
       surface,
       moment,
       /* The imperfection, before the style. */
-      marks,
+      withMarks ? marks : null,
       /* Exclusions stated in the prompt itself: FLUX is distilled without
        * negative guidance, so a negative prompt alone is not enough. */
       exclusions.length ? exclusions.join(", ") : null,
+      NOTHING_ADDED,
       STYLE
-    ].filter(Boolean).join(". "),
+    ].filter(Boolean).join(". ");
+  }
+  let positive = build(4, true);
+  if (positive.length > PROMPT_LIMIT) positive = build(3, true);
+  if (positive.length > PROMPT_LIMIT) positive = build(3, false);
+
+  return {
+    positive: positive,
     negative: NEGATIVE + ", " + Object.keys(EXCLUSIONS)
       .filter(function (id) { return present.indexOf(id) === -1; })
       .map(function (id) { return EXCLUSIONS[id]; }).join(", "),
@@ -256,7 +356,7 @@ function promptFor(recipe, data) {
     /* The review list is for a human reader, not for the model. */
     toVerify: [
       "the dish looks like: " + recipe.name,
-      "the visible ingredients match: " + visible.join(", "),
+      "the visible ingredients match: " + shown.join(", "),
       "no ingredient outside the recipe appears in the image"
     ].concat(exclusions.map(function (x) { return "check: " + x; }))
   };
@@ -474,7 +574,7 @@ if (require.main === module) {
 }
 
 module.exports = { promptFor: promptFor, toGenerate: toGenerate, validateEntry: validateEntry,
-                   visualFor: visualFor, fingerprint: fingerprint, STYLE: STYLE,
+                   visualFor: visualFor, fingerprint: fingerprint, STYLE: STYLE, PROMPT_LIMIT: PROMPT_LIMIT,
                    PHOTO_NAMES: PHOTO_NAMES, FRAMINGS: FRAMINGS, MIN_WIDTH: MIN_WIDTH,
                    publishable: publishable, droppedAllergens: droppedAllergens,
                    isHumanReview: isHumanReview, HUMAN_REVIEW: HUMAN_REVIEW,

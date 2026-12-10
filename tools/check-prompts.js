@@ -55,7 +55,7 @@ corpus.forEach(function (recipe) {
   }
 
   /* 2. The dish is named, not only its ingredients. */
-  if (!/cooked and ready to eat/i.test(p.positive)) {
+  if (!/cooked and ready to eat|freshly blended and ready to drink/i.test(p.positive)) {
     problems.push(name + ": the prompt does not say the dish is cooked — " +
       "a prompt of ingredients alone draws raw ingredients");
   }

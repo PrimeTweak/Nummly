@@ -1,10 +1,10 @@
 {
   "label": "Draw Things",
   "model": {
-    "id": "flux-3-image-klein",
-    "name": "FLUX 3 Image Klein",
-    "licence": "FLUX Kommunity License v1.0",
-    "raw": "flux_3_klein_q8p.ckpt",
+    "id": "z-image-turbo",
+    "name": "Z-Image Turbo",
+    "licence": "Apache-2.0",
+    "raw": "z_image_turbo_1.0_q6p.ckpt",
     "source": "read"
   }
 }

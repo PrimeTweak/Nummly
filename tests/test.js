@@ -2415,6 +2415,42 @@ test("framing: the two photos judged good pass, the two judged bad do not", () =
   }
 });
 
+test("prompts: the dish keeps its own shape, smooth dishes stay smooth, and nothing is added", () => {
+  /* The 2026-12 trial: both models served quesadillas and a flatbread in a
+   * bowl, laid squash cubes on a hidden-squash mac and cheese, floated cubes
+   * on a blended soup, and added seeds, nuts and syrup. */
+  const Images = require(path.join(__dirname, "..", "generation", "images.js"));
+  const prompt = (id) => Images.promptFor(fullCorpus.find((r) => r.id === id), data).positive;
+  const shape = (id) => prompt(id).split(". ")[1];
+
+  assert(/quesadilla wedges on a plate/.test(shape("mild-chicken-quesadillas")), shape("mild-chicken-quesadillas"));
+  assert(/flatbread pieces on a plate/.test(shape("banana-coconut-oat-flatbread")), shape("banana-coconut-oat-flatbread"));
+  assert(/stuffed pepper halves/.test(shape("ground-beef-stuffed-bell-peppers")));
+  assert(/short stack/.test(shape("banana-oat-pancakes")), "pancakes by name, whatever the servings say");
+  assert(!/\bfingers?\b/.test(shape("oat-and-apple-baked-fingers")), "\"fingers\" alone draws a hand");
+
+  const mac = prompt("mac-and-cheese-with-hidden-squash");
+  assert(!/squash/i.test(mac), "a hidden ingredient is not named: " + mac);
+  assert(/creamy sauce/.test(mac) && /melted cheddar/.test(mac), mac);
+
+  const soup = prompt("squash-and-coconut-soup");
+  assert(/smooth/.test(soup.split(". ")[1]) && /blended from butternut squash/.test(soup), soup);
+  const smoothie = prompt("mango-banana-smoothie");
+  assert(!/cooked/.test(smoothie) && /glass/.test(smoothie), smoothie);
+  assert(!/crumb|browning|cut in half|broken open/.test(smoothie), "nothing to break open in a smoothie");
+
+  fullCorpus.forEach((r) => {
+    const p = Images.promptFor(r, data).positive;
+    assert(p.length <= Images.PROMPT_LIMIT, r.id + ": " + p.length + " characters");
+    assert(/no garnish or toppings, no other food/.test(p), r.id + ": nothing-added clause missing");
+    /* A family home, warm and inviting: no show kitchen, no snapshot. */
+    assert(!/marble|concrete|stone|stainless|candid|handheld|dim\b/i.test(p), r.id + ": " + p);
+    assert(/home-style food photo/.test(p), r.id + ": style missing");
+    assert(!/shallow bowl/.test(p) || !/quesadilla|flatbread|pinwheel|pita|stuffed|pancake/i.test(r.name),
+           r.id + ": served in a bowl");
+  });
+});
+
 test("prompts: every framing says where the dish sits", () => {
   /* Without it the model places the dish freely, and a low one is
    * swallowed by the hero's title. */
