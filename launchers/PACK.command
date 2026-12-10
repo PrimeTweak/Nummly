@@ -2,7 +2,7 @@
 # Double-click this. It builds the offline product pack: two sources, two
 # files, never merged, because the licences differ (USDA public domain, Open
 # Food Facts ODbL).
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 DOWNLOADS="$HOME/Downloads"
 WORK="./pack/sources"

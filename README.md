@@ -44,6 +44,9 @@ Debug uses `MARKETING_VERSION` in `ios/project.yml`. The build number is the com
 
 ## Photos
 
+Every double-click launcher lives in `launchers/` and runs from the project
+root, whatever folder it is opened from.
+
     PHOTOS.command           makes the missing photos; they wait for the review page
     PHOTOS-REDO.command      remakes the photos marked Redo, and those made with another model
     PHOTOS-TRIAL.command     ten recipes with the selected model, to compare models (tab Trial)

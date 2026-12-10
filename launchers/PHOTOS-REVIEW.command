@@ -2,7 +2,7 @@
 # Double-click this. It opens the photo review page in the browser: each new
 # photo beside the one in the app, and every past generation. Done on the
 # page publishes the choices.
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 echo ""
 echo "  NUMMLY — PHOTO REVIEW"

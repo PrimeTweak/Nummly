@@ -3002,7 +3002,7 @@ test("server address: every file names the same server", () => {
   const m = text("ios/project.yml").match(/NummlyServerURL:\s*(\S+)/);
   assert(m, "ios/project.yml has no NummlyServerURL");
   ["ios/App/App/Info.plist", "ios/App/App/Core/Repository.swift", "server/server.js",
-   "tools/cycle.js", "tools/build-product-pack.js", "PACK.command", "docs/APP-STORE.md"].forEach((f) => {
+   "tools/cycle.js", "tools/build-product-pack.js", "launchers/PACK.command", "docs/APP-STORE.md"].forEach((f) => {
     assert(text(f).indexOf(m[1]) !== -1, f + " does not name " + m[1]);
   });
 });
@@ -3343,7 +3343,21 @@ test("photos: the trial photographs ten recipes that exist, the hard cases among
   assert.deepEqual(ids, listed, "every trial recipe is in the corpus");
   ["fluffy-pancakes", "mac-and-cheese-with-hidden-squash"].forEach((id) =>
     assert(ids.includes(id), id + ": the demo recipe and a dish that will need a variant are in the trial"));
-  assert(fs.existsSync(path.join(__dirname, "..", "PHOTOS-TRIAL.command")));
+  assert(fs.existsSync(path.join(__dirname, "..", "launchers", "PHOTOS-TRIAL.command")));
+});
+
+test("launchers: every .command sits in launchers/, runs from the project root, and can be double-clicked", () => {
+  const top = fs.readdirSync(path.join(__dirname, "..")).filter((f) => /\.command$/.test(f));
+  assert.deepEqual(top, [], "a launcher left at the root: " + top.join(", "));
+  const dir = path.join(__dirname, "..", "launchers");
+  const all = fs.readdirSync(dir).filter((f) => /\.command$/.test(f));
+  assert(all.length >= 7, "launchers missing: " + all.join(", "));
+  all.forEach((f) => {
+    const text = fs.readFileSync(path.join(dir, f), "utf8");
+    assert(/^cd "\$\(dirname "\$0"\)\/\.\."$/m.test(text), f + " must cd to the project root first");
+    assert(!/bash PHOTOS[A-Z-]*\.command|open PHOTOS[A-Z-]*\.command/.test(text), f + " calls a launcher without its folder");
+    assert(fs.statSync(path.join(dir, f)).mode & 0o100, f + " is not executable: a double-click would fail");
+  });
 });
 
 test("photos: Draw Things' own settings are kept with each photo", () => {

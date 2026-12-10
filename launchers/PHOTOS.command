@@ -3,7 +3,7 @@
 # run needs is checked or asked for first, with a message that says what to do.
 # Every new photo waits for the review page: none reaches the app before a
 # person chooses it.
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 echo ""
 echo "  NUMMLY — PHOTO GENERATION"
@@ -124,7 +124,7 @@ return button returned of reply
 EOF
 )
   if [ "$answer" = "Review now" ]; then
-    open PHOTOS-REVIEW.command
+    open launchers/PHOTOS-REVIEW.command
   else
     echo "  Later: double-click PHOTOS-REVIEW.command."
   fi

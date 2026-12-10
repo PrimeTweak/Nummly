@@ -2,7 +2,7 @@
 # Double-click this. The AI writes recipes, the validator, the standard and
 # the invariant keep those that hold, and the pool is republished. The API key
 # lives in secrets.txt beside this script, which git ignores.
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 if [ ! -f secrets.txt ]; then
   echo ""
