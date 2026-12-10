@@ -3316,12 +3316,13 @@ test("photos: the closed list of photos approved before human review never grows
 
 test("photos: only a model whose licence allows a paid app makes photos", () => {
   ["flux_1_schnell_q5p.ckpt", "FLUX.1 [schnell] (8-bit)", "flux_2_klein_4b_q8p.ckpt", "FLUX.2 [klein] 4B",
+   "flux3_klein_5.6b_q8p.ckpt", "FLUX.3 [klein] 5.6B (8-bit S)", "zimage_turbo_q8p.ckpt",
    "z_image_turbo_1.0_q8p.ckpt", "Qwen Image 2512", "qwen_image_edit_2511_q8p.ckpt", "gpt-image-1"]
     .forEach((m) => assert.equal(ImageModels.check(m).allowed, true, m + " must be allowed"));
   ["flux_1_dev_q8p.ckpt", "FLUX.1 Krea [dev]", "flux_1_krea_dev_q8p.ckpt", "flux_2_klein_9b_q8p.ckpt",
    "FLUX.2 [dev]", "realvisxl_v5.safetensors", "", "simulated",
    "Qwen Image 2.1", "qwen_image_2.1_q8p.ckpt", "Ideogram 4", "ideogram_4_q8p.ckpt",
-   "Krea 2 Turbo", "krea_2_turbo_q6p.ckpt"]
+   "Krea 2 Turbo", "krea_2_turbo_q6p.ckpt", "flux3_dev_q8p.ckpt", "qwenimage_2.1_q8p.ckpt"]
     .forEach((m) => assert.equal(ImageModels.check(m).allowed, false, JSON.stringify(m) + " must be refused"));
   /* A model with licence conditions says them, every time it is checked. */
   const klein3 = ImageModels.check("flux_3_klein_5.6b_q8p.ckpt");
